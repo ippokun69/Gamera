@@ -176,3 +176,6 @@ Le poing de l'ancien crochet gauche restait du côté gauche du visage, comme un
 
 ## Version 46 : se pencher n'est pas s'accroupir
 Quand les épaules descendent, le personnage pliait surtout les genoux. Il regarde maintenant les hanches : si le torse paraît plus court à l'image, le joueur se penche ; si les hanches descendent, il plie les genoux. Mesuré sur une série de tests : pendant les coups au ventre, les épaules du joueur descendent deux fois plus que ses hanches.
+
+## Version 47 : en combat, la Joy-Con déclenche l'impact
+Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de la bonne main compte dès que la manette la sent : son, vibration et impact partent tout de suite, puis l'image donne la note. Une frappe forte retire plus d'énergie (1,5 dès 5 g, 2 dès 7 g). Force minimale : 3,2 g en sensibilité normale, 3,8 en faible, 2,5 en forte. Au-dessous, ou sans Joy-Con, l'image juge comme avant.

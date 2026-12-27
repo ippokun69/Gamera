@@ -9,7 +9,7 @@ const TITRES={'direct-tete':'DIRECT TÊTE','direct-corps':'DIRECT CORPS','croche
 export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   const B={};
   const nouveau=()=>{B.pvMax=6+B.niveau*2;B.pv=B.pvMax;B.ko=0};
-  const reset=()=>{Object.assign(B,{t:0,temps:DUREE,score:0,serie:0,meilleure:0,reussis:0,rates:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,cible:null,pauseCible:.6,poing:null,touche:0,toucheCote:0,texte:null,effets:[]});nouveau()};
+  const reset=()=>{Object.assign(B,{t:0,temps:DUREE,score:0,attente:null,serie:0,meilleure:0,reussis:0,rates:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,cible:null,pauseCible:.6,poing:null,touche:0,toucheCote:0,texte:null,effets:[]});nouveau()};
   reset();
   const delai=()=>Math.max(1.3,2.6-B.niveau*.2);
   const dire=(t,coul)=>{B.texte={t,coul,r:.7}};
@@ -30,6 +30,23 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   // cote : -1 gauche, 1 droite. Renvoie la note si le geste a touché la cible, sinon null.
   // Un petit mouvement ne compte pas : il faut une main rapide qui va loin. Si la Joy-Con sent aussi une vraie frappe, on demande un peu moins.
   const franc=(x,m)=>x.capteur||(x.force>=2.2?x.pic>=5*m&&x.etendue>=.7*m:x.pic>=7*m&&x.etendue>=.9*m);
+  // La Joy-Con sent la frappe bien avant que l'image soit jugée : l'impact part tout de suite, la note du geste arrive après.
+  // Il faut la bonne main et une vraie frappe. Plus elle est forte, plus l'adversaire perd d'énergie.
+  const impact=(cote,force,seuil=3.2)=>{
+    const k=B.cible;if(!k||B.ko>0||k.cote!==cote||k.t<=.12||force<seuil)return false;
+    const haut=!k.type.endsWith('corps'),pts=NOTES.touche[1]+Math.min(10,Math.floor((B.serie+1)/3)*2);
+    B.poing={cote,type:k.type,t:0};B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;B.notes.touche++;B.score+=pts;B.pv-=force>=7?2:force>=5?1.5:1;
+    B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;dire('Touché !','#fff');B.texte.r=.95;B.texte.pts=`${force.toFixed(1)} g`;
+    beep(haut?260:180,.09,'square',.05+Math.min(.09,force*.012));B.attente={cote,type:k.type,t:.65};B.cible=null;B.pauseCible=.45;
+    if(B.pv<=0)gagne();return true;
+  };
+  // L'image a jugé le geste que la manette avait déjà compté : on ajoute la note, sans compter deux fois.
+  const qualifier=(cote,x)=>{
+    const a=B.attente;if(!a||a.cote!==cote)return null;const r=noter(a.type,x);if(x.net<-.35||r.n==='touche'&&!x.type)return'';
+    B.attente=null;if(r.n==='touche')return'Touché';const N=NOTES[r.n];B.notes.touche--;B.notes[r.n]++;B.score+=N[1]-NOTES.touche[1];
+    if(B.ko<=0){const p=B.texte&&B.texte.pts;dire(`${N[0]}${r.mot}`,N[2]);B.texte.r=.95;if(p)B.texte.pts=p}beep(r.n==='parfait'?784:520,.09,'square',.05);return N[0]+r.mot;
+  };
+  const gagne=()=>{B.ko=1.8;B.kos++;B.score+=50;dire('K.-O. !',JAUNE);B.texte.r=1.6;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle',.08),i*120))};
   const geste=(cote,x,seuil=-.35,m=1)=>{
     const k=B.cible;
     if(k&&B.ko<=0&&k.cote===cote&&k.t>.12&&franc(x,m)&&(x.type||x.net>=seuil)){
@@ -39,7 +56,7 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
       B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;dire(`${N[0]}${r.mot}`,N[2]);B.texte.r=.95;B.texte.pts=`+${pts}`;
       beep(haut?260:180,.09,'square',.09);setTimeout(()=>beep(r.n==='parfait'?784:haut?520:360,.09,'square',.05),50);
       B.cible=null;B.pauseCible=.45;
-      if(B.pv<=0){B.ko=1.8;B.kos++;B.score+=50;dire('K.-O. !',JAUNE);B.texte.r=1.6;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle',.08),i*120))}
+      if(B.pv<=0)gagne();
       return N[0]+r.mot;
     }
     if(!x.type)return null;
@@ -50,7 +67,7 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   // Clavier et écran tactile : geste parfaitement net.
   const coup=(cote,type)=>geste(cote,{type,proche:type,scores:{[type]:1},net:1,pic:9,ampleur:1,etendue:2});
   const maj=dt=>{
-    B.t+=dt;B.touche=Math.max(0,B.touche-dt);
+    B.t+=dt;B.touche=Math.max(0,B.touche-dt);if(B.attente&&(B.attente.t-=dt)<=0)B.attente=null;
     if(B.poing&&(B.poing.t+=dt)>.28)B.poing=null;
     if(B.texte&&(B.texte.r-=dt)<=0)B.texte=null;
     if(B.ko>0){B.ko-=dt;if(B.ko<=0){B.niveau++;nouveau();B.pauseCible=.5}return}
@@ -121,5 +138,5 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
     if(B.texte){const z=H*(B.ko>0?.13:.075);c.font=`800 ${z}px 'Baloo 2',sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=z*.18;c.lineJoin='round';c.strokeStyle=ENCRE;const y=H*.5-(.7-Math.min(.7,B.texte.r))*H*.08;c.strokeText(B.texte.t,cx,y);c.fillStyle=B.texte.coul;c.fillText(B.texte.t,cx,y);if(B.texte.pts){c.font=`800 ${z*.8}px 'Baloo 2',sans-serif`;c.strokeText(B.texte.pts,cx,y+z*1.1);c.fillText(B.texte.pts,cx,y+z*1.1)}c.textAlign='left'}
     c.textBaseline='top';
   };
-  return{B,reset,coup,geste,maj,dessin};
+  return{B,reset,coup,geste,impact,qualifier,maj,dessin};
 }
