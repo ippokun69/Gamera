@@ -1,4 +1,4 @@
-import * as D from './detection.js?v=6';
+import * as D from './detection.js?v=7';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -46,7 +46,7 @@ const update=dt=>{
   if(G.mode!=='play')return;
   G.speed=Math.min(1.05,.38+G.dist*.0035);
   G.dist+=G.speed*dt*12;
-  G.px+=(G.lane-G.px)*Math.min(1,dt*12);
+  G.px+=(G.lane-G.px)*Math.min(1,dt*20);
   G.jumpT=Math.max(0,G.jumpT-dt);G.crouchT=Math.max(0,G.crouchT-dt);
   G.hurt=Math.max(0,G.hurt-dt);G.shake=Math.max(0,G.shake-dt);
   G.spawn-=dt;
@@ -173,9 +173,9 @@ if(matchMedia('(pointer:coarse)').matches)$('bKey').textContent='Tester en gliss
 
 /* ---------- caméra + MediaPipe ---------- */
 const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
-let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0;
+let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,hyPrec=null;
 
-const lisser=p=>{if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,hx:p.hanches.x,hy:p.hanches.y};return lissage}const a=.55;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.hx+=(p.hanches.x-lissage.hx)*a;lissage.hy+=(p.hanches.y-lissage.hy)*a;return lissage};
+const lisser=p=>{if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,hx:p.hanches.x,hy:p.hanches.y};return lissage}const a=.8;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.hx+=(p.hanches.x-lissage.hx)*a;lissage.hy+=(p.hanches.y-lissage.hy)*a;return lissage};
 
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 const dessinerSquelette=p=>{
@@ -191,24 +191,27 @@ const dessinerSquelette=p=>{
 const tick=()=>{
   requestAnimationFrame(tick);
   if(!camOn||!iaPrete)return;
-  const now=performance.now();if(now-derniere<30)return;derniere=now;
+  const now=performance.now();if(V.currentTime===derniereImage)return;derniereImage=V.currentTime;const dtc=Math.max(.016,(now-derniere)/1000);derniere=now;imgs++;if(now-tFps>1000){fps=imgs;imgs=0;tFps=now}
   let p=null;try{p=D.lirePose(V)}catch(e){}
   dessinerSquelette(p);
-  $('etat').textContent=`IA : ${D.mode||'…'} · caméra : ${V.videoWidth}×${V.videoHeight} · corps : ${p?'vu':'pas vu'}`;
+  $('etat').textContent=`IA : ${D.mode||'…'} · caméra : ${V.videoWidth}×${V.videoHeight} · corps : ${p?'vu':'pas vu'} · ${fps} img/s`;
   if(!p){lissage=null;if(base&&G.mode==='play'){lost+=1/30;if(lost>1){G.mode='pause';say('Je ne te vois plus','Reviens devant la télé, corps entier visible')}}return}
   lost=0;
   if(G.mode==='pause'){G.mode='play';screen('none')}
   const s=lisser(p);
   if(!base||G.mode!=='play')return;
   const torse=Math.max(.08,base.hy-base.ey);
-  const off=s.hx-base.x, seuil=Math.max(.07,torse*.45), retour=seuil*.55;
+  const off=s.hx-base.x, seuil=Math.max(.06,torse*.35), retour=seuil*.5;
   if(lane===1){if(off>seuil)lane=2;else if(off<-seuil)lane=0}
   else if(lane===2){if(off<retour)lane=off<-seuil?0:1}
   else{if(off>-retour)lane=off>seuil?2:1}
   setLane(lane);
   const rise=(base.hy-s.hy)/torse;
-  if(rise>.16&&prevRise<=.16)jump();
-  prevRise=rise;
+  // Saut : soit les hanches sont déjà montées, soit elles montent vite (détection plus précoce).
+  const vit=hyPrec==null?0:(hyPrec-s.hy)/torse/dtc; hyPrec=s.hy;
+  const enSaut=rise>.12||(vit>1.6&&rise>.05);
+  if(enSaut&&!prevRise)jump();
+  prevRise=enSaut;
   G.crouch=(s.ey-base.ey)/torse>.35;
   if(Math.abs(off)<retour&&Math.abs(rise)<.06&&!G.crouch){base.ey+=(s.ey-base.ey)*.01;base.hy+=(s.hy-base.hy)*.01}
 };
@@ -223,7 +226,7 @@ const calibrer=async()=>{
   let n=0,x=0,ey=0,hy=0;
   for(let i=0;i<20;i++){await sleep(40);if(lissage){x+=lissage.hx;ey+=lissage.ey;hy+=lissage.hy;n++}}
   if(n<10)return calibrer();
-  base={x:x/n,ey:ey/n,hy:hy/n};lane=1;prevRise=0;
+  base={x:x/n,ey:ey/n,hy:hy/n};lane=1;prevRise=false;hyPrec=null;
 };
 
 const demarrerCamera=async()=>{
@@ -271,3 +274,8 @@ $('bMaj').addEventListener('click',async()=>{
   try{for(const k of await caches.keys())if(k.startsWith('gamera-'))await caches.delete(k)}catch(e){}
   location.replace(location.pathname+'?maj='+Date.now());
 });
+
+/* ---------- IA rapide (GPU) ou sûre (CPU) ---------- */
+const majBoutonIA=()=>{$('bIA').textContent=D.mode==='CPU'?'IA : sûre (CPU)':'IA : rapide (GPU)'};
+$('bIA').addEventListener('click',async()=>{const m=D.mode==='CPU'?'GPU':'CPU';$('bIA').textContent='Changement…';try{await D.changerMode(m)}catch(e){}majBoutonIA()});
+setInterval(()=>{if(D.mode)majBoutonIA()},1000);

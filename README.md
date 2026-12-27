@@ -38,6 +38,6 @@ L’appli s’ouvre alors en plein écran, à l’horizontale, et marche hors li
 
 Tout est mesuré par rapport à la hauteur du torse (épaules → hanches), mesurée à la calibration :
 
-- changement de couloir : hanches décalées de plus de 0,45 torse
-- saut : hanches qui montent de plus de 0,16 torse
+- changement de couloir : hanches décalées de plus de 0,35 torse
+- saut : hanches qui montent de plus de 0,12 torse, ou qui montent vite (plus de 1,6 torse par seconde)
 - accroupi : épaules qui descendent de plus de 0,35 torse

@@ -9,8 +9,6 @@ const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/p
 // dans la version publiée : sans elle, une simple alerte devient une erreur bloquante.
 if (typeof globalThis.dbg !== 'function') globalThis.dbg = (...m) => console.warn('[MediaPipe]', ...m);
 
-// Sur téléphone, le mode processeur (CPU) est le plus fiable ; le mode graphique (GPU) sert sur ordinateur.
-const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 let landmarker = null, fileset = null, PL = null;
 export let mode = '';
@@ -20,7 +18,9 @@ export async function chargerIA(onProgress) {
   const { FilesetResolver, PoseLandmarker } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/vision_bundle.mjs`);
   PL = PoseLandmarker;
   fileset = await FilesetResolver.forVisionTasks(WASM);
-  await creer(MOBILE ? 'CPU' : 'GPU');
+  // Préférence enregistrée par le joueur (bouton « IA rapide / IA sûre »), sinon GPU d'abord (plus rapide), repli CPU.
+  let pref = null; try { pref = localStorage.getItem('c3c-ia'); } catch (e) {}
+  await creer(pref === 'CPU' ? 'CPU' : 'GPU');
 }
 
 async function creer(delegate) {
@@ -47,7 +47,7 @@ let erreurs = 0, bascule = false;
 
 export async function ouvrirCamera(video) {
   const flux = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+    video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 30 } },
     audio: false,
   });
   video.srcObject = flux;
@@ -78,4 +78,9 @@ export function lirePose(video) {
     hanches: { x: (hg.x + hd.x) / 2, y: (hg.y + hd.y) / 2 },
     points: lm.map(pt),
   };
+}
+
+export async function changerMode(delegate) {
+  try { localStorage.setItem('c3c-ia', delegate); } catch (e) {}
+  if (fileset) { landmarker = null; await creer(delegate); }
 }
