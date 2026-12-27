@@ -106,3 +106,9 @@ Les exemples de base sont aussi tournés de 30° de chaque côté. Sur 39 vrais 
 
 ## Version 29 : place aux tests
 Mode enfant retiré. Menu rangé en « Tests » et « Réglages ». Test des gants dans l'écran du personnage 3D : positions demandées (garde, bras tendu, à moitié, main ouverte et fermée, directs rapides), tableau attendu / mesuré, et fichier à télécharger.
+
+## Version 30 : meilleure capture
+- « Régler la caméra » (automatique la première fois) : essaie 60 images par seconde et le modèle MediaPipe « heavy », garde ce que l'ordinateur suit, et signale les problèmes de lumière.
+- Personnage 3D : longueurs des bras mesurées bras en croix, filtre adaptatif, regard, et jambes si genoux et chevilles sont visibles.
+- Calibration : au moins 4 s pour se placer, attente de l'immobilité, puis 3, 2, 1.
+- Joy-Con (Switch 1) par WebHID : main, moment et force des coups, vibration, mesures enregistrées dans les séances et le test des gants. Une frappe sentie par la Joy-Con mais pas jugée par la caméra compte comme « Touché ».

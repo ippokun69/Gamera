@@ -34,11 +34,12 @@ const suivre=surPic=>{
     const A=P[11],B=P[12],l=lon((A.x-B.x)*asp,A.y-B.y);if(l<.02)return;const p=h[h.length-1];if(p&&t-p.t>300){h=[]}
     larg=larg==null?l:larg+(l-larg)*(1-Math.exp(-(p?t-p.t:33)/1000));const mx=(A.x+B.x)*asp/2,my=(A.y+B.y)/2,q=[];
     for(const[w,c]of[[15,13],[16,14]])q.push((P[w].x*asp-mx)/larg,(P[w].y-my)/larg,(P[c].x*asp-mx)/larg,(P[c].y-my)/larg);
-    h.push({t,q,v:[0,0],vu:[0,0]});if(h.length>90)h.shift();const n=h.length;if(n<4)return;
-    const a=h[n-3],m=h[n-2],b=h[n-1],dt=(b.t-a.t)/1000;for(const k of[0,1])m.v[k]=lon(b.q[k*4]-a.q[k*4],b.q[k*4+1]-a.q[k*4+1])/dt;
+    h.push({t,q,v:null,vu:[0,0]});if(h.length>120)h.shift();const n=h.length;if(n<4)return;
+    // vitesse sur 12 ms de chaque côté au moins, quelle que soit la cadence de la caméra
+    for(let i=n-2;i>0&&!h[i].v;i--){let a=i-1,b=i+1;while(a>0&&h[i].t-h[a].t<12)a--;while(b<n-1&&h[b].t-h[i].t<12)b++;if(h[b].t-h[i].t<12)continue;const A=h[a],B_=h[b],dt=(B_.t-A.t)/1000;h[i].v=[0,1].map(k=>lon(B_.q[k*4]-A.q[k*4],B_.q[k*4+1]-A.q[k*4+1])/dt)}
     // un pic est confirmé quand la suite nécessaire est arrivée
-    for(let i=n-3;i>1&&t-h[i].t<R.apres*1000+90;i--){if(t-h[i].t<R.apres*1000)continue;
-      for(const k of[0,1]){if(h[i].vu[k])continue;h[i].vu[k]=1;const v=h[i].v[k];if(v<R.vitesse)continue;let ok=true;for(let j=i-1;j>=0&&h[i].t-h[j].t<R.ecart*1000;j--)if(h[j].v[k]>v)ok=false;for(let j=i+1;j<n-1;j++)if(h[j].v[k]>=v)ok=false;if(ok)surPic(h,i,k?'D':'G',v)}}
+    for(let i=n-3;i>1&&t-h[i].t<R.apres*1000+90;i--){if(t-h[i].t<R.apres*1000||!h[i].v)continue;
+      for(const k of[0,1]){if(h[i].vu[k])continue;h[i].vu[k]=1;const v=h[i].v[k];if(v<R.vitesse)continue;let ok=true;for(let j=i-1;j>=0&&h[i].t-h[j].t<R.ecart*1000;j--)if(h[j].v&&h[j].v[k]>v)ok=false;for(let j=i+1;j<n-1;j++)if(h[j].v&&h[j].v[k]>=v)ok=false;if(ok)surPic(h,i,k?'D':'G',v)}}
   }};
 };
 

@@ -5,8 +5,13 @@ const VERSION = '0.10.14';
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`;
 // Sur ordinateur : modèle « full », plus précis quand les pieds sont hors champ. Sur téléphone : « lite », plus léger.
 const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-const MODELE = MOBILE ? 'lite' : 'full';
-const MODEL = `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${MODELE}/float16/1/pose_landmarker_${MODELE}.task`;
+export let modele = MOBILE ? 'lite' : 'full', cadence = 30;
+try {
+  const m = localStorage.getItem('c3c-modele'), c = +localStorage.getItem('c3c-cadence');
+  if (['lite', 'full', 'heavy'].includes(m)) modele = m;
+  if (c === 60) cadence = 60;
+} catch (e) {}
+const adresse = () => `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${modele}/float16/1/pose_landmarker_${modele}.task`;
 
 // Le code WebAssembly de MediaPipe appelle parfois une fonction de débogage « dbg » qui n'existe pas
 // dans la version publiée : sans elle, une simple alerte devient une erreur bloquante.
@@ -28,7 +33,7 @@ export async function chargerIA(onProgress) {
 
 async function creer(delegate) {
   const options = (delegate) => ({
-    baseOptions: { modelAssetPath: MODEL, delegate },
+    baseOptions: { modelAssetPath: adresse(), delegate },
     runningMode: 'VIDEO',
     numPoses: 1,
     minPoseDetectionConfidence: 0.5,
@@ -50,7 +55,7 @@ let erreurs = 0, bascule = false;
 
 export async function ouvrirCamera(video) {
   const flux = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: { ideal: MOBILE ? 480 : 640 }, height: { ideal: MOBILE ? 360 : 480 }, frameRate: { ideal: 30 } },
+    video: { facingMode: 'user', width: { ideal: MOBILE ? 480 : 640 }, height: { ideal: MOBILE ? 360 : 480 }, frameRate: { ideal: cadence } },
     audio: false,
   });
   video.srcObject = flux;
@@ -90,3 +95,16 @@ export async function changerMode(delegate) {
   try { localStorage.setItem('c3c-ia', delegate); } catch (e) {}
   if (fileset) { landmarker = null; await creer(delegate); }
 }
+
+// Change de modèle (« full » ou « heavy ») sans perdre le précédent si le nouveau ne se charge pas.
+export async function changerModele(nom) {
+  if (nom === modele && landmarker) return true;
+  const avant = modele, ancien = landmarker; modele = nom;
+  try { await creer(mode === 'CPU' ? 'CPU' : 'GPU'); ancien?.close?.(); return true; }
+  catch (e) { modele = avant; landmarker = ancien; return false; }
+}
+export async function changerCadence(video, ips) {
+  cadence = ips;
+  try { await video.srcObject.getVideoTracks()[0].applyConstraints({ frameRate: { ideal: ips } }); } catch (e) {}
+}
+export function retenir() { try { localStorage.setItem('c3c-modele', modele); localStorage.setItem('c3c-cadence', cadence); } catch (e) {} }

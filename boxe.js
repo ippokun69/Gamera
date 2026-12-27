@@ -21,6 +21,7 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   const NOTES={parfait:['Parfait !',20,JAUNE],bien:['Bien !',15,'#9BE870'],presque:['Presque',10,'#8FD3FF'],touche:['Touché',5,'#fff']};
   // La bonne main au bon moment suffit pour toucher ; la qualité du geste est notée ensuite.
   const noter=(voulu,x)=>{
+    if(x.capteur)return{n:'touche',mot:''};
     const s=x.scores,vu=x.proche;
     if(vu===voulu){let o=0;for(const t in s)if(t!==voulu)o=Math.max(o,s[t]);return{n:s[voulu]-o>.45?'parfait':'bien',mot:''}}
     if(vu.split('-')[0]===voulu.split('-')[0])return{n:'presque',mot:voulu.endsWith('tete')?', plus haut':', plus bas'};

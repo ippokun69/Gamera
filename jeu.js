@@ -1,8 +1,9 @@
-import * as D from './detection.js?v=29';
-import {creerBoxe} from './boxe.js?v=29';
-import {creerPoings} from './poings.js?v=29';
-import {BASE} from './base-coups.js?v=29';
-import {creerCoups,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=29';
+import * as D from './detection.js?v=30';
+import {creerBoxe} from './boxe.js?v=30';
+import {creerJoycons,possible as joyconPossible} from './joycon.js?v=30';
+import {creerPoings} from './poings.js?v=30';
+import {BASE} from './base-coups.js?v=30';
+import {creerCoups,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=30';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -342,11 +343,26 @@ const noterImage=(t,p)=>{
   seance.images.push(f);seance.tailles.push([f[0],tailles.G==null?null:+tailles.G.toFixed(1),tailles.D==null?null:+tailles.D.toFixed(1)]);
 };
 const retenir=(txt,ok)=>{derniersCoups.unshift({txt,ok,t:performance.now()});derniersCoups.length=Math.min(3,derniersCoups.length)};
+/* Joy-Con : une dans chaque main. L'impact donne la main, le moment et la force ; la caméra donne le type de coup. */
+let impact=null;
+const joy=creerJoycons({
+  surDonnee:(c,t,b)=>{if(seance&&seance.actif)(seance.imu=seance.imu||[]).push([Math.round(t-seance.t0),c==='G'?0:1,...b])},
+  surImpact:(c,x)=>{
+    if(seance&&seance.actif)(seance.impacts=seance.impacts||[]).push([Math.round(x.t-seance.t0),c,+x.force.toFixed(1)]);
+    if(enCombat())impact={c,t:x.t,force:x.force};
+    if(G.mode==='perso'){$('persoForce').textContent=`Main ${mainDe(c)} : ${x.force.toFixed(1)} g`;joy.vibrer(c,70,.45)}
+  },
+  surEtat:()=>majJoy()
+});
+const majJoy=()=>{
+  const n=c=>joy.M[c]&&joy.M[c].pret,l=['G','D'].filter(n);$('bJoy').textContent=l.length===2?'Joy-Con connectées':l.length?`Joy-Con : il manque la ${n('G')?'droite':'gauche'}`:'Connecter mes Joy-Con';
+  $('bJoy').setAttribute('aria-pressed',l.length===2);
+};
 const coups=creerCoups({profil:()=>profilCoups,sensibilite:()=>SENSI[sensi],meneur:()=>gaucher?'D':'G',
   surGeste:x=>gestesVus.push(x),
   surCoup:x=>{coupsVus.push(x);if(G.mode==='perso')montrerCoup(x);noterVu(x,x.type,null);if(!enCombat())retenir(`${NOMS[x.type]}, ${mainDe(x.bras)}`,true);if(G.mode==='labo')noterJournal(`<b>${NOMS[x.type]}, main ${mainDe(x.bras)}</b> · sûr à ${x.sur} % · vitesse ${x.pic.toFixed(1)}`)},
   surRejet:x=>{noterVu(x,null,x.raison);if(!enCombat())retenir(`Ignoré (${mainDe(x.bras)}) : ${x.raison}`,false);if(G.mode==='labo')noterJournal(`Ignoré, main ${mainDe(x.bras)} : ${x.raison} · vitesse ${x.pic.toFixed(1)} · ampleur ${x.ampleur.toFixed(2)}`)}});
-let dernierePose=null,calPoings=null,avatar=null;
+let dernierePose=null,calPoings=null,avatar=null,calBras=null;
 let voieVue=1,tVoie=0;
 // Hystérésis : il faut un geste franc pour ENTRER dans un état, et revenir nettement pour en SORTIR.
 // Entre les deux seuils, rien ne change. Valeurs en hauteurs de torse, tenue en secondes.
@@ -356,7 +372,7 @@ let modeCouloir='position';try{if(localStorage.getItem('c3c-couloir')==='pas')mo
 const rvfc='requestVideoFrameCallback' in HTMLVideoElement.prototype;
 const surImage=()=>{nouvelleImage=true;V.requestVideoFrameCallback(surImage)};
 
-const lisser=p=>{const h=p.hanches;if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,el:p.epaules.l,hy:h?h.y:null};return lissage}const a=.8;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.el+=(p.epaules.l-lissage.el)*a;lissage.hy=h?(lissage.hy==null?h.y:lissage.hy+(h.y-lissage.hy)*a):null;return lissage};
+const lisser=(p,dt=.033)=>{const h=p.hanches;if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,el:p.epaules.l,hy:h?h.y:null};return lissage}const a=1-Math.pow(.2,Math.min(3,dt/.033));lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.el+=(p.epaules.l-lissage.el)*a;lissage.hy=h?(lissage.hy==null?h.y:lissage.hy+(h.y-lissage.hy)*a):null;return lissage};
 
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 // Image de la caméra derrière le squelette (en miroir), seulement à l'écran : rien n'est enregistré ni envoyé.
@@ -404,18 +420,19 @@ const dessinerSquelette=p=>{
 
 const tick=()=>{
   requestAnimationFrame(tick);
-  if(!camOn||!iaPrete)return;
+  if(!camOn||!iaPrete||G.mode==='optim')return;
   const now=performance.now();
   if(rvfc){if(!nouvelleImage)return;nouvelleImage=false}else{if(V.currentTime===derniereImage)return;derniereImage=V.currentTime}const dtc=Math.max(.016,(now-derniere)/1000);derniere=now;imgs++;if(now-tFps>1000){fps=imgs;imgs=0;tFps=now}
   let p=null;try{p=D.lirePose(V)}catch(e){}
   if(p&&(calPoings||G.jeu==='boxe'))mesurerPoings(p);else avancees.G=avancees.D=null;
   if(p&&calPoings){if(calPoings.couleurs)poings.lireCouleurs(p.points);else for(const c of ['G','D'])calPoings[c].push(tailles[c])}
+  if(p&&calBras){const A=V.videoWidth/Math.max(1,V.videoHeight),d=(a,b)=>Math.hypot((p.points[a].x-p.points[b].x)*A,p.points[a].y-p.points[b].y),l=d(11,12);if(l>.03)calBras.push([d(11,13)/l,d(13,15)/l,d(12,14)/l,d(14,16)/l])}
   dessinerSquelette(p);dernierePose=p;
   $('etat').textContent=`IA : ${D.mode||'…'} · caméra : ${V.videoWidth}×${V.videoHeight} · corps : ${p?'vu':'pas vu'} · ${fps} img/s`;
   if(!p){lissage=null;if(base&&G.mode==='play'){lost+=1/30;if(lost>1){G.mode='pause';say('Je ne te vois plus','Reviens devant l’écran : épaules et tête visibles')}}return}
   lost=0;
   if(G.mode==='pause'){G.mode='play';screen('none')}
-  const s=lisser(p);
+  const s=lisser(p,dtc);
   const jeu=G.mode==='play'&&G.jeu==='course', combat=G.mode==='play'&&G.jeu==='boxe', labo=['labo','apprend','seance','perso'].includes(G.mode);
   if(G.mode==='perso'&&avatar)avatar.poser(p,V.videoWidth/Math.max(1,V.videoHeight),avancees,base,dtc);
   if(G.mode==='seance'||G.mode==='perso')noterImage(now,p);
@@ -464,7 +481,14 @@ const tick=()=>{
   }
   if(combat)for(const x of gestesVus){
     const n=boxe.geste(x.bras==='G'?-1:1,x,{faible:-.3,normale:-.6,forte:-.8}[sensi]);
+    if(n){joy.vibrer(x.bras,n.startsWith('Parfait')?140:80,n.startsWith('Parfait')?.75:.5);if(impact&&impact.c===x.bras)impact=null}
     if(n)retenir(`${n} (${mainDe(x.bras)})`,true);else if(x.type||x.pic>6)retenir(`${x.type?NOMS[x.type]+', hors cible':'Ignoré : '+x.raison} (${mainDe(x.bras)})`,false);
+  }
+  // La Joy-Con a senti un coup que la caméra n'a pas jugé : la bonne main au bon moment suffit pour toucher.
+  if(combat&&impact&&now-impact.t>230){
+    const c=impact.c,k=boxe.B.cible,avant=k&&k.t*1000>now-impact.t+120;
+    if(avant&&k.cote===(c==='G'?-1:1)){const n=boxe.geste(k.cote,{proche:'',scores:{},net:0,pic:9,ampleur:1,capteur:true});if(n){joy.vibrer(c);retenir(`${n} (${mainDe(c)}, Joy-Con ${impact.force.toFixed(1)} g)`,true)}}
+    impact=null;
   }
   gestes.deuxBras=gestes.mainG&&gestes.mainD;
   const eg=P_[11],ed=P_[12],angle=Math.atan2(ed.y-eg.y,ed.x-eg.x)*180/Math.PI;
@@ -473,22 +497,62 @@ const tick=()=>{
 };
 requestAnimationFrame(tick);
 
+// Laisse le temps de se placer : au moins 4 s, puis on attend que le joueur ne bouge plus (12 s au maximum), puis 3, 2, 1.
+const prendrePose=async(titre,aide,tenir)=>{
+  say(titre,aide+' · Prends ton temps');beep(520,.12,'triangle');const t0=performance.now();let avant=null,calme=0;
+  while(performance.now()-t0<4000||(calme<700&&performance.now()-t0<12000)){
+    await sleep(100);const p=dernierePose&&dernierePose.points;if(!p){calme=0;avant=null;continue}
+    const q=[p[15].x,p[15].y,p[16].x,p[16].y];calme=avant&&Math.max(...q.map((v,i)=>Math.abs(v-avant[i])))<.018?calme+100:0;avant=q;
+  }
+  await countdown(tenir,'Ne bouge plus',3);
+};
+/* Réglage automatique de la capture : cadence de la caméra, modèle le plus précis que le PC suit, et lumière. */
+let reglage=null;try{reglage=localStorage.getItem('c3c-reglage')}catch(e){}
+const optimiser=async()=>{
+  const avant=G.mode;G.mode='optim';
+  const image=()=>new Promise(r=>rvfc?V.requestVideoFrameCallback(r):requestAnimationFrame(r));
+  const ips=async ms=>{let n=0;const t=performance.now();while(performance.now()-t<ms){await image();n++}return n*1000/(performance.now()-t)};
+  const temps=async ms=>{const l=[];for(let i=0;i<8;i++){await image();try{D.lirePose(V)}catch(e){}}const t=performance.now();while(performance.now()-t<ms){await image();const a=performance.now();try{D.lirePose(V)}catch(e){}l.push(performance.now()-a)}l.sort((a,b)=>a-b);return l[Math.floor(l.length*.8)]||99};
+  try{
+    say('Réglage de la caméra','1 sur 3 : nombre d’images par seconde');
+    await D.changerCadence(V,60);await sleep(900);let cam=await ips(1500);
+    say('Réglage de la caméra','2 sur 3 : modèle normal');await D.changerModele('full');const tF=await temps(1500);
+    say('Réglage de la caméra','3 sur 3 : modèle le plus précis (téléchargement la première fois)');const ok=await D.changerModele('heavy'),tH=ok?await temps(1500):99;
+    // Il faut finir chaque image avant la suivante, avec de la marge. À 60 images/s, un poing rapide est bien mieux suivi.
+    const rapide=cam>45,lourd=tH<(rapide?12:24);
+    if(rapide&&!lourd&&tF>13){await D.changerCadence(V,30);await sleep(500);cam=await ips(1000)}
+    const prend=tH<(cam>45?12:24)?'heavy':'full';await D.changerModele(prend);D.retenir();
+    // Lumière
+    const k=document.createElement('canvas');k.width=80;k.height=60;const x=k.getContext('2d');x.drawImage(V,0,0,80,60);const d=x.getImageData(0,0,80,60).data,L=[];for(let i=0;i<d.length;i+=4)L.push(.3*d[i]+.59*d[i+1]+.11*d[i+2]);
+    const moy=L.reduce((a,b)=>a+b)/L.length,brule=L.filter(v=>v>245).length/L.length;
+    const conseils=[];if(moy<85)conseils.push('Image sombre : ajoute de la lumière devant toi, le flou diminuera.');if(brule>.12)conseils.push('Une zone est trop claire : ferme le rideau ou tourne-toi.');if(cam<=45)conseils.push('Ta webcam ne donne pas 60 images par seconde : les coups très rapides seront un peu flous.');
+    reglage=`Capture : ${Math.round(cam)} images par seconde, modèle ${prend==='heavy'?'très précis':'normal'} (${Math.round(prend==='heavy'?tH:tF)} ms par image). ${conseils.join(' ')||'Lumière correcte.'}`;
+    try{localStorage.setItem('c3c-reglage',reglage)}catch(e){}
+    beep(880,.2,'triangle');say('Caméra réglée',reglage);await sleep(5500);
+  }finally{G.mode=avant;lissage=null;coups.remise()}
+};
 const calibrer=async(pourBoxe=false)=>{
+  if(!reglage)await optimiser();
   G.mode='calib';base=null;ref=null;G.objs=[];
   // En boxe on se calibre dans sa vraie garde, de trois quarts.
   const garde=pourBoxe||G.jeu==='boxe';
+  if(pourBoxe==='perso'&&avatar){
+    // Bras en croix, on voit la vraie longueur des bras : ensuite, un bras plus court à l'image pointe vers la caméra.
+    await prendrePose('Mets-toi de face, bras en croix','Bras bien tendus sur les côtés, les deux mains dans l’image','Reste bras en croix');
+    calBras=[];await sleep(1200);const l=calBras;calBras=null;const m=i=>{const v=l.map(q=>q[i]).sort((x,y)=>x-y);return v.length?Math.max(.6,Math.min(1.35,v[v.length>>1])):null};
+    avatar.mesures=l.length>5?{G:{haut:m(0),avant:m(1)},D:{haut:m(2),avant:m(3)}}:null;beep(660,.1,'triangle');say('C’est bon','Relâche les bras');await sleep(1600);
+  }
   if(garde){
-    // Étape 1 : bras tendus. On lit la couleur des gants puis leur taille la plus grande.
-    poings.remise();say('Tends les deux poings devant toi','Vers la caméra, bras bien tendus, poings fermés');
-    let vu=0;while(vu<15){await sleep(50);vu=lissage?vu+1:0}
-    await countdown('Reste bras tendus','Je mesure tes poings',3);
-    calPoings={couleurs:true};await sleep(500);poings.fixerCouleurs();
-    calPoings={G:[],D:[]};await sleep(900);poings.reference('tendu',calPoings);calPoings=null;beep(660,.1,'triangle');
+    // Bras tendus devant : couleur des gants, puis leur taille la plus grande.
+    poings.remise();await prendrePose('Tends les deux poings devant toi','Vers la caméra, bras bien tendus, poings fermés','Reste bras tendus');
+    calPoings={couleurs:true};await sleep(700);poings.fixerCouleurs();
+    calPoings={G:[],D:[]};await sleep(1000);poings.reference('tendu',calPoings);calPoings=null;beep(660,.1,'triangle');say('C’est bon','Relâche les bras');await sleep(1600);
   }
   say(garde?'Mets-toi en garde':'Mets-toi au centre',garde?`De trois quarts, pied ${gaucher?'droit':'gauche'} devant, poings levés, à 2 ou 3 mètres.`:'Debout, en face de l’écran, à 2 ou 3 mètres');
   let vu=0;for(let i=0;i<60&&vu<20;i++){await sleep(50);if(lissage)vu++;else vu=0}
   if(vu<20){say('Je ne te vois pas','Recule un peu : tes épaules et ta tête doivent être bien visibles');await sleep(2500);return calibrer(pourBoxe)}
-  await countdown('Ne bouge plus','Je mémorise ta position',2);
+  if(garde)await prendrePose('Mets-toi en garde',`De trois quarts, pied ${gaucher?'droit':'gauche'} devant, poings levés`,'Garde la position');
+  else await countdown('Ne bouge plus','Je mémorise ta position',3);
   let n=0,x=0,ey=0,hy=0;
   let el=0,nh=0;
   if(garde)calPoings={G:[],D:[]};
@@ -748,7 +812,7 @@ const analyserSeance=s=>{
   $('appSous').textContent=`${bons} coups bien reconnus sur ${s.essais.length} · ${vus} vus · ${trop} en trop`;
   $('seaBilan').innerHTML=Object.values(res).map(o=>`<li class="${o.ok===o.n?'on':''}"><span>${NOMS[o.type]}, ${mainDe(o.bras)}</span><b>${o.ok}/${o.n}</b><em>${Object.entries(o.autres).map(([m,n])=>`${n} × ${m}`).join(', ')}</em></li>`).join('');
   $('bSeaApprendre').disabled=!ex.some(e=>e.type!=='rien');$('bSeaApprendre').textContent='Améliorer mon profil';
-  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:29,date:new Date().toISOString(),sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,tailles:s.tailles,poings:JSON.parse(JSON.stringify(poings.etat)),images:s.images};
+  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:30,date:new Date().toISOString(),sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,imu:s.imu||[],impacts:s.impacts||[],tailles:s.tailles,poings:JSON.parse(JSON.stringify(poings.etat)),images:s.images};
 };
 $('bSeance').addEventListener('click',()=>{beep(600,.05);faireSeance()});
 $('bSeaFichier').addEventListener('click',()=>{if(seance&&seance.fichier)telecharger(`gamera-seance-${seance.fichier.date.slice(0,16).replace(/[:T]/g,'-')}.json`,seance.fichier)});
@@ -767,8 +831,8 @@ const pcam=$('persoCam'),pcx=pcam.getContext('2d');
 const bouclePerso=()=>{if(G.mode!=='perso')return;requestAnimationFrame(bouclePerso);avatar.dessiner();peindreCorps(pcx,pcam)};
 $('bPerso').addEventListener('click',async()=>{
   beep(600,.05);if(!(await demarrerCamera()))return;
-  if(!avatar){say('Chargement…','Préparation du personnage 3D');try{avatar=await (await import('./avatar.js?v=29')).creerAvatar($('persoVue'))}catch(e){screen('menu');$('err').textContent='Le personnage 3D n’a pas pu se charger. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return}}
-  G.input='cam';garderEcranAllume();avatar.remise();avatar.gaucher=gaucher;await calibrer(true);
+  if(!avatar){say('Chargement…','Préparation du personnage 3D');try{avatar=await (await import('./avatar.js?v=30')).creerAvatar($('persoVue'))}catch(e){screen('menu');$('err').textContent='Le personnage 3D n’a pas pu se charger. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return}}
+  G.input='cam';garderEcranAllume();avatar.remise();avatar.gaucher=gaucher;await calibrer('perso');
   const mes=['G','D'].filter(c=>poings.pret(c));$('persoInfo').textContent=mes.length===2?(['G','D'].every(c=>poings.etat[c].gant)?'Avancée des poings mesurée avec tes gants.':'Avancée mesurée à main nue : peu fiable, essaie avec des gants de couleur vive.'):'Avancée des poings non mesurée : elle est seulement devinée. Mets des gants de couleur vive.';
   screen('none');$('perso').hidden=false;G.mode='perso';bouclePerso();
 });
@@ -801,8 +865,21 @@ $('bPersoTest').addEventListener('click',async()=>{
   const vu=c=>{const l=mes.map(m=>m[c]);return l.length?Math.round(100*l.filter(v=>v!=null).length/l.length):0};
   $('persoBilan').innerHTML=`<table><tr><th>Position</th><th>Gauche</th><th>Droite</th></tr>${lignes.map(([n,[g,d],f])=>`<tr><td>${n}</td><td>${pc_(val([g],'G',f))}</td><td>${pc_(val([d],'D',f))}</td></tr>`).join('')}<tr><td>Poing mesuré pendant le test</td><td>${vu('G')} %</td><td>${vu('D')} %</td></tr></table>`;
   $('persoBilan').hidden=false;$('bPersoTest').hidden=false;$('bPersoTest').textContent='Refaire le test';$('bPersoFichier').hidden=false;
-  fichierGants={format:'gamera-gants-1',version:29,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+(V.videoWidth/Math.max(1,V.videoHeight)).toFixed(3),poings:JSON.parse(JSON.stringify(poings.etat)),etapes,mesures:mes.map(m=>({id:m.id,G:m.G==null?null:+m.G.toFixed(2),D:m.D==null?null:+m.D.toFixed(2)})),vus:s.vus,tailles:s.tailles,images:s.images};
+  fichierGants={format:'gamera-gants-1',version:30,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+(V.videoWidth/Math.max(1,V.videoHeight)).toFixed(3),poings:JSON.parse(JSON.stringify(poings.etat)),etapes,mesures:mes.map(m=>({id:m.id,G:m.G==null?null:+m.G.toFixed(2),D:m.D==null?null:+m.D.toFixed(2)})),vus:s.vus,imu:s.imu||[],impacts:s.impacts||[],tailles:s.tailles,images:s.images};
   seance=null;
 });
 $('bPersoFichier').addEventListener('click',()=>{if(fichierGants)telecharger(`gamera-gants-${fichierGants.date.slice(0,16).replace(/[:T]/g,'-')}.json`,fichierGants)});
 $('bPersoFin').addEventListener('click',()=>{testGants++;seance=null;consignePerso('');$('persoBilan').hidden=true;$('bPersoTest').hidden=false;$('bPersoTest').textContent='Test des gants';$('bPersoFichier').hidden=true;$('perso').hidden=true;G.mode='menu';screen('menu')});
+
+$('bReglage').addEventListener('click',async()=>{beep(600,.05);if(!(await demarrerCamera()))return;await optimiser();screen('menu');$('chargerEtat').hidden=false;$('chargerEtat').textContent=reglage||'Le réglage n’a pas abouti.'});
+
+$('bJoy').addEventListener('click',async()=>{
+  beep(600,.05);const e=$('chargerEtat');e.hidden=false;
+  if(!joyconPossible()){e.textContent='Ce navigateur ne sait pas lire les Joy-Con. Utilise Chrome ou Edge sur PC.';return}
+  try{
+    const n=await joy.demander(),ok=['G','D'].filter(c=>joy.M[c]&&joy.M[c].pret);
+    for(const c of ok)joy.vibrer(c,160,.6);
+    e.textContent=ok.length===2?'Les deux Joy-Con sont connectées. Pose-les une seconde, puis passe la dragonne avant de jouer.':ok.length?`Joy-Con ${ok[0]==='G'?'gauche':'droite'} connectée. Clique encore une fois pour ajouter l’autre.`:n?'La manette n’a pas répondu. Refais l’appairage Bluetooth, puis réessaie.':'Aucune manette choisie. Si la liste est vide, connecte d’abord les Joy-Con dans les paramètres Bluetooth de Windows.';
+  }catch(x){e.textContent='Impossible d’ouvrir la manette. Ferme Steam ou tout autre logiciel qui l’utilise, puis réessaie.'}
+});
+if(joyconPossible())joy.reprendre();majJoy();
