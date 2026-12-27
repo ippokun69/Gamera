@@ -188,6 +188,12 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 59 : curseur de position en course
+
+- Une barre en bas de la piste, alignée sur les trois couloirs, montre où se
+  tient vraiment le joueur. Le rond est vert quand il est bien au milieu ; les
+  deux traits sont les endroits exacts où l'on change de couloir.
+
 ## Version 58 : l'amplitude vient de la Joy-Con, vue FPS, combat filmé
 
 - Le poing a trois positions : en garde, à mi-chemin, tendu. Une vraie frappe
