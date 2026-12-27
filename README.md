@@ -167,6 +167,6 @@ Le jeu apprend des 4 dernières séances au lieu de la dernière seule. Mesuré 
 Le gant qui s’allume est choisi d’après la main à laquelle il est attaché dans le squelette, plus d’après son nom : avant, un coup droit allumait les deux gants et un coup gauche aucun.
 
 ## Version 44 : la Joy-Con aide à reconnaître les coups
-- Quand la manette sent un coup que l'image seule jugeait trop peu net, le jeu le compte et prend le type le plus probable à l'image. Mesuré hors ligne avec un profil de trois séances : 19 coups justes sur 23 au lieu de 16 sur une série de tests, avec quelques coups en trop de plus sur les séances. Règle appliquée dans « Moi en 3D », le labo et la séance ; le combat garde la sienne.
+- Quand la manette sent un coup que l'image seule jugeait trop peu net, le jeu le compte et prend le type le plus probable à l'image. Mesuré hors ligne avec un profil de trois séances : 18 coups justes sur 23 au lieu de 16 sur une série de tests, avec quelques coups en trop de plus sur les séances. Règle appliquée dans « Moi en 3D », le labo et la séance ; le combat garde la sienne.
 - « Moi en 3D » affiche le nombre de séances apprises. Sur la même série : 12 coups justes avec une séance, 14 avec deux, 18 avec trois.
 - Série de tests : étapes plus longues, mesure après 3,3 s, le temps de lire et de se placer.
