@@ -188,6 +188,15 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 68 : les coups du personnage sont des gestes filmés
+
+- Huit coups reconstruits en 3D à partir de deux prises à deux caméras
+  (directs tête et corps, crochets tête, uppercuts), moyenne de 3 à 7 essais.
+  Les crochets au corps restent ceux d'origine. L'adversaire garde les siens.
+- Réglages « Mes coups : filmés / boxeur » pour comparer.
+- Profondeur devinée par le jeu, comparée à la vraie sur les deux bras :
+  erreur médiane de 5 à 12° selon le bras.
+
 ## Version 67 : le buste travaille dans les coups
 
 - Mesuré sur de vrais gestes filmés à deux caméras : les épaules tournent

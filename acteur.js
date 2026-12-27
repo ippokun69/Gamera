@@ -1,8 +1,8 @@
 // Le personnage du joueur en combat. Il ne recopie plus les mesures de la caméra, qui tremblent : il joue de vraies animations de
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
-import {IMPACT} from './coach.js?v=67';
-import {creerPostures} from './postures.js?v=67';
+import {IMPACT} from './coach.js?v=68';
+import {creerPostures} from './postures.js?v=68';
 export {IMPACT};
 // Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
 const ESQUIVE={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};
@@ -22,8 +22,8 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
     // la Joy-Con sent un départ : le poing file à mi-chemin, sans attendre l'image
     partir(cote){demi[cote<0?'D':'G']=0},
     frapper({cote,type,vol,r,plein=true},gaucher){
-      const id=anims[type][(cote<0)!==gaucher?0:1];fondre(Math.min(.075,vol*.75));const im=IMPACT[id];
-      if(lecteur.clip.id!==id)lecteur.choisir(id);coup={id,k:cote<0?'D':'G',r,vol,im,plein,pre:/^direct/.test(id)?.15:.21,t:im-(/^direct/.test(id)?.15:.21),fin:plein?lecteur.duree:Math.min(lecteur.duree,im+.3)};demi[coup.k]=9;
+      const id=(typeof anims==='function'?anims():anims)[type][(cote<0)!==gaucher?0:1];fondre(Math.min(.075,vol*.75));const im=IMPACT[id];
+      if(lecteur.clip.id!==id)lecteur.choisir(id);coup={id,k:cote<0?'D':'G',r,vol,im,plein,pre:/direct/.test(id)?.15:.21,t:im-(/direct/.test(id)?.15:.21),fin:plein?lecteur.duree:Math.min(lecteur.duree,im+.3)};demi[coup.k]=9;
     },
     // une esquive reconnue est jouée franchement, même si le mouvement du joueur était petit
     esquiver(quoi,duree=.34){esqBut=ESQUIVE[quoi]||null;esqT=esqBut?duree:0},
