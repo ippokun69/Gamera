@@ -1,4 +1,4 @@
-import * as D from './detection.js?v=14';
+import * as D from './detection.js?v=15';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -260,7 +260,7 @@ const tick=()=>{
   }else{
     // Mode « position » (par défaut) : gauche, centre ou droite selon où on se tient.
     // Seule petite correction : quand on reste dans le couloir du milieu, le centre se recale très lentement (environ 10 s).
-    const seuil=Math.max(.06,torse*.4), retour=seuil*.5;
+    const seuil=Math.max(.045,torse*.28), retour=seuil*.5;
     let l=G.lane;
     if(l===1){if(off>seuil)l=2;else if(off<-seuil)l=0}
     else if(l===2){if(off<retour)l=off<-seuil?0:1}

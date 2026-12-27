@@ -44,6 +44,7 @@ La taille du torse est réajustée en continu selon la distance au téléphone (
 
 Tout est mesuré sur les épaules, par rapport à la hauteur du torse mesurée à la calibration :
 
-- changement de couloir : pas rapide de plus de 0,3 torse par rapport au repère qui suit le joueur
+- changement de couloir (mode position, par défaut) : épaules décalées de plus de 0,28 torse par rapport au centre ; le centre se recale très lentement quand on reste au milieu
+- changement de couloir (mode pas) : pas rapide de plus de 0,3 torse
 - saut : épaules qui montent de plus de 0,12 torse, ou qui montent vite (plus de 1,6 torse par seconde)
 - accroupi : épaules qui descendent de plus de 0,35 torse
