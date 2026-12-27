@@ -188,6 +188,13 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 66 : la page deux caméras aide à bien les placer
+
+- Chaque image dit si un bras est caché ou si le corps sort du cadre.
+- Première mesure sur de vrais gestes filmés à deux caméras : la profondeur
+  devinée par le jeu se trompe de 7° sur le bras et 9° sur l'avant-bras
+  (médiane, bras gauche).
+
 ## Version 65 : décor « grand soir »
 
 - Grande salle pleine, vue depuis le centre. Image fournie par l'auteur du
