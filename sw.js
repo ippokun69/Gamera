@@ -2,10 +2,10 @@
 // Fichiers du jeu : réseau d'abord (pour recevoir les mises à jour), cache si pas de réseau.
 // Fichiers de l'IA (MediaPipe, polices) : cache d'abord, car ils ne changent pas.
 
-const VERSION = 'v41';
+const VERSION = 'v42';
 const CACHE = `gamera-${VERSION}`;
 const APP = [
-  './', './index.html', './style.css', './jeu.js', './boxe.js', './coups.js', './avatar.js', './joycon.js', './joycon.html', './test-joycon.js', './bras.js', './aimant.js', './poses-boxe.js', './modele.js', './animations.js', './animations-boxe.js', './modele/boxeur.glb', './base-coups.js', './detection.js', './ia.js',
+  './', './index.html', './style.css', './jeu.js', './boxe.js', './coups.js', './comparer.js', './avatar.js', './joycon.js', './joycon.html', './test-joycon.js', './bras.js', './aimant.js', './poses-boxe.js', './modele.js', './animations.js', './animations-boxe.js', './modele/boxeur.glb', './base-coups.js', './detection.js', './ia.js',
   './manifest.webmanifest', './icons/icone-192.png', './icons/icone-512.png',
 ];
 const EXTERNES = ['cdn.jsdelivr.net', 'storage.googleapis.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

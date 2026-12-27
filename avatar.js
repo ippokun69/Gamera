@@ -1,6 +1,6 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=41';
+import {chargerModele} from './modele.js?v=42';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -49,7 +49,7 @@ export async function creerAvatar(cv){
   return{
     // p : pose ; asp : largeur/hauteur ; av : avancée des poings (0 à 1, ou null) ; ref : position de départ
     // longueurs des bras mesurées bras en croix, en largeurs d'épaules
-    mesures:null,mocap:null,decale:0,elan:.75,
+    mesures:null,mocap:null,guide:null,decale:0,elan:.75,
     // vrai : comme si on regardait quelqu'un d'autre (sa gauche est à droite de l'écran) ; faux : miroir
     inverse:false,
     orient:{G:null,D:null},
@@ -120,9 +120,13 @@ export async function creerAvatar(cv){
         for(const c of['G','D'])fant[c].visible=false;
         if(modele){modele.poser(fixe);modele.gant('G','#2e9be6');modele.gant('D','#ee4266')}else this.simplifier(fixe);
       }else if(suivi){avancer(dt);this.placer()}
+      const guide=!fixe&&suivi&&this.guide?this.guide:null;
       const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const n=r.getSize(new T.Vector2());if(n.x!==w||n.y!==h)r.setSize(w,h,false);
       const R=8.8,m=w/2|0;cam.aspect=cote.aspect=m/h;cam.position.set(Math.sin(az)*Math.cos(el)*R,-1+Math.sin(el)*R,Math.cos(az)*Math.cos(el)*R);cam.lookAt(0,-1.2,.2);cote.position.set(-R,-.7,.5);cote.lookAt(0,-1.2,.5);
-      if(this.decale)cam.setViewOffset(m,h,-this.decale,0,m,h);else cam.clearViewOffset();r.setScissorTest(true);r.shadowMap.needsUpdate=true;for(const[c,x]of[[cam,0],[cote,m]]){for(const o of cotesRing.gauche)o.visible=c===cam;c.updateProjectionMatrix();r.setViewport(x,0,m,h);r.setScissor(x,0,m,h);r.render(sc,c)}
+      if(this.decale)cam.setViewOffset(m,h,-this.decale,0,m,h);else cam.clearViewOffset();r.setScissorTest(true);r.shadowMap.needsUpdate=true;for(const[c,x]of[[cam,0],[guide?cam:cote,m]]){
+        // Copier un coup : le modèle à droite, vu de face lui aussi
+        if(x&&guide){for(const k of['G','D'])fant[k].visible=false;const P=pencher(guide(),ANIM);if(modele){modele.poser(P);modele.gant('G','#2e9be6');modele.gant('D','#ee4266')}else this.simplifier(P);r.shadowMap.needsUpdate=true}
+        for(const o of cotesRing.gauche)o.visible=c===cam;c.updateProjectionMatrix();r.setViewport(x,0,m,h);r.setScissor(x,0,m,h);r.render(sc,c)}
     },
     // Modèle 3D : celui du jeu, ou un fichier .glb du joueur. S'il ne se charge pas, le personnage simple reste.
     async charger(source){const m=await chargerModele(T,source);if(modele)sc.remove(modele.groupe);modele=m;sc.add(m.groupe);simple.visible=false},

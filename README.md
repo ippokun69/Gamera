@@ -155,3 +155,10 @@ Le jeu apprend des 4 dernières séances au lieu de la dernière seule. Mesuré 
 ## Version 41 : Joy-Con muettes et page de test
 - Une manette se taisait quand l'ordre « envoie tes mesures en continu » se perdait en Bluetooth : il n'était envoyé qu'une fois, sans vérifier la réponse. `joycon.js` attend maintenant la réponse, répète l'ordre, et relance toute seule une manette silencieuse.
 - `joycon.html` : état de chaque manette en direct (mesures, pertes, trous, batterie, boutons, force), bouton « Réveiller », test de 20 s et rapport à télécharger.
+
+## Version 42 : copier l'animation
+`comparer.js` compare un coup du joueur à la même animation. Bouton « Copier l'animation » dans « Moi en 3D » : le modèle montre six coups, le joueur refait chacun trois fois.
+- Les deux gestes sont calés dans le temps (DTW) : aller plus vite ou plus lentement ne change pas la note. La mesure est prise avant l'aimant.
+- La note va de 0 à 100, avec le défaut principal : bras, coude, hauteur, épaules, autre main.
+- Contrôle : une copie parfaite donne 100 à toutes les vitesses testées, rester immobile donne moins de 15.
+- Mesuré sur 90 coups réels : les directs obtiennent environ 70 à 85, les crochets 40 à 45, car le coude reste bas.
