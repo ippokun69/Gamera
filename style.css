@@ -192,7 +192,7 @@ body.sanscam #dbg{visibility:hidden}
 #animBarre #aLire{width:48px;padding:0}
 @media (max-width:700px),(max-height:560px){#animListe{width:auto;right:14px;top:48px;flex-direction:row;overflow-x:auto}#perso #animListe button{flex:none}}
 @media (min-height:1000px){#perso button{font-size:17px}#animListe{width:180px}#perso #animListe button{font-size:16px;min-height:44px}.card#menu{zoom:1.15}}
-@media (min-height:1300px){.card#menu{zoom:1.35}#persoBoutons,#animListe,#animBarre,#persoInfo,.pvue,#persoForce{zoom:1.25}}
+@media (min-height:1300px){.card#menu{zoom:1.35}#persoBoutons,#animListe,#animBarre,#dosage,#persoInfo,.pvue,#persoForce{zoom:1.25}}
 
 /* combat à la 3e personne : la scène 3D sous le jeu */
 #persoVue.fond{position:fixed;inset:0;width:100%;height:100%;z-index:0;cursor:default}#persoVue.fond~#game{background:transparent}
@@ -201,3 +201,5 @@ body.sanscam #dbg{visibility:hidden}
 /* fin de combat : la carte se range à gauche, on se voit bouger librement à droite */
 @media (min-width:760px){body.libre #ov{background:none;justify-content:flex-start;align-items:center}body.libre #end{max-width:min(46vw,620px)}}
 body.libre #bar,body.libre #etat{display:none}
+
+#dosage{position:absolute;right:14px;bottom:78px;z-index:1;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:rgba(20,26,46,.78);color:#fff;border-radius:14px;padding:8px 14px;font-weight:700}#dosage[hidden]{display:none}#dosage label{display:flex;gap:8px;align-items:center}#dosage input{width:clamp(90px,14vw,190px);accent-color:#FFD23F}#dosage b{min-width:52px}

@@ -188,6 +188,15 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 71 : vitesse, amplitude et blocages partiels
+
+- **Vitesse du vrai geste** : un coup lent est lent dans le jeu, un coup vif est vif, entre certaines limites. Il fait aussi moins, ou plus, de dégâts.
+- **Amplitude** : elle change le geste affiché et les dégâts ; à 90 %, un coup fait son maximum. Trop près, le direct ne peut plus se tendre et perd jusqu'à la moitié de son amplitude ; le crochet perd peu, l'uppercut rien.
+- **Réglage par coup** : écran « Animations », curseurs Amplitude et Vitesse. Ils changent l'image et le rythme, pas les dégâts.
+- **Le corps commande** : un coup part de la position réelle du buste (penché, baissé, avancé).
+- **Blocages partiels**, à la tête comme au corps : deux mains laissent passer 28 à 36 % ; le bon côté, 8 % ; un coup droit sur une garde d'un seul côté, la moitié ; le mauvais côté, tout.
+- **Faux coups** : lever les mains, les descendre ou se baisser ne donne plus de coup (seuil adapté à la force du joueur, avec Joy-Con). Les gardes ne clignotent plus.
+
 ## Version 70 : deuxième caméra pendant les combats, gardes du corps refaites
 
 - Réglages « 2e caméra » : pendant un combat filmé, elle note les points du

@@ -1,8 +1,9 @@
 // Le personnage du joueur en combat. Il ne recopie plus les mesures de la caméra, qui tremblent : il joue de vraies animations de
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
-import {IMPACT} from './coach.js?v=70';
-import {creerPostures} from './postures.js?v=70';
+import {IMPACT} from './coach.js?v=71';
+import {creerPostures} from './postures.js?v=71';
+import {doser} from './dosage.js?v=71';
 export {IMPACT};
 // Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
 const ESQUIVE={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};
@@ -10,7 +11,7 @@ const lisse=u=>u<=0?0:u>=1?1:u*u*(3-2*u),borne=(v,a,b)=>Math.max(a,Math.min(b,v)
 const HAUT=['c','cou','tete','crane','sG','sD','cG','cD','pG','pD','mG','mD'],BAS=['bassin','hG','hD'];
 // V : fabrique un point ; plier : trouve le coude ou le genou ; pencher : posture de boxeur ; anims : type → [main gauche, main droite]
 export function creerActeur({V,lecteur,anims,plier,pencher}){
-  let tg=0,coup=null,der=null,photo=null,fu=1,fd=.1,N=null,age=0,av=null,main={G:0,D:0},demi={G:9,D:9},bas=0,esq=[0,0,0],esqBut=null,esqT=0;const poses=creerPostures(V);
+  let tg=0,coup=null,der=null,photo=null,fu=1,fd=.1,N=null,age=0,av=null,main={G:0,D:0},demi={G:9,D:9},bas=0,trk=V(0,0,0),esq=[0,0,0],esqBut=null,esqT=0;const poses=creerPostures(V);
   const lire=(id,t,g)=>{lecteur.miroir=!g;if(lecteur.clip.id!==id)lecteur.choisir(id);lecteur.t=id==='garde'?t%lecteur.duree:borne(t,0,lecteur.duree-.02);return pencher(lecteur.pose())};
   const copie=P=>{const o={};for(const n in P)if(P[n].clone)o[n]=P[n].clone();return o};
   const fondre=d=>{if(der){photo=copie(der);fu=0;fd=d}};
@@ -21,20 +22,23 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
     // r : le contact calculé par zones.js ; vol : temps avant l'impact
     // la Joy-Con sent un départ : le poing file à mi-chemin, sans attendre l'image
     partir(cote){demi[cote<0?'D':'G']=0},
-    frapper({cote,type,vol,r,plein=true},gaucher){
-      const id=(typeof anims==='function'?anims():anims)[type][(cote<0)!==gaucher?0:1];fondre(Math.min(.075,vol*.75));const im=IMPACT[id];
-      if(lecteur.clip.id!==id)lecteur.choisir(id);const pose=copie(lire(id,im,gaucher));coup={id,pose,k:cote<0?'D':'G',r,vol,im,plein,pre:/direct/.test(id)?.15:.21,t:im-(/direct/.test(id)?.15:.21),fin:plein?lecteur.duree:Math.min(lecteur.duree,im+.3)};demi[coup.k]=9;
+    // amp, vit : amplitude et vitesse du coup (1 = normal), selon la force du geste et le réglage du joueur
+    choisir(type,cote,gaucher){return(typeof anims==='function'?anims():anims)[type][(cote<0)!==gaucher?0:1]},
+    frapper({cote,type,vol,r,plein=true,amp=1,vit=1},gaucher){
+      const id=this.choisir(type,cote,gaucher);fondre(Math.min(.075,vol*.75));const im=IMPACT[id];
+      if(lecteur.clip.id!==id)lecteur.choisir(id);const pose=copie(lire(id,im,gaucher)),k_=plein?amp:.5*amp;doser(pose,copie(lire('garde',tg,gaucher)),k_);lecteur.choisir(id);coup={id,pose,amp:k_,vit,k:cote<0?'D':'G',r,vol,im,plein,pre:/direct/.test(id)?.15:.21,t:im-(/direct/.test(id)?.15:.21),fin:plein?lecteur.duree:Math.min(lecteur.duree,im+.3)};demi[coup.k]=9;
     },
     // une esquive reconnue est jouée franchement, même si le mouvement du joueur était petit
     esquiver(quoi,duree=.34){esqBut=ESQUIVE[quoi]||null;esqT=esqBut?duree:0},
     // S : le joueur mesuré (épaules, tête, poings), ou null au clavier
     jouer(dt,S,gaucher,fps=false,posture='tete'){
-      tg+=dt;if(coup){coup.t+=dt*(coup.t<coup.im?coup.pre/coup.vol:VITE);// l'élan est montré en entier, mais vite
+      tg+=dt;if(coup){coup.t+=dt*(coup.t<coup.im?coup.pre/coup.vol:VITE*coup.vit);// l'élan est montré en entier, mais vite
         if(coup.t>=coup.fin-.12){coup=null;fondre(.2)}}
       const P=coup?lire(coup.id,coup.t,gaucher):lire('garde',tg,gaucher),L={};
-      // coup faible : le geste entier est réduit de moitié, du bassin jusqu'au poing
-      if(coup&&!coup.plein){const g=lire('garde',tg,gaucher);for(const n in P)if(g[n])P[n].lerp(g[n],.5)}
       for(const k of['G','D'])L[k]=[P['s'+k].distanceTo(P['c'+k]),P['c'+k].distanceTo(P['p'+k]),P['h'+k].distanceTo(P['g'+k]),P['g'+k].distanceTo(P['a'+k])];
+      // l'amplitude du coup : tout le geste s'écarte plus ou moins de la garde, du bassin jusqu'au poing
+      if(coup)doser(P,lire('garde',tg,gaucher),coup.amp);
+      trk.set(0,0,0);
       // la garde du moment : tête, corps, un côté, ou bras relâchés. Pendant un coup, c'est l'animation du coup qui décide.
       poses.avancer(dt,posture,coup?0:1);poses.appliquer(P,L,plier);
       let fente=0;
@@ -42,9 +46,10 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
         age+=dt;const v=k=>av&&dt>0?S[k].distanceTo(av[k])/dt:0,vG=v('pG'),vD=v('pD');av={pG:S.pG.clone(),pD:S.pD.clone()};
         // sa position de repos, apprise en continu quand il est calme : tout se mesure par rapport à elle
         if(!N){N=copie(S)}else if(age<1.5||Math.max(vG,vD)<1.2){const q=1-Math.exp(-dt/(age<1.5?.25:4));for(const n of['c','nez','bassin','pG','pD'])N[n].lerp(S[n],q)}
-        const e=coup?.45:1,dc=S.c.clone().sub(N.c),db=S.bassin.clone().sub(N.bassin);
+        // même pendant un coup, le corps du joueur commande : penché, baissé ou avancé, il frappe depuis là où il est
+        const e=coup?.85:1,dc=S.c.clone().sub(N.c),db=S.bassin.clone().sub(N.bassin);
         dc.set(borne(dc.x,-1,1),borne(dc.y,-1,.25),borne(dc.z,-1.1,.7)).multiplyScalar(e);db.set(borne(db.x,-.8,.8),borne(db.y,-1,.15),borne(db.z,-.6,.4)).multiplyScalar(e);
-        for(const n of HAUT)if(P[n])P[n].add(dc);for(const n of BAS)P[n].add(db);
+        trk.copy(dc);for(const n of HAUT)if(P[n])P[n].add(dc);for(const n of BAS)P[n].add(db);
         const t=limite(S.nez.clone().sub(S.c).sub(N.nez).add(N.c),.28);P.tete.addScaledVector(t,.7);P.crane.addScaledVector(t,.8);
         // ses mains déplacent la garde ; mais dès qu'une main part vite, c'est l'animation du coup qui la montrera
         for(const[k,vi]of[['G',vG],['D',vD]]){const but=coup?0:vi>3?.03:.22;main[k]+=(but-main[k])*(1-Math.exp(-dt/(but<main[k]?.035:.22)));
@@ -63,9 +68,9 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
       if(coup&&coup.plein&&coup.r&&coup.r.gant){
         // Cinématique inverse du corps entier : le bras garde l'extension du vrai geste, et c'est le corps qui se place.
         // Les genoux et le bassin règlent la hauteur, le buste se décale et avance (ou recule s'il est trop près). Le bras ne corrige que le reste.
-        const y_=coup.t-coup.im,x=y_<0?y_*coup.vol/coup.pre:y_/VITE,b=x<0?lisse((x+coup.vol)/coup.vol):x<.05?1:1-lisse((x-.05)/.22),k=coup.k,I=coup.pose,
+        const y_=coup.t-coup.im,x=y_<0?y_*coup.vol/coup.pre:y_/(VITE*coup.vit),b=x<0?lisse((x+coup.vol)/coup.vol):x<.05?1:1-lisse((x-.05)/.22),k=coup.k,I=coup.pose,
           g=x<.06&&coup.r.vivant?coup.r.vivant():coup.g||coup.r.gant;coup.g=coup.g?{x:coup.g.x+(g.x-coup.g.x)*.5,y:coup.g.y+(g.y-coup.g.y)*.5,z:coup.g.z+(g.z-coup.g.z)*.5}:{...g};
-        const G=coup.g,s0=I['s'+k],p0=I['p'+k],ext=s0.distanceTo(p0),dy=borne((G.y-p0.y)*.6,-.7,.3),dx=borne((G.x-p0.x)*.5,-.34,.34),ex=G.x-s0.x-dx,ey=G.y-s0.y-dy,plat=Math.sqrt(Math.max(.04*ext*ext,ext*ext-ex*ex-ey*ey));
+        const G=coup.g,s0=I['s'+k].clone().add(trk),p0=I['p'+k].clone().add(trk),ext=I['s'+k].distanceTo(I['p'+k]),dy=borne((G.y-p0.y)*.6,-.7,.3),dx=borne((G.x-p0.x)*.5,-.34,.34),ex=G.x-s0.x-dx,ey=G.y-s0.y-dy,plat=Math.sqrt(Math.max(.04*ext*ext,ext*ext-ex*ex-ey*ey));
         // coups très courbes : l'épaule vise un peu plus près que le poing, comme dans l'animation
         const dz=borne(G.z-s0.z-plat,-.55,1.4);fente=dz*b;
         for(const n of HAUT)if(P[n])P[n].add(V(dx*b,dy*b,fente));for(const n of BAS)P[n].add(V(dx*.45*b,dy*.62*b,fente*.82));
