@@ -146,3 +146,8 @@ Le jeu apprend des 4 dernières séances au lieu de la dernière seule. Mesuré 
 - Poings presque l'un sur l'autre à l'image : la Joy-Con prend le relais. Mesuré sur trois enregistrements : le désaccord entre l'image et la Joy-Con y est quatre fois plus grand.
 - « Miroir » : vue en miroir, ou comme face à quelqu'un.
 - « Série de tests » : 21 étapes guidées, environ 1 min 30, avec un fichier à télécharger.
+
+## Version 40 : posture et profondeur
+- **Posture de boxeur** : buste penché en avant, bassin un peu en arrière, genoux pliés. Le buste se penche encore plus pendant un coup, surtout au corps. Les bras suivent les épaules sans changer de direction. Même correction dans les animations.
+- **Joy-Con et profondeur** : la manette compte tant qu'elle montre la même direction que l'image. Mesuré sur une série de tests : bras gauche tendu à la tête, 25 % d'avancée avant, 92 % après.
+- **Sauts de l'image** : un poing pointé vers la caméra est mal vu, et l'IA le place parfois à la hanche pendant une ou deux images. `creerStable()` garde alors la dernière bonne position, au plus 0,13 s.

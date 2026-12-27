@@ -99,13 +99,15 @@ export function creerMocap(aimant=null){
         const[L1,L2]=longs[c],h=ph.map(x=>x/L1),a=pa.map(x=>x/L2),on=actif(c);if(on)B.camera(t,a[0],a[1],vis*(1-colle));
         const zh=Math.sqrt(Math.max(0,1-h[0]**2-h[1]**2)),zi=Math.sqrt(Math.max(0,1-a[0]**2-a[1]**2)),d=on&&B.pret?B.direction(t):null;
         // confiance dans la Joy-Con : cadence des mesures, et accord avec l'image ; main mal vue : la Joy-Con prend le relais
-        const cad=on?B.cadence(t):0,k=d?borne((cad-8)/14,0,1)*borne(1.6-B.ecart*2.6,0,1):0,cache=Math.max(colle,borne((.65-vis)/.3,0,1)),kz=k*(.6+.4*cache);
+        const cad=on?B.cadence(t):0,sur=borne((.38-B.ecart)/.14,0,1),k=d?borne((cad-8)/14,0,1)*sur:0,cache=Math.max(colle,borne((.65-vis)/.3,0,1)),
+          // la manette et l'image doivent montrer la même direction à plat ; sinon l'une des deux se trompe, et c'est rarement l'image
+          accord=d?1-borne((lon(d[0]-a[0],d[1]-a[1])-.35)/.35,0,1)*(1-colle):0,kz=k*accord*(.6+.4*cache);
         const za=zi+((d?borne(d[2],-.2,1):0)-zi)*kz,brut=(L1*zh+L2*za)/(L1+L2),r=ref[c];
         if(note)note[c].push(brut);
         const av=borne((brut-r.garde)/Math.max(.2,r.tendu-r.garde),-.2,1.15),o=res[c]&&t-res[c].t<300?res[c]:null,q=o?1-Math.exp(-dt/(Math.abs(av-o.av)>.25?.012:.05)):1;
-        res[c]={t,zh,za,part:kz,cad,brut,av:o?o.av+(av-o.av)*q:av,dir:d&&k>.3&&(vis<.4||colle>0)?d:null,dw:vis<.4?1:colle,aim:null};
+        res[c]={t,zh,za,h:[h[0],h[1],zh],a:[a[0],a[1],za],part:kz,cad,brut,av:o?o.av+(av-o.av)*q:av,dir:d&&k*accord>.3&&(vis<.4||colle>0)?d:null,dw:vis<.4?1:colle,aim:null};
         // Aimant : de combien déplacer le coude et le poing, en hauteurs de torse
-        if(aimant&&aimant.force>0&&vis>.3){const b0=[h[0],h[1],zh],f0=[a[0],a[1],za],n=v=>{const l=lon(...v)||1;return v.map(x=>x/l)},x=aimant.corriger(c,t,b0,f0,av),u=n(b0),w=n(f0),g=x.h.map((v,i)=>(v-u[i])*L1);res[c].aim={coude:g,poing:x.a.map((v,i)=>g[i]+(v-w[i])*L2)}}
+        if(aimant&&aimant.force>0&&vis>.1){const b0=[h[0],h[1],zh],f0=[a[0],a[1],za],n=v=>{const l=lon(...v)||1;return v.map(x=>x/l)},x=aimant.corriger(c,t,b0,f0,av),u=n(b0),w=n(f0),g=x.h.map((v,i)=>(v-u[i])*L1);res[c].aim={coude:g,poing:x.a.map((v,i)=>g[i]+(v-w[i])*L2)}}
       }
       return res;
     },
@@ -113,5 +115,25 @@ export function creerMocap(aimant=null){
     fixer(nom){const n=note;note=null;if(!n)return;for(const c of['G','D']){const m=med(n[c]);if(m==null)continue;if(nom==='tendu')ref[c].tendu=borne(m,.75,1);else ref[c].garde=borne(m,.15,ref[c].tendu-.25)}},
     // direction de l'avant-bras vue à l'image, supposée vers l'avant : sert de position connue pour calibrer la manette
     vue(P,asp,c){const[,e,w]=ARTICULATIONS[c],a=plat(P,w,e,asp).map(x=>x/(taille||1)/longs[c][1]);const l=lon(...a);if(l>1)return[a[0]/l,a[1]/l,0];return[a[0],a[1],Math.sqrt(1-l*l)]}
+  };
+}
+
+// Poing ou coude mal vu : l'IA le fait parfois sauter d'un coup très loin, puis revenir. Aucune main ne va si vite.
+// On garde alors la dernière bonne position, au plus 0,13 s ; si le point reste là-bas, c'est qu'il y est vraiment.
+export function creerStable(){
+  const m={};let compte=0;
+  return{
+    get sauts(){return compte},
+    image(t,P,asp){
+      const tor=[11,12,23,24].every(i=>P[i])?lon((P[11].x+P[12].x-P[23].x-P[24].x)/2*asp,(P[11].y+P[12].y-P[23].y-P[24].y)/2):0;if(tor<.05)return P;
+      const Q=P.slice(),ox=(P[11].x+P[12].x)/2,oy=(P[11].y+P[12].y)/2;
+      for(const i of[13,14,15,16]){
+        const p=P[i],x=(p.x-ox)*asp/tor,y=(p.y-oy)/tor,o=m[i];if(!o||t-o.t>300||t<o.t){m[i]={x,y,t,h:0};continue}
+        const dt=Math.max(16,t-o.t)/1000,v=lon(x-o.x,y-o.y)/dt,max=p.v>.5?1e9:8;
+        if(v*dt>.22&&v>max&&(!o.h||t-o.h<130)){if(!o.h){o.h=t;compte++}Q[i]={...p,x:ox+o.x*tor/asp,y:oy+o.y*tor}}
+        else m[i]={x,y,t,h:0};
+      }
+      return Q;
+    }
   };
 }
