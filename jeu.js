@@ -1,4 +1,4 @@
-import * as D from './detection.js?v=8';
+import * as D from './detection.js?v=9';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -183,7 +183,7 @@ else{$('bKey').textContent='Jouer au clavier';$('bFs').textContent='Plein écran
 
 /* ---------- caméra + MediaPipe ---------- */
 const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
-let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,eyPrec=null;
+let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,eyPrec=null,ref=null,verrou=0;
 
 const lisser=p=>{const h=p.hanches;if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,el:p.epaules.l,hy:h?h.y:null};return lissage}const a=.8;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.el+=(p.epaules.l-lissage.el)*a;lissage.hy=h?(lissage.hy==null?h.y:lissage.hy+(h.y-lissage.hy)*a):null;return lissage};
 
@@ -195,7 +195,7 @@ const dessinerSquelette=p=>{
   dx.strokeStyle='#7BC950';dx.lineWidth=3;dx.lineCap='round';
   for(const [a,b] of OS){const A=p.points[a],B=p.points[b];if(A.v<.4||B.v<.4)continue;dx.beginPath();dx.moveTo(A.x*dbg.width,A.y*dbg.height);dx.lineTo(B.x*dbg.width,B.y*dbg.height);dx.stroke()}
   dx.fillStyle='#FFD23F';dx.beginPath();dx.arc(p.nez.x*dbg.width,p.nez.y*dbg.height,6,0,7);dx.fill();
-  if(base){dx.strokeStyle='rgba(255,255,255,.5)';dx.lineWidth=1;dx.setLineDash([4,4]);dx.beginPath();dx.moveTo(base.ex*dbg.width,0);dx.lineTo(base.ex*dbg.width,dbg.height);dx.stroke();dx.setLineDash([])}
+  if(ref){dx.strokeStyle='rgba(255,255,255,.6)';dx.lineWidth=1;dx.setLineDash([4,4]);dx.beginPath();dx.moveTo(ref.ex*dbg.width,0);dx.lineTo(ref.ex*dbg.width,dbg.height);dx.stroke();dx.setLineDash([])}
 };
 
 const tick=()=>{
@@ -209,27 +209,30 @@ const tick=()=>{
   lost=0;
   if(G.mode==='pause'){G.mode='play';screen('none')}
   const s=lisser(p);
-  if(!base||G.mode!=='play')return;
-  // Tout se mesure sur les épaules (toujours visibles), à l'échelle du torse mesuré à la calibration.
-  const torse=base.torse;
-  const off=s.ex-base.ex, seuil=Math.max(.05,torse*.35), retour=seuil*.5;
-  if(lane===1){if(off>seuil)lane=2;else if(off<-seuil)lane=0}
-  else if(lane===2){if(off<retour)lane=off<-seuil?0:1}
-  else{if(off>-retour)lane=off>seuil?2:1}
-  setLane(lane);
-  const rise=(base.ey-s.ey)/torse;
+  if(base&&ref&&G.mode!=='play'){ref.ex=s.ex;ref.ey=s.ey;eyPrec=null;prevRise=false}
+  if(!base||!ref||G.mode!=='play')return;
+  // Recalibration continue : le repère suit lentement le joueur. On change de couloir avec un PAS
+  // (déplacement rapide), alors qu'une dérive lente (un enfant qui avance ou glisse sans s'en rendre compte)
+  // est absorbée par le repère. La taille du torse suit aussi la distance au téléphone.
+  const echelle=Math.min(2.5,Math.max(.4,s.el/base.el));
+  const torse=base.torse*echelle;
+  const off=s.ex-ref.ex, seuil=Math.max(.04,torse*.3);
+  verrou=Math.max(0,verrou-dtc);
+  if(!verrou&&Math.abs(off)>seuil){setLane(G.lane+(off>0?1:-1));ref.ex=s.ex;verrou=.25}
+  else ref.ex+=(s.ex-ref.ex)*Math.min(1,dtc/1.5);
+  const rise=(ref.ey-s.ey)/torse;
   // Saut : épaules déjà montées, ou qui montent vite (détection plus précoce).
   const vit=eyPrec==null?0:(eyPrec-s.ey)/torse/dtc; eyPrec=s.ey;
   const enSaut=rise>.12||(vit>1.6&&rise>.05);
   if(enSaut&&!prevRise)jump();
   prevRise=enSaut;
   G.crouch=-rise>.35;
-  if(Math.abs(off)<retour&&Math.abs(rise)<.06)base.ey+=(s.ey-base.ey)*.01;
+  if(!enSaut&&!G.crouch&&G.jumpT===0)ref.ey+=(s.ey-ref.ey)*Math.min(1,dtc/1.2);
 };
 requestAnimationFrame(tick);
 
 const calibrer=async()=>{
-  G.mode='calib';base=null;
+  G.mode='calib';base=null;ref=null;
   say('Mets-toi au centre','Debout, en face du téléphone, à 2 ou 3 mètres');
   let vu=0;for(let i=0;i<60&&vu<20;i++){await sleep(50);if(lissage)vu++;else vu=0}
   if(vu<20){say('Je ne te vois pas','Recule un peu : tes épaules et ta tête doivent être bien visibles');await sleep(2500);return calibrer()}
@@ -240,7 +243,7 @@ const calibrer=async()=>{
   if(n<10)return calibrer();
   // Hauteur du torse : épaules → hanches si les hanches sont vues, sinon estimée avec la largeur des épaules.
   const torse=nh>n/2?Math.max(.06,hy/nh-ey/n):Math.max(.06,el/n*1.3);
-  base={ex:x/n,ey:ey/n,torse};lane=1;prevRise=false;eyPrec=null;
+  base={ex:x/n,ey:ey/n,torse,el:el/n};ref={ex:base.ex,ey:base.ey};verrou=0;prevRise=false;eyPrec=null;
 };
 
 const demarrerCamera=async()=>{

@@ -34,10 +34,16 @@ L’appli s’ouvre alors en plein écran, à l’horizontale, et marche hors li
 - `detection.js` : la caméra et MediaPipe
 - `manifest.webmanifest`, `sw.js`, `icons/` : l’appli installable (PWA) et le fonctionnement hors ligne
 
+## Recalibration continue
+
+Le repère du joueur suit lentement sa position (environ 1,5 s) : un enfant qui dérive sans s'en rendre compte
+reste dans son couloir. On change de couloir en faisant un **pas** rapide à gauche ou à droite.
+La taille du torse est réajustée en continu selon la distance au téléphone (largeur des épaules).
+
 ## Réglages de la détection (dans `jeu.js`)
 
-Tout est mesuré par rapport à la hauteur du torse (épaules → hanches), mesurée à la calibration :
+Tout est mesuré sur les épaules, par rapport à la hauteur du torse mesurée à la calibration :
 
-- changement de couloir : hanches décalées de plus de 0,35 torse
-- saut : hanches qui montent de plus de 0,12 torse, ou qui montent vite (plus de 1,6 torse par seconde)
+- changement de couloir : pas rapide de plus de 0,3 torse par rapport au repère qui suit le joueur
+- saut : épaules qui montent de plus de 0,12 torse, ou qui montent vite (plus de 1,6 torse par seconde)
 - accroupi : épaules qui descendent de plus de 0,35 torse
