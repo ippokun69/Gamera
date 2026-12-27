@@ -21,10 +21,16 @@ export async function chargerModele(T,source){
   const TRONC=A0.cou.clone().sub(A0.bassin),D0={},L0={};
   for(const n in R0){const f=fin[n]&&A0[fin[n]];D0[n]=['bassin','colonne','torse','cou','tete'].includes(n)?TRONC.clone():n.startsWith('gant')?A0[n].clone().sub(A0['avant_bras'+n.slice(-1)]):f?f.clone().sub(A0[n]):V(0,1,0).transformDirection(R0[n]);L0[n]=f?f.distanceTo(A0[n])*K:0;D0[n].normalize()}
   const groupe=new T.Group(),gants={G:[],D:[]};
+  // À quelle main tient ce gant ? On regarde l'os qui le porte le plus : les noms des objets peuvent être trompeurs.
+  const roles=new Map([...roleDe,...suiveurs]),coteDe=p=>{
+    const I=p.geometry.attributes.skinIndex,W=p.geometry.attributes.skinWeight,n={L:0,R:0};if(!I||!W)return null;
+    for(let v=0;v<I.count;v+=Math.max(1,I.count/300|0))for(let k=0;k<4;k++){const r=roles.get(p.skeleton.bones[I.getComponent(v,k)])||'',c=r.slice(-1);if(c in n&&/^(gant|avant_bras)/.test(r))n[c]+=W.getComponent(v,k)}
+    return n.L+n.R?(n.L>n.R?'D':'G'):null;
+  };
   for(const p of peaux){
     p.frustumCulled=false;p.castShadow=true;p.receiveShadow=true;p.position.set(0,0,0);p.quaternion.identity();p.scale.set(1,1,1);
     // chaque gant a sa propre matière, pour s'éclairer seul ; vu en miroir, le gant gauche du modèle est à droite de l'écran
-    const c=/gant|glove/i.test(p.name+p.parent?.name)?(/_?(d|droit|r|right)(\.\d+|_\d+|\d+)?$/i.test(/gant|glove/i.test(p.name)?p.name:p.parent.name)?'G':'D'):null;
+const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
     if(c){p.material=p.material.clone();gants[c].push({m:p.material,c:p.material.color.clone()})}
   }
   for(const p of peaux)groupe.add(p);

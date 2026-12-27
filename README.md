@@ -162,3 +162,6 @@ Le jeu apprend des 4 dernières séances au lieu de la dernière seule. Mesuré 
 - La note va de 0 à 100, avec le défaut principal : bras, coude, hauteur, épaules, autre main.
 - Contrôle : une copie parfaite donne 100 à toutes les vitesses testées, rester immobile donne moins de 15.
 - Mesuré sur 90 coups réels : les directs obtiennent environ 70 à 85, les crochets 40 à 45, car le coude reste bas.
+
+## Version 43 : éclair des gants
+Le gant qui s’allume est choisi d’après la main à laquelle il est attaché dans le squelette, plus d’après son nom : avant, un coup droit allumait les deux gants et un coup gauche aucun.
