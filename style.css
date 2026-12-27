@@ -64,3 +64,11 @@ body.joue #bPause{display:block}
 @media (min-height:1000px){#bar,#bPause,#etat,#dbg,#pause{zoom:1.4}.card{zoom:1.15}}
 @media (min-height:1300px){#bar,#bPause,#etat,#dbg,#pause{zoom:1.8}.card{zoom:1.35}#msg{zoom:1.4}}
 @media (min-height:1900px){#bar,#bPause,#etat,#dbg,#pause{zoom:2.5}.card{zoom:1.8}#msg{zoom:1.9}}
+
+/* les boutons du bas passent au-dessus des écrans de menu (avant, le menu les recouvrait et bloquait les clics) */
+#ov{pointer-events:none}
+#ov>*{pointer-events:auto}
+#bar,#bPause{z-index:6}
+#dbg,#etat{z-index:5}
+#pause{z-index:7}
+#tourne{z-index:10}
