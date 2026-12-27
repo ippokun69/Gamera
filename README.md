@@ -131,5 +131,8 @@ Combat : un petit mouvement ne valide plus un coup. Il faut une main rapide qui 
 
 ## Version 36 : interface de test, animations et modèle 3D
 - Menu compact : l'essentiel en boutons, le reste dans « Réglages », les explications derrière « ? ».
-- **Animations** (`animations.js`, `animations-boxe.js`) : dix vraies séquences de boxe, avec ralenti, pause, curseur et miroir.
+- **Animations** (`animations.js`, `animations-boxe.js`) : séquences de boxe, avec ralenti, pause, curseur et miroir.
 - **Modèle 3D** (`modele.js`, `modele/boxeur.glb`) : il suit le joueur ou une animation. Pour le remplacer, garder les mêmes noms d'os que dans `modele/boxeur.blend`, exporter en `.glb`, puis utiliser le bouton « Modèle .glb » ou remplacer le fichier.
+
+## Version 37 : animations refaites
+Les séquences d'acteurs sont remplacées par des animations dessinées pour le jeu, à 60 images par seconde : garde, directs, crochets, uppercuts, coups au corps, esquives et trois enchaînements. Elles partent toutes de la même garde et y reviennent. L'aimant garde les poses mesurées sur de vraies personnes, plus proches de gestes réels.
