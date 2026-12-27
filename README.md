@@ -173,3 +173,6 @@ Le gant qui s’allume est choisi d’après la main à laquelle il est attaché
 
 ## Version 45 : crochet gauche refait
 Le poing de l'ancien crochet gauche restait du côté gauche du visage, comme un direct large. Le nouveau est construit pour le jeu à partir de la garde du modèle : hanches et épaules tournent, le coude monte à hauteur d'épaule, l'avant-bras reste à plat, le poing traverse devant le visage et le pied avant pivote. Le crochet au corps, les enchaînements, les poses de l'aimant et « Copier l'animation » l'utilisent aussi.
+
+## Version 46 : se pencher n'est pas s'accroupir
+Quand les épaules descendent, le personnage pliait surtout les genoux. Il regarde maintenant les hanches : si le torse paraît plus court à l'image, le joueur se penche ; si les hanches descendent, il plie les genoux. Mesuré sur une série de tests : pendant les coups au ventre, les épaules du joueur descendent deux fois plus que ses hanches.
