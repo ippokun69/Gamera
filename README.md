@@ -52,3 +52,10 @@ Tout est mesuré sur les épaules, par rapport à la hauteur du torse mesurée �
 ## Version 16 : monstres à taper et labo de détection
 - **Monstres violets** sur la route : un coup de poing (bras tendu vite vers l'avant) les met K.-O. quand ils arrivent près de toi, dans ton couloir. Au clavier : touche X. Sur téléphone : toucher l'écran.
 - **Labo de détection** (bouton du menu) : squelette en grand et liste des gestes reconnus en direct, avec un compteur pour chacun : couloir gauche/milieu/droite, saut, accroupi, coup de poing gauche/droit, main gauche/droite levée, deux bras en l'air, buste penché à gauche/droite.
+
+## Version 17 : mode enfant
+Bouton « Joueur : adulte / enfant » dans le menu. En mode enfant :
+- il faut se décaler plus franchement et rester 0,1 s dans le couloir pour que ça compte ; sauts et accroupis demandent aussi un geste plus net ;
+- le centre reste fixe pendant toute la partie (3 repères au sol, à environ 35 cm, restent donc justes) ;
+- une réglette en bas montre où se trouve l'enfant ;
+- s'il va trop loin sur le côté, le jeu ralentit et une flèche lui dit de revenir.

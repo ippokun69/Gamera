@@ -94,3 +94,5 @@ body.joue #bPause{display:block}
 #laboListe b{font-size:20px}
 @media(max-width:700px){.lgrid{grid-template-columns:1fr}.moves{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-height:1300px){.lcard{zoom:1.3}}
+
+button[hidden],.tip[hidden]{display:none!important}

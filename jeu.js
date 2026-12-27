@@ -1,4 +1,4 @@
-import * as D from './detection.js?v=16';
+import * as D from './detection.js?v=17';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -67,13 +67,15 @@ const hit=o=>{
 const update=dt=>{
   G.t+=dt;
   if(G.mode!=='play')return;
-  G.speed=Math.min(.85,.32+G.dist*.0009);
+  const trop=G.input==='cam'&&enfant&&position.loin;
+  G.frein=(G.frein??1)+((trop?.25:1)-(G.frein??1))*Math.min(1,dt*6);
+  G.speed=Math.min(.85,.32+G.dist*.0009)*G.frein;
   G.dist+=G.speed*dt*12;
   G.px+=(G.lane-G.px)*Math.min(1,dt*20);
   G.jumpT=Math.max(0,G.jumpT-dt);G.crouchT=Math.max(0,G.crouchT-dt);
   if(G.jumpBuf>0){G.jumpBuf=Math.max(0,G.jumpBuf-dt);if(G.jumpT===0&&G.jumpBuf>0)jump()}
   G.hurt=Math.max(0,G.hurt-dt);G.shake=Math.max(0,G.shake-dt);
-  G.spawn-=dt;
+  G.spawn-=dt*G.frein;
   if(G.spawn<=0){spawnRow();G.spawn=Math.max(.85,1.7-G.dist*.002)}
   for(const o of G.objs){o.d-=G.speed*dt*.55;if(!o.done&&o.d<.035&&o.d>-.03&&o.lane===G.lane){o.done=true;hit(o)}}
   G.punchT=Math.max(0,G.punchT-dt);
@@ -183,12 +185,31 @@ const draw=()=>{
   const list=[...G.objs].sort((a,b)=>b.d-a.d);
   for(const o of list)if(o.d>0)drawObj(o);
   drawPlayer();
+  drawPosition();
   for(const o of list)if(o.d<=0)drawObj(o);
   c.restore();
   drawHud();
 };
 
 let last=performance.now();
+// Mode enfant : réglette « où je suis » en bas, et grande flèche quand il faut revenir.
+const drawPosition=()=>{
+  if(!enfant||G.input!=='cam'||(G.mode!=='play'&&G.mode!=='pause'))return;
+  const w=Math.min(W*.42,H*.75),h=Math.max(14,H*.034),x0=W/2-w/2,y=H-h-Math.max(6,H*.012),z=w/3;
+  for(let i=0;i<3;i++){c.fillStyle=i===G.lane?'#FFD23F':'rgba(27,42,65,.75)';rr(x0+i*z+2,y,z-4,h,h/2);c.fill()}
+  const o=Math.max(-LOIN,Math.min(LOIN,position.off)),a=Math.abs(o);
+  const px=W/2+Math.sign(o)*(a<1?a*z/2:z/2+(a-1)/(LOIN-1)*z);
+  c.fillStyle='#fff';c.strokeStyle=position.loin?'#EE4266':'#1B2A41';c.lineWidth=h*.18;c.beginPath();c.arc(px,y+h/2,h*.62,0,7);c.fill();c.stroke();
+  if(!position.loin)return;
+  const s=Math.min(W,H)*.1,sens=-position.loin,cx=W/2,cy=H*.3+Math.sin(performance.now()/120)*s*.06;
+  c.font=`800 ${s*.62}px 'Baloo 2',sans-serif`;c.textAlign='center';c.textBaseline='middle';
+  const t='Reviens au milieu !',tw=c.measureText(t).width;
+  c.fillStyle='#EE4266';rr(cx-tw/2-s*1.7,cy-s*.75,tw+s*3.4,s*1.5,s*.75);c.fill();
+  c.fillStyle='#fff';c.fillText(t,cx,cy);
+  const fx=cx+sens*(tw/2+s*.85);
+  c.beginPath();c.moveTo(fx+sens*s*.45,cy);c.lineTo(fx-sens*s*.25,cy-s*.45);c.lineTo(fx-sens*s*.25,cy+s*.45);c.fill();
+  c.textAlign='left';c.textBaseline='top';
+};
 const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();document.body.classList.toggle('joue',G.mode==='play'||G.mode==='pause');requestAnimationFrame(loop)};
 requestAnimationFrame(loop);
 
@@ -245,11 +266,16 @@ else{$('bKey').textContent='Jouer au clavier';$('bFs').textContent='Plein écran
 const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
 let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,eyPrec=null,ref=null,verrou=0,nouvelleImage=false,voie=1;
 const mains={G:null,D:null};let dernierePose=null;
+// Mode enfant : gestes parasites filtrés, centre fixe, et le jeu ralentit si le joueur s'éloigne trop sur le côté.
+let enfant=false;try{enfant=localStorage.getItem('c3c-joueur')==='enfant'}catch(e){}
+let voieVue=1,tVoie=0,tLoin=0;
+const LOIN=3.3; // au-delà de 3,3 fois le seuil de changement de couloir, on est « trop loin »
+const position={off:0,loin:0};
 let modeCouloir='position';try{if(localStorage.getItem('c3c-couloir')==='pas')modeCouloir='pas'}catch(e){}
 const rvfc='requestVideoFrameCallback' in HTMLVideoElement.prototype;
 const surImage=()=>{nouvelleImage=true;V.requestVideoFrameCallback(surImage)};
 
-const lisser=p=>{const h=p.hanches;if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,el:p.epaules.l,hy:h?h.y:null};return lissage}const a=.8;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.el+=(p.epaules.l-lissage.el)*a;lissage.hy=h?(lissage.hy==null?h.y:lissage.hy+(h.y-lissage.hy)*a):null;return lissage};
+const lisser=p=>{const h=p.hanches;if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,el:p.epaules.l,hy:h?h.y:null};return lissage}const a=enfant?.55:.8;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.el+=(p.epaules.l-lissage.el)*a;lissage.hy=h?(lissage.hy==null?h.y:lissage.hy+(h.y-lissage.hy)*a):null;return lissage};
 
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 const dessinerSquelette=p=>{
@@ -275,12 +301,12 @@ const tick=()=>{
   if(G.mode==='pause'){G.mode='play';screen('none')}
   const s=lisser(p);
   const jeu=G.mode==='play', labo=G.mode==='labo';
-  if(base&&ref&&!jeu&&!labo){if(modeCouloir==='pas')ref.ex=s.ex;else ref.ex=base.ex;ref.ey=s.ey;eyPrec=null;prevRise=false;voie=1}
+  if(base&&ref&&!jeu&&!labo){if(modeCouloir==='pas'&&!enfant)ref.ex=s.ex;else ref.ex=base.ex;ref.ey=s.ey;voieVue=1;tVoie=0;tLoin=0;position.off=0;position.loin=0;eyPrec=null;prevRise=false;voie=1}
   if(!base||!ref||(!jeu&&!labo))return;
   const echelle=Math.min(2.5,Math.max(.4,s.el/base.el));
   const torse=base.torse*echelle;
   const off=s.ex-ref.ex;
-  if(modeCouloir==='pas'){
+  if(modeCouloir==='pas'&&!enfant){
     // Mode « pas » : le repère suit le joueur ; on change de couloir avec un pas rapide.
     const seuil=Math.max(.04,torse*.3);
     verrou=Math.max(0,verrou-dtc);
@@ -289,22 +315,31 @@ const tick=()=>{
   }else{
     // Mode « position » (par défaut) : gauche, centre ou droite selon où on se tient.
     // Seule petite correction : quand on reste dans le couloir du milieu, le centre se recale très lentement (environ 10 s).
-    const seuil=Math.max(.045,torse*.28), retour=seuil*.5;
+    const seuil=enfant?Math.max(.055,torse*.55):Math.max(.045,torse*.28), retour=seuil*.5;
     let l=voie;
     if(l===1){if(off>seuil)l=2;else if(off<-seuil)l=0}
     else if(l===2){if(off<retour)l=off<-seuil?0:1}
     else{if(off>-retour)l=off>seuil?2:1}
-    voie=l;
-    if(voie===1&&Math.abs(off)<retour)ref.ex+=(s.ex-ref.ex)*Math.min(1,dtc/10);
+    if(enfant){
+      // Il faut rester un court instant dans le nouveau couloir : un simple gigotement ne compte pas.
+      if(l!==voieVue){voieVue=l;tVoie=0}else tVoie+=dtc;
+      if(l!==voie&&tVoie>=.1)voie=l;
+      const bord=s.ex<.1?-1:s.ex>.9?1:0;
+      const dehors=Math.abs(off)>seuil*LOIN?Math.sign(off):bord;
+      tLoin=dehors?tLoin+dtc:0;
+      position.loin=tLoin>.25?dehors:0;position.off=off/seuil;
+    }else voie=l;
+    // En mode enfant le centre ne bouge jamais : les repères au sol restent justes.
+    if(!enfant&&voie===1&&Math.abs(off)<retour)ref.ex+=(s.ex-ref.ex)*Math.min(1,dtc/10);
   }
   if(jeu)setLane(voie);
   const rise=(ref.ey-s.ey)/torse;
   // Saut : épaules déjà montées, ou qui montent vite (détection plus précoce).
   const vit=eyPrec==null?0:(eyPrec-s.ey)/torse/dtc; eyPrec=s.ey;
-  const enSaut=rise>.12||(vit>1.6&&rise>.05);
+  const enSaut=enfant?rise>.2||(vit>2.2&&rise>.1):rise>.12||(vit>1.6&&rise>.05);
   const saut=enSaut&&!prevRise;
   prevRise=enSaut;
-  const accroupi=-rise>.35;
+  const accroupi=-rise>(enfant?.42:.35);
   if(jeu){if(saut)jump();G.crouch=accroupi}
   if(!enSaut&&!accroupi&&G.jumpT===0)ref.ey+=(s.ey-ref.ey)*Math.min(1,dtc/1.2);
   // Bras : coups de poing (poignet qui part vite en s'éloignant de l'épaule), mains levées, buste penché.
@@ -339,7 +374,7 @@ const calibrer=async()=>{
   if(n<10)return calibrer();
   // Hauteur du torse : épaules → hanches si les hanches sont vues, sinon estimée avec la largeur des épaules.
   const torse=nh>n/2?Math.max(.06,hy/nh-ey/n):Math.max(.06,el/n*1.3);
-  base={ex:x/n,ey:ey/n,torse,el:el/n};ref={ex:base.ex,ey:base.ey};verrou=0;prevRise=false;eyPrec=null;voie=1;
+  base={ex:x/n,ey:ey/n,torse,el:el/n};ref={ex:base.ex,ey:base.ey};voieVue=1;tVoie=0;tLoin=0;position.off=0;position.loin=0;verrou=0;prevRise=false;eyPrec=null;voie=1;
 };
 
 const demarrerCamera=async()=>{
@@ -399,6 +434,9 @@ $('bVies').addEventListener('click',()=>{viesIllimitees=!viesIllimitees;try{loca
 majVies();
 
 /* ---------- couloirs : position fixe ou pas ---------- */
+const majJoueur=()=>{$('bJoueur').textContent=enfant?'Joueur : enfant':'Joueur : adulte';$('tipEnfant').hidden=!enfant;$('bCouloir').hidden=enfant};
+$('bJoueur').addEventListener('click',()=>{enfant=!enfant;try{localStorage.setItem('c3c-joueur',enfant?'enfant':'adulte')}catch(e){}if(ref&&base)ref.ex=base.ex;majJoueur()});
+majJoueur();
 const majCouloir=()=>{$('bCouloir').textContent=modeCouloir==='pas'?'Couloirs : par pas':'Couloirs : par position'};
 $('bCouloir').addEventListener('click',()=>{modeCouloir=modeCouloir==='pas'?'position':'pas';try{localStorage.setItem('c3c-couloir',modeCouloir)}catch(e){}if(ref&&base)ref.ex=base.ex;majCouloir()});
 majCouloir();
