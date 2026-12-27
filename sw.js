@@ -2,7 +2,7 @@
 // Fichiers du jeu : réseau d'abord (pour recevoir les mises à jour), cache si pas de réseau.
 // Fichiers de l'IA (MediaPipe, polices) : cache d'abord, car ils ne changent pas.
 
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = `gamera-${VERSION}`;
 const APP = [
   './', './index.html', './style.css', './jeu.js', './detection.js',
@@ -42,7 +42,7 @@ self.addEventListener('fetch', (e) => {
       fetch(req).then((rep) => {
         if (rep.ok) { const copie = rep.clone(); caches.open(CACHE).then((c) => c.put(req, copie)); }
         return rep;
-      }).catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+      }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
     );
   }
 });
