@@ -188,6 +188,10 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 78 : liste des animations
+
+Dans l'atelier, les 26 animations tiennent dans un seul panneau : une ligne par coup, gauche et droite côte à côte, et un choix « Mes coups » ou « Boxeur » qui garde le même coup affiché pour comparer. Flèches ‹ › pour passer à la suivante. Le panneau défile sur un petit écran. « Retour » ramène à l'atelier.
+
 ## Version 77 : la démo
 
 - **Menu refait** : un écran d'accueil (jeu, Jouer, adversaire, Joy-Con), une page Réglages avec l'essentiel, une page Comment jouer. Tous les outils de fabrication (Moi en 3D, animations, séance, labo, fichiers, IA…) sont rangés dans Réglages > Atelier.

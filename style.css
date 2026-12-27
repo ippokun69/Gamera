@@ -147,7 +147,6 @@ body.sanscam #dbg{visibility:hidden}
 .groupe{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;margin-top:10px}.groupe .row{margin:0}
 @media(max-width:560px){.groupe{grid-template-columns:1fr;gap:4px}}
 #persoForce{position:absolute;right:14px;top:64px;z-index:1;background:rgba(27,42,65,.88);color:#fff;border-radius:12px;padding:6px 16px;font-size:22px}#persoForce:empty{display:none}
-#bJoy[aria-pressed=true]{background:#DDF3D2}
 
 #chargerEtat{white-space:pre-line}
 
@@ -160,13 +159,11 @@ body.sanscam #dbg{visibility:hidden}
 #persoInfo{color:#fff;background:rgba(10,14,28,.6);font-size:14px;text-align:left;max-width:none;padding:6px 12px;line-height:1.5}
 #persoInfo i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#ee4266}#persoInfo i.bon{background:#7BC950}#persoInfo i.moyen{background:#FFD23F}
 #persoCam{border:1px solid rgba(255,255,255,.35)}#persoForce{font-size:16px;top:52px}#persoBilan{color:var(--ink)}
-#animListe{position:absolute;left:14px;top:14px;z-index:2;display:flex;flex-direction:column;gap:6px;width:150px}#animListe[hidden],#animBarre[hidden]{display:none}
-#perso #animListe button{text-align:left;min-height:38px;font-size:14px;padding:6px 12px}
+#animListe[hidden],#animBarre[hidden]{display:none}
 #animBarre{position:absolute;left:14px;bottom:14px;z-index:2;display:flex;gap:6px;align-items:center}#animBarre input{width:clamp(120px,22vw,340px);accent-color:#FFD23F}
 #animBarre #aLire{width:48px;padding:0}
-@media (max-width:700px),(max-height:560px){#animListe{width:auto;right:14px;top:48px;flex-direction:row;overflow-x:auto}#perso #animListe button{flex:none}}
-@media (min-height:1000px){#perso button{font-size:17px}#animListe{width:180px}#perso #animListe button{font-size:16px;min-height:44px}}
-@media (min-height:1300px){#persoBoutons,#animListe,#animBarre,#dosage,#persoInfo,.pvue,#persoForce{zoom:1.25}}
+@media (min-height:1000px){#perso button{font-size:17px}}
+@media (min-height:1300px){#persoBoutons,#animBarre,#dosage,#persoInfo,.pvue,#persoForce{zoom:1.25}}
 
 /* combat à la 3e personne : la scène 3D sous le jeu */
 #persoVue.fond{position:fixed;inset:0;width:100%;height:100%;z-index:0;cursor:default}#persoVue.fond~#game{background:transparent}
@@ -243,3 +240,18 @@ body:not([data-jeu=boxe]) .que-boxe,body:not([data-jeu=rythme]) .que-rythme{disp
 body.joue #dbg{width:clamp(120px,13vw,300px)}body.joue #dbg2{--l:clamp(120px,13vw,300px)}
 /* en rythme, la piste de droite doit rester dégagée */
 body.joue[data-jeu=rythme] #dbg{display:none}
+
+/* animations : tout tient dans un panneau, à gauche ; il défile à la molette ou au doigt si l'écran est petit */
+#animListe{--u:clamp(12px,2vh,30px);position:absolute;left:0;top:0;bottom:0;z-index:2;width:21em;font:600 var(--u)/1.2 'Barlow Condensed',sans-serif;background:rgba(9,13,26,.88);padding:1.4em 1.2em 6em;display:flex;flex-direction:column;gap:1em;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+#perso #animListe button{font:inherit;min-height:0;padding:.55em .5em;border-radius:.35em;text-align:center;backdrop-filter:none}
+.asource,.aautres{display:grid;grid-template-columns:1fr 1fr;gap:.45em}#perso .asource button{font-size:1.15em;background:none;border-bottom:.14em solid transparent;border-radius:0;color:var(--brume)}#perso .asource button[aria-pressed=true]{background:none;color:#fff;border-color:var(--red)}
+.agrille{display:grid;grid-template-columns:1fr 5em 5em;gap:.45em;align-items:center}.agrille span{font-size:1.15em;line-height:1.05}.agrille i{display:block;font-style:normal;font-size:.8em;color:var(--brume)}
+#animListe>b{color:var(--brume);font-weight:600}
+#animBarre{left:calc(clamp(12px,2vh,30px)*21 + 14px)}#aNom{min-width:9.5em;text-align:center;font-size:18px}#animBarre #aAvant,#animBarre #aApres{font-size:24px;line-height:1;padding:4px 16px}
+@media (min-height:1300px){#animBarre{left:calc((clamp(12px,2vh,30px)*21 + 14px)/1.25)}}
+.anim .pvue{display:none}
+@media (max-width:900px){#animListe{width:17em}#animBarre{left:calc(clamp(12px,2vh,30px)*17 + 8px);flex-wrap:wrap}}
+#perso #persoBoutons button,#perso #animBarre button,#perso #dosage button{min-height:44px;font-size:17px;padding:6px 14px;border-radius:10px;background:rgba(14,19,36,.82)}#perso #animBarre #aAvant,#perso #animBarre #aApres{font-size:26px;line-height:1}
+#animBarre{background:rgba(14,19,36,.82);border-radius:12px;padding:4px 8px}#perso #animBarre button{background:none}#perso #animBarre button:hover{background:rgba(255,255,255,.16)}#perso #animBarre button[aria-pressed=true]{background:#FFD23F}#perso #dosage button{background:rgba(255,255,255,.14)}
+.anim #bModele{display:none}#dosage{font-size:17px}
+@media (max-width:1050px){.anim #persoBoutons{bottom:auto;top:14px}}
