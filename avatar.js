@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=72';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=72';
-import {GARDES,zonesDe,contact} from './zones.js?v=72';
+import {chargerModele} from './modele.js?v=73';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=73';
+import {GARDES,zonesDe,contact} from './zones.js?v=73';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -208,7 +208,7 @@ export async function creerAvatar(cv){
     outils:{plier,pencher:P=>pencher(P,ANIM)},
     // une image du joueur en combat : l'animation, puis les appuis au sol
     incarner(dt){
-      if(suivi)avancer(dt);this.acteur.dist=this.ring?this.ring.dist:0;const P=this.acteur.jouer(dt,suivi?lisse:null,!!this.gaucher,this.fps,this.posture||'tete'),d=appuisJ.maj(dt,{G:[P.aG.x,P.aG.z+P.fente*.45],D:[P.aD.x,P.aD.z+P.fente*.45]});
+      if(suivi)avancer(dt);this.acteur.dist=this.ring?this.ring.dist:0;const P=this.acteur.jouer(dt,suivi?lisse:null,!!this.gaucher,this.fps,this.posture||'garde'),d=appuisJ.maj(dt,{G:[P.aG.x,P.aG.z+P.fente*.45],D:[P.aD.x,P.aD.z+P.fente*.45]});
       for(const c of['G','D']){const a=P['a'+c],L=P.longueurs[c],v=V(d[c][0],d[c][1],d[c][2]+P.fente*.45);a.add(v);P['o'+c].add(v);P['g'+c]=plier(P['h'+c],a,L[2],L[3],P['g'+c].clone().add(v).add(V(0,0,.4)))}
       this.subir(P,dt,this.koJ||0);P.sansTete=!!this.fps;this.derniere=P;fixe=P;
     },

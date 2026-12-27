@@ -4,7 +4,7 @@ const VERSION='0.10.14',B=self.__iaTest||{bibli:`https://cdn.jsdelivr.net/npm/@m
 const $=i=>document.getElementById(i),OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[0,11],[0,12]];
 const attendre=ms=>new Promise(r=>setTimeout(r,ms));let ac=null;const bip=(f,d=.09)=>{try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.08;o.connect(g).connect(ac.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.stop(ac.currentTime+d)}catch(e){}};
 // Chaque ligne : ce qui est demandé, combien de fois, et la durée de chaque essai en secondes
-export const PROGRAMME=[
+export const COMPLET=[
   ['bras','Lève vite les deux bras','puis redescends-les',3,2.2],['garde','En garde','ne bouge plus',1,4],
   ...[['direct-tete','Direct à la tête'],['direct-corps','Direct au corps'],['crochet-tete','Crochet à la tête'],['crochet-corps','Crochet au corps'],['uppercut','Uppercut']].flatMap(([t,n])=>[['G','gauche'],['D','droite']].map(([b,m])=>[`${t}-${b}`,`${n}, ${m}`,'puis reviens en garde',4,1.8])),
   ['suite-1','Gauche, droite','enchaîne les deux directs',3,2.6],['suite-2','Gauche, droite, crochet gauche','enchaîne',3,3],
@@ -12,6 +12,21 @@ export const PROGRAMME=[
   ['garde-tete','Protège ta tête','tiens la position',1,3],['garde-corps','Protège ton ventre','tiens la position',1,3],['garde-corpsG','Protège ton côté gauche','tiens la position',1,3],['garde-corpsD','Protège ton côté droit','tiens la position',1,3],['relache','Relâche les bras','tiens la position',1,3],
   ['bras','Lève vite les deux bras','puis redescends-les',3,2.2]
 ];
+// Les animations à refaire : à chaque fois on part de la garde normale, on tient un peu, et on y revient
+export const ANIMATIONS=[
+  ['bras','Lève vite les deux bras','puis redescends-les',3,2.2],['garde','Garde normale','ne bouge plus',1,4],
+  ['garde-tete','Garde renforcée','monte les deux gants sur ton visage, tiens, reviens en garde',4,3],
+  ['garde-teteG','Protège ta tempe gauche','bras gauche contre la tête, tiens, reviens',3,3],['garde-teteD','Protège ta tempe droite','bras droit contre la tête, tiens, reviens',3,3],
+  ['garde-corps','Protège ton ventre','les deux mains sur le ventre, tiens, reviens',4,3],
+  ['garde-corpsG','Protège ton côté gauche','penche-toi un peu, coude gauche sur les côtes, reviens',3,3],['garde-corpsD','Protège ton côté droit','penche-toi un peu, coude droit sur les côtes, reviens',3,3],
+  ['crochet-corps-G','Crochet au corps, gauche','bien complet, pas trop vite, puis en garde',5,2.4],['crochet-corps-D','Crochet au corps, droite','bien complet, pas trop vite, puis en garde',5,2.4],
+  ['direct-corps-G','Direct au corps, gauche','plie les genoux, puis en garde',4,2.2],
+  ['direct-lent-G','Direct gauche au ralenti','tends le bras doucement, puis reviens',3,3],['direct-lent-D','Direct droit au ralenti','tends le bras doucement, puis reviens',3,3],
+  ['esquive-G','Penche la tête à gauche','puis reviens',3,2.4],['esquive-D','Penche la tête à droite','puis reviens',3,2.4],['baisse','Baisse-toi','puis remonte',3,2.4],['recul','Recule le buste','puis reviens',3,2.4],
+  ['touche-tete','Fais comme si tu prenais un coup à la tête','puis reviens en garde',3,2.4],['touche-corps','Fais comme si tu prenais un coup au ventre','puis reviens en garde',3,2.4],
+  ['sonne','Fais comme si tu étais sonné','titube un peu, bras qui tombent',2,4],['appuis','Sautille sur place, en garde','petits pas de boxeur',1,6],['relache','Relâche les bras et souffle','',1,4],['victoire','Lève les bras, tu as gagné !','',1,4]
+];
+let PROGRAMME=ANIMATIONS;$('liste').addEventListener('change',()=>{PROGRAMME=$('liste').value==='complet'?COMPLET:ANIMATIONS});
 const CAM=[0,1].map(i=>({i,v:Object.assign(document.createElement('video'),{muted:true,playsInline:true}),x:$('c'+i).getContext('2d'),ia:null,flux:null,der:-1,P:null,n:0,ips:0,ms:0,images:[],vis:{G:0,D:0}}));
 let enCours=false,note_=false,t0=0,etapes=[],fichier=null,pret=false,tI=0,outils=null;
 const lister=async()=>{const l=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');for(const c of CAM){const s=$('s'+c.i),avant=s.value;s.innerHTML='<option value="">Choisir une caméra…</option>'+l.map((d,k)=>`<option value="${d.deviceId}">${(d.label||'Caméra '+(k+1)).replace(/[<&]/g,'')}</option>`).join('');s.value=avant&&l.some(d=>d.deviceId===avant)?avant:l[c.i]?l[c.i].deviceId:''}return l};

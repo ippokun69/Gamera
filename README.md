@@ -188,6 +188,16 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 73 : vraies gardes, bras qui suit le joueur, boxeur réaliste
+
+- **Garde normale** par défaut : elle n'arrête presque rien (il passe 80 % à la tête, 90 % au corps).
+- **Garde renforcée** (deux gants sur le visage) : il passe environ un tiers. **Une tempe** : 8 % de ce côté, 75 % de l'autre.
+- **Ventre** (deux mains en bas) : il passe un peu moins de la moitié. **Un côté du corps** (buste penché, coude baissé) : 12 % de ce côté, 68 % de l'autre.
+- Chaque garde a sa pose, dans les deux vues. La hauteur de la garde normale s'apprend sur chaque joueur.
+- **Le bras suit** : si le joueur tend le bras doucement, le personnage aussi. Les directs lents reconnus par l'image comptent à nouveau.
+- **Boxeur réaliste** par défaut, créé par l'auteur du jeu dans Blender avec MPFB (MakeHuman, éléments de base en CC0).
+- **Deux caméras** : nouvelle liste « Animations à refaire ». Au clavier : Espace protège le ventre, C le visage.
+
 ## Version 72 : corps crédible, deux caméras à l'écran, son propre boxeur
 
 - **Corps** : le mouvement du joueur, l'esquive et l'animation ne s'additionnent plus. Le personnage ne s'assied plus par terre, ne se plie plus en deux et ne traverse plus l'adversaire.

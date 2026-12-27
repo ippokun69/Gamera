@@ -1,8 +1,8 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=72';
-import {couverture} from './defense.js?v=72';
-import {place} from './zones.js?v=72';
+import {TYPES,NOMS,famille} from './coups.js?v=73';
+import {couverture} from './defense.js?v=73';
+import {place} from './zones.js?v=73';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',DUREE=120,PV=240,PVJ=100;
 const TENUES=['#2EC4B6','#F6A03C','#8E5CE6','#7BC950','#E86FA8'];
 // Force habituelle de chaque coup, en g, mesurée sur des séances réelles ; elle s'ajuste ensuite au joueur. En dessous de la part
@@ -46,16 +46,16 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   };
   // essoufflé, le joueur est une proie : il en profite
   const delai=()=>(Math.max(.7,1.9-B.niveau*.15)+hasard()*1.6)*(B.souffle<25?.45:1);
-  const lire=()=>arene&&arene.defense?arene.defense():{garde:'tete',quoi:null,dist:2.4};
+  const lire=()=>arene&&arene.defense?arene.defense():{garde:'garde',quoi:null,dist:2.4};
   const conclure=()=>{
-    const a=B.attaque,A=ATTAQUES[a.type],d=lire(),corps=a.type.endsWith('corps'),part=couverture(d.garde,corps,a.type.startsWith('crochet')?(a.cote<0?'D':'G'):null),pare=part<1,frappait=B.t-Math.max(B.der[-1],B.der[1])<.24;a.fait=true;
+    const a=B.attaque,A=ATTAQUES[a.type],d=lire(),corps=a.type.endsWith('corps'),part=couverture(d.garde,corps,a.type.startsWith('crochet')?(a.cote<0?'D':'G'):null),pare=part<=.5,frappait=B.t-Math.max(B.der[-1],B.der[1])<.24;a.fait=true;
     const quoi=d.dist>A.portee||d.quoi==='recul'?'recul':d.quoi&&A.evite.includes(d.quoi)?d.quoi:pare?'bloque':'touche';a.quoi=quoi==='bloque'||quoi==='touche'?quoi:'esquive';a.comment=quoi;B.derAtt={type:a.type,cote:a.cote,quoi:a.quoi,comment:quoi};
     if(a.quoi==='esquive'){
       // il frappe dans le vide et se découvre : c'est le moment de contrer
       B.esquives++;B.souffle=Math.min(SOUFFLE,B.souffle+8);dire('Contre !',JAUNE,1);beep(660,.09,'triangle',.06);setTimeout(()=>beep(990,.12,'triangle',.06),80);
       B.ouverture={type:A.contre,cote:a.cote,t:0,dur:quoi==='recul'?1.5:1.7};return;
     }
-    const vide=B.souffle<25,parfait=part<.1&&!frappait&&!vide,f=a.quoi==='bloque'?(frappait||vide?Math.max(.55,part):part):frappait||vide?1.4:1,deg=A.degats*f*(1+(B.niveau-1)*.1);
+    const vide=B.souffle<25,parfait=part<.15&&!frappait&&!vide,f=a.quoi==='bloque'?(frappait||vide?Math.max(.55,part):part):(frappait||vide?1.4:1)*Math.max(part,.6),deg=A.degats*f*(1+(B.niveau-1)*.1);
     B.pvJ-=deg;B.souffle=Math.max(0,B.souffle-A.souffle*(a.quoi==='bloque'?.5:1));
     if(a.quoi==='bloque'){B.parades++;if(parfait){B.souffle=Math.min(SOUFFLE,B.souffle+14);B.ouverture={type:A.contre,cote:a.cote,t:0,dur:1.05}}dire(parfait?'Parade parfaite !':f<.3?'Bloqué':f<.45?'Bloqué en partie':'Mal bloqué',parfait?JAUNE:BLEU,parfait?.8:.5);beep(150,.08,'square',.05);ressentir(0,70,.4)}
     else{B.pris++;B.serie=0;B.mal=.45;dire(a.type.endsWith('corps')?'Au corps !':'Touché !','#FF8A80',.6);beep(95,.16,'square',.09);ressentir(0,200,.9)}
@@ -129,11 +129,12 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     // pendant qu'une main frappe, l'autre ne fait que suivre le corps : elle est ignorée un court instant, sauf si sa Joy-Con sent une vraie frappe (gauche-droite rapide)
     if(B.t-B.der[cote]<.27||(B.t-B.der[-cote]<.2&&!(pic!=null&&pic>=4)))return null;const f=Math.max(pic||0,e?e.force:0)||null;
     // Mesuré dans de vrais combats : lever les mains, les descendre au ventre ou se baisser donne moins de 2,75 g ; une frappe, plus.
-    // Le seuil suit la force de chaque joueur. En dessous, seul un direct vraiment tendu, sans que le buste descende, est un coup : un coup lent.
+    // Le seuil suit la force de chaque joueur. En dessous, c'est un coup lent si le bras s'allonge vraiment vers l'avant
+    // pendant que l'autre main et le buste ne bougent pas. Un changement de garde bouge toujours les deux mains.
     if(pic!=null){
       if(x.net>.45&&f>1.2){habitudes.push(f);if(habitudes.length>14)habitudes.shift()}
       const h=[...habitudes].sort((a,b)=>a-b)[Math.floor(habitudes.length*.7)]||6.5,seuil=borne(h*.42,1.1,2.75)*m_;
-      if(f<seuil&&!(type.startsWith('direct')&&x.avance>=.86&&x.bouge<.2))return null;
+      if(f<seuil&&!(x.avance>=.7&&x.gain>=.28&&x.autre<.6&&x.bouge<.16&&x.net>=.1&&(type.startsWith('direct')||x.avance>=.93)))return null;
     }
     // la Joy-Con n'a presque rien senti et le geste est incertain : ce sont les mains qui changent de garde, pas un coup
     if(pic!=null&&f<1.2&&x.net<.2)return null;

@@ -34,3 +34,8 @@ The data used in this project was obtained from mocap.cs.cmu.edu. The database w
 ## Modèle du boxeur (`modele/boxeur.glb`, `animations-boxe.js`)
 
 Fourni par l'auteur du jeu. D'après les noms de ses matières (« MI_Superhero_Male »), le corps semble venir des « Universal Base Characters » de Quaternius, publiés sous licence CC0. Gants, short, chaussures et animations de base : fournis avec le modèle. Coups au corps, esquives et enchaînements : dérivés de ces animations pour le jeu.
+
+## Boxeur réaliste (`modele/boxeur-realiste.glb`)
+
+Personnage créé par l'auteur du jeu dans Blender avec MPFB, l'outil de la communauté MakeHuman. Les éléments de base de MPFB (corps, cibles, matières fournies avec) sont en CC0 : https://static.makehumancommunity.org/about/license.html
+À vérifier par l'auteur : peau, barbe ou cheveux pris dans un paquet ajouté à part peuvent être en CC-BY, et demandent alors de citer leur auteur.
