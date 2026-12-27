@@ -9,7 +9,7 @@ export function creerSeconde(base){
     if(!flux)return;if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(boucle);else requestAnimationFrame(boucle);
     const t=performance.now();if(t-minuteur>1000){ips=n;n=0;minuteur=t}
     // seulement pendant un enregistrement, ou deux fois par seconde pour savoir si elle voit le joueur ; jamais plus de 30 images/s
-    if(!pret||!libre&&t-envoi<3000||t-envoi<(noter?30:450)||v.readyState<2||v.currentTime===der)return;der=v.currentTime;libre=false;envoi=t;tI=t;createImageBitmap(v).then(image=>ia.postMessage({type:'image',image,t:tI},[image])).catch(()=>{libre=true});
+    if(!pret||!libre&&t-envoi<3000||t-envoi<(noter?38:450)||v.readyState<2||v.currentTime===der)return;der=v.currentTime;libre=false;envoi=t;tI=t;createImageBitmap(v).then(image=>ia.postMessage({type:'image',image,t:tI},[image])).catch(()=>{libre=true});
   };
   return{
     get active(){return!!flux},
@@ -21,7 +21,7 @@ export function creerSeconde(base){
     async ouvrir(id,n_){
       this.fermer();flux=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:id},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false});nom=n_||flux.getVideoTracks()[0].label;v.srcObject=flux;await v.play();
       flux.getVideoTracks()[0].addEventListener('ended',()=>{flux=null});
-      if(!ia){ia=new Worker(new URL('./ia.js?v=75',import.meta.url));ia.onmessage=recu;ia.onerror=()=>{pret=false};ia.postMessage({type:'creer',id:1,mode:'GPU',modele:base.modele('heavy'),bibli:base.bibli,wasm:base.wasm})}
+      if(!ia){ia=new Worker(new URL('./ia.js?v=76',import.meta.url));ia.onmessage=recu;ia.onerror=()=>{pret=false};ia.postMessage({type:'creer',id:1,mode:'GPU',modele:base.modele('heavy'),bibli:base.bibli,wasm:base.wasm})}
       boucle();
     },
     fermer(){flux?.getTracks().forEach(t=>t.stop());flux=null;noter=null;v.srcObject=null},

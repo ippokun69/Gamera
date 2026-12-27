@@ -1,7 +1,7 @@
 // Les sons du combat, fabriqués par le jeu : aucun fichier, donc rien à télécharger et aucun droit à demander.
 // Un coup de poing = le claquement du cuir (bruit aigu, très court) + la chair (bruit grave) + un choc sourd (note qui tombe).
 export function creerSons(contexte){
-  let c=null,sortie=null,salle=null,bruit=null,foule=null,niveau=0,voulu=0,coeurT=0;const R=Math.random,borne=(v,a,b)=>Math.max(a,Math.min(b,v));
+  let c=null,sortie=null,salle=null,bruit=null,foule=null,niveau=0,voulu=0,coeurT=0,souffleT=0,inspire=true;const R=Math.random,borne=(v,a,b)=>Math.max(a,Math.min(b,v));
   const reg={effets:true,voix:true};
   const ouvrir=()=>{
     const x=contexte();if(!x)return false;if(c===x)return true;c=x;
@@ -41,7 +41,9 @@ export function creerSons(contexte){
     public(base){voulu=reg.effets?base:0;if(base>0)lancerFoule()},
     clameur(k=1){if(!pret()||!foule)return;niveau=Math.min(1.6,niveau+.55*k);const t=c.currentTime,s=vers(0);souffle(s,t,'bandpass',620,1050,1.3,.9+.8*k,.16*k,.22);souffle(s,t+.05,'bandpass',1200,1700,2,.7+.6*k,.07*k,.25)},
     // à appeler à chaque image ; danger : 0 à 1, le cœur s'entend quand l'énergie est basse
-    maj(dt,danger=0){if(!c)return;niveau+=(voulu-niveau)*(1-Math.exp(-dt/(niveau>voulu?1.6:.7)));if(foule)foule.g.gain.setTargetAtTime(Math.max(.0001,niveau*.34),c.currentTime,.08);
+    maj(dt,danger=0,las=0){if(!c)return;niveau+=(voulu-niveau)*(1-Math.exp(-dt/(niveau>voulu?1.6:.7)));if(foule)foule.g.gain.setTargetAtTime(Math.max(.0001,niveau*.34),c.currentTime,.08);
+      // le souffle court : on l'entend inspirer et expirer, de plus en plus vite
+      if(las>.05&&reg.effets&&(souffleT-=dt)<=0){souffleT=(inspire?.42:.5)*(1.35-.55*las);const t=c.currentTime,s=vers(0,0);if(inspire)souffle(s,t,'bandpass',1100,2100,1.8,.26,.05*(.4+las),.12);else souffle(s,t,'bandpass',1500,650,1.5,.34,.085*(.4+las),.06);inspire=!inspire}
       if(danger>0&&reg.effets&&(coeurT-=dt)<=0){coeurT=.95-.35*danger;const t=c.currentTime,s=vers(0,0);note(s,t,62,40,.13,.38*danger);note(s,t+.17,54,36,.15,.28*danger)}},
     arreter(){voulu=niveau=0;if(foule&&c)foule.g.gain.setTargetAtTime(.0001,c.currentTime,.15);try{speechSynthesis.cancel()}catch(e){}},
     // la voix du coach : celle de l'ordinateur, en français

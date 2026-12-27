@@ -2,7 +2,7 @@
 // au moment exact où le cercle touche la ligne. Il suit la musique, jamais le joueur.
 // Moment de l'impact dans chaque animation, en secondes.
 export const IMPACT={'direct-g':.25,'direct-d':.36,'crochet-g':.43,'crochet-d':.44,'uppercut-g':.42,'uppercut-d':.45,'direct-g-corps':.26,'direct-d-corps':.37,'crochet-g-corps':.43,'crochet-d-corps':.44,
-  ...Object.fromEntries(['direct-g','direct-d','crochet-g','crochet-d','uppercut-g','uppercut-d','direct-g-corps','direct-d-corps'].map(k=>['moi-'+k,.5]))};
+  ...Object.fromEntries(['direct-g','direct-d','crochet-g','crochet-d','uppercut-g','uppercut-d','direct-g-corps','direct-d-corps','crochet-g-corps','crochet-d-corps'].map(k=>['moi-'+k,.5]))};
 const FONDU=.13,doux=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
 // lecteur : une instance de creerLecteur ; anims : type → [animation main gauche, animation main droite]
 export function creerCoach(lecteur,anims){

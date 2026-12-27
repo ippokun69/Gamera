@@ -26,6 +26,7 @@ export const conseil=(r,dernier='')=>{
   c.push([r.corpsNu*1.6,'Il travaille ton ventre. Baisse les coudes quand il descend.']);
   c.push([r.loin*1.2,'Tu frappes de trop loin. Avance, puis tape.']);
   c.push([r.pres*1.1,'Tu es collé à lui. Recule d’un pas pour tes directs, ou passe à l’uppercut.']);
+  c.push([r.ample*1.5,'Tes coups sont trop larges, il les voit partir. Fais plus court.']);
   c.push([r.vide*2.2,'Tu t’essouffles. Moins de coups, mais des vrais.']);
   c.push([t>=8&&r.bloques>r.touches?r.bloques*.8:0,r.bloquesTete>r.bloques*.6?'Il garde haut. Descends au corps, il va ouvrir.':'Il se protège bien. Feinte d’abord, frappe ensuite.']);
   c.push([t<6?3:0,'Tu ne frappes pas assez. Va le chercher.']);

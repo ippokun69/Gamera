@@ -1,9 +1,9 @@
 // Le personnage du joueur en combat. Il ne recopie plus les mesures de la caméra, qui tremblent : il joue de vraies animations de
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
-import {IMPACT} from './coach.js?v=75';
-import {creerPostures} from './postures.js?v=75';
-import {doser} from './dosage.js?v=75';
+import {IMPACT} from './coach.js?v=76';
+import {creerPostures} from './postures.js?v=76';
+import {doser} from './dosage.js?v=76';
 export {IMPACT};
 // Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
 const ESQUIVE={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};
@@ -29,7 +29,7 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
   };
   return{
     // tendu : à quel point chaque bras du joueur est allongé (0 en garde, 1 tendu) et la hauteur de sa main
-    tendu:null,dist:0,get garde(){return der},
+    tendu:null,las:0,dist:0,get garde(){return der},
     // r : le contact calculé par zones.js ; vol : temps avant l'impact
     // la Joy-Con sent un départ : le poing file à mi-chemin, sans attendre l'image
     partir(cote){demi[cote<0?'D':'G']=0},
@@ -96,6 +96,8 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
         for(const n of HAUT)if(P[n])P[n].add(V(dx*b,dy*b,fente));for(const n of BAS)P[n].add(V(dx*.45*b,dy*.62*b,fente*.82));
         const d=V(G.x,G.y,G.z).sub(P['p'+k]).multiplyScalar(b);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d);
       }
+      // vidé : les mains tombent, les épaules montent et descendent avec le souffle
+      if(this.las>.02&&posture!=='relache'){const l=this.las,o=Math.sin(tg*(5+3*l));for(const k of['G','D']){if(coup&&coup.k===k)continue;const y=-(fps?.36:.42)*l+.06*l*o;P['p'+k].y+=y;if(P['m'+k])P['m'+k].y+=y}for(const n of['sG','sD','c'])P[n].y+=.028*l*o}
       tenir(P,l0,gd,this.dist,coup&&coup.plein&&coup.r?coup.k:null);
       for(const k of['G','D'])coude(P,k,L[k][0],L[k][1]);
       if(fu<1){fu=Math.min(1,fu+dt/fd);const q=lisse(fu);for(const n in photo)if(P[n]&&P[n].lerpVectors)P[n].lerpVectors(photo[n],P[n],q);for(const k of['G','D'])coude(P,k,L[k][0],L[k][1])}

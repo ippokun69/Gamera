@@ -188,6 +188,14 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 76 : coups refaits, la 2e caméra sert en combat
+
+- **Les dix coups filmés sont refaits** à partir de deux nouvelles séances à deux caméras (une de chaque côté) : le meilleur essai de chaque coup, recalé sur son vrai point de contact. Les crochets au corps sont enfin filmés aussi.
+- **2e caméra en combat** : elle améliore la profondeur des bras du personnage, pendant le combat et quand il devient libre à la fin. La reconnaissance des coups, elle, ne change pas : le jeu reste le même avec une seule caméra.
+- Si la 2e caméra ne voit personne (téléphone verrouillé, par exemple), son image le dit.
+- **La largeur du geste compte** : un coup large fait jusqu'à 1,7 fois plus mal, mais il est plus lent, fatigue plus, se fait voir venir, et laisse à découvert s'il manque ou s'il est bloqué. Un coup court fait moins mal, mais il est vif, difficile à lire, passe parfois la garde, coupe une attaque, et devient très fort en contre. « Court » et « large » s'ajustent à chaque joueur.
+- **La fatigue se voit et s'entend** : bords de l'écran sombres, gants qui tombent, respiration, coups ralentis, barre de souffle qui clignote, et le coach qui le dit.
+
 ## Version 75 : des adversaires qui te lisent, trois rounds, de vrais sons
 
 - **Trois styles** (`adversaires.js`) : le cogneur, le contreur, le technicien. Chacun a ses coups préférés, son rythme, sa distance, sa force. Réglage « Adversaire », ou surprise à chaque combat.
