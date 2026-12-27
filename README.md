@@ -188,6 +188,16 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 69 : le corps s'adapte à la cible (cinématique inverse)
+
+- Quelle que soit l'animation, le corps se place pour que le poing arrive au
+  bon endroit : genoux et bassin pour la hauteur, buste pour la distance et le
+  côté. Le bras garde l'extension du vrai geste. Avant, il n'était tendu qu'à
+  35 à 70 % dans un direct ; maintenant 85 à 100 %.
+- Le poing suit la tête, le ventre ou le gant visé si l'adversaire bouge.
+- L'adversaire se place de la même façon pour ses attaques.
+- Vue FPS : seuls les bras du joueur sont affichés.
+
 ## Version 68 : les coups du personnage sont des gestes filmés
 
 - Huit coups reconstruits en 3D à partir de deux prises à deux caméras

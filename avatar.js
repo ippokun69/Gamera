@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=68';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=68';
-import {GARDES,zonesDe,contact} from './zones.js?v=68';
+import {chargerModele} from './modele.js?v=69';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=69';
+import {GARDES,zonesDe,contact} from './zones.js?v=69';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -198,7 +198,11 @@ export async function creerAvatar(cv){
       }
     },
     // Un coup est parti : le contact est calculé tout de suite, et l'acteur joue l'animation qui y mène
-    frapper3(cote,type,vol,plein=true){this.coup3={cote,type,r:this.viserCoup(cote,type)};if(this.acteur)this.acteur.frapper({cote,type,vol,r:this.coup3.r,plein},!!this.gaucher)},
+    frapper3(cote,type,vol,plein=true){this.coup3={cote,type,r:this.viserCoup(cote,type)};
+      // le point visé reste accroché au corps de l'adversaire : s'il bouge pendant le coup, le poing le suit
+      const r=this.coup3.r,Z=this.zones;if(r.gant&&Z&&r.quoi!=='loin'){let i=-1;if(r.quoi==='garde'){let m=9;Z.Z.forEach((z,n)=>{const d=Math.hypot((z.a.x+z.b.x)/2-r.point.x,(z.a.y+z.b.y)/2-r.point.y,(z.a.z+z.b.z)/2-r.point.z);if(z.nom==='garde'&&d<m){m=d;i=n}})}
+        const ancre=()=>{const N=this.zones;if(!N)return null;if(i>=0){const z=N.Z[i];return z&&z.nom==='garde'?z.a:null}return r.quoi==='corps'?N.corps:N.tete},a0=ancre();if(a0){const o={x:r.gant.x-a0.x,y:r.gant.y-a0.y,z:r.gant.z-a0.z};let der=r.gant;r.vivant=()=>{const a=ancre();if(a)der={x:a.x+o.x,y:a.y+o.y,z:a.z+o.z};return der}}}
+      if(this.acteur)this.acteur.frapper({cote,type,vol,r:this.coup3.r,plein},!!this.gaucher)},
     viserCoup(cote,type){const l=this.derniere,k=cote<0?'D':'G';return l&&this.zones&&l['s'+k]?contact(this.zones,type,l['s'+k],l['p'+k],cote):{quoi:type.endsWith('corps')?'corps':'tete',point:null,gant:null,fente:0}},
     contact3(cote,type){const x=this.coup3;return x&&x.cote===cote&&x.type===type&&x.r?x.r:this.viserCoup(cote,type)},
     outils:{plier,pencher:P=>pencher(P,ANIM)},
@@ -307,8 +311,8 @@ export async function creerAvatar(cv){
       }
       if(this.ring&&ko<=0){const d=appuisA.maj(dt,{G:[P.aG.x,P.aG.z],D:[P.aD.x,P.aD.z]});for(const c of['G','D']){const h=P['h'+c],g=P['g'+c],a=P['a'+c],l1=h.distanceTo(g),l2=g.distanceTo(a),v=V(...d[c]);a.add(v);P['o'+c].add(v);P['g'+c]=plier(h,a,l1,l2,g.add(V(0,0,-.4)))}}
       // l'impact : son corps avance et son gant file vers le point visé ; s'il est trop court, il tape dans le vide
-      if(frappe&&ko<=0&&frappe.b>.002&&frappe.cible){const k=frappe.main,b=frappe.b,T=V(frappe.cible.x,frappe.cible.y,frappe.cible.z),S=P['s'+k],av=Math.min(1.25,Math.max(0,S.distanceTo(T)-(BRAS+AVB)*.93))*b;
-        for(const n in P){const p=P[n];if(!p.isVector3||/^[gao][GD]$/.test(n))continue;p.z-=av*(n==='bassin'||/^h[GD]$/.test(n)?.8:1);if(frappe.type.endsWith('corps'))p.y-=.3*b*(n==='bassin'||/^h[GD]$/.test(n)?.7:1)}
+      if(frappe&&ko<=0&&frappe.b>.002&&frappe.cible){const k=frappe.main,b=frappe.b,T=V(frappe.cible.x,frappe.cible.y,frappe.cible.z),S=P['s'+k],av=borne(S.distanceTo(T)-(BRAS+AVB)*(frappe.type.startsWith('crochet')?.74:.95),-.4,1.3)*b,dv=borne((T.y-S.y)*(frappe.type.endsWith('corps')?.45:.3),-.55,.2)*b;// son corps se place aussi : son bras garde l'extension du geste
+        for(const n in P){const p=P[n];if(!p.isVector3||/^[gao][GD]$/.test(n))continue;p.z-=av*(n==='bassin'||/^h[GD]$/.test(n)?.8:1);p.y+=dv*(n==='bassin'||/^h[GD]$/.test(n)?.65:1)}
         const d=T.sub(P['p'+k]).multiplyScalar(b);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d);P['c'+k]=plier(P['s'+k],P['p'+k],BRAS,AVB,P['c'+k].clone().add(frappe.type.startsWith('crochet')?V(0,.35,0):V(0,-.1,0)));
         for(const c of['G','D'])P['g'+c]=plier(P['h'+c],P['a'+c],1.02,1.08,P['g'+c].clone().add(V(0,0,-.4)))}
       // en vue FPS, son gant s'arrête juste devant l'œil ; s'il passe à côté, il continue sa course

@@ -85,6 +85,8 @@ const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
       }
       for(const c of COTES)if(R0['orteil'+c]){G['orteil'+c]=G['pied'+c]||G['tibia'+c];role['orteil'+c].matrixWorld.multiplyMatrices(G['orteil'+c],R0['orteil'+c])}
       for(const d of demis){const a=Q[d.a[d.a.length-1]]||Q[d.a[0]],b=Q[d.b[0]],o=O[d.pivot],r=A0[d.pivot];if(a&&b&&o&&r)d.os.matrixWorld.compose(o,a.clone().slerp(b,.5),V(K,K,K)).multiply(m1.makeTranslation(-r.x,-r.y,-r.z))}
+      // vue FPS : seuls les bras se voient. Le buste est ramené derrière et sous la caméra, la peau de l'épaule file donc hors de l'image.
+      if(P.sansTete){const cache=(n,p)=>{if(role[n]){G[n]=new T.Matrix4().makeScale(0,0,0).setPosition(p);role[n].matrixWorld.copy(G[n])}},bas=P.c.clone().add(V(0,-1,-.9));for(const n of['tete','cou','torse','colonne'])cache(n,bas);for(const[s,g]of[['L','D'],['R','G']])cache('epaule'+s,P['s'+g].clone().add(V(0,-.55,-.8)))}
       for(const[b,n]of suiveurs)if(G[n])b.matrixWorld.multiplyMatrices(G[n],repos.get(b));
     },
     // éclair de couleur sur le gant de la main g (G ou D), force entre 0 et 1

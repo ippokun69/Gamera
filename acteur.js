@@ -1,8 +1,8 @@
 // Le personnage du joueur en combat. Il ne recopie plus les mesures de la caméra, qui tremblent : il joue de vraies animations de
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
-import {IMPACT} from './coach.js?v=68';
-import {creerPostures} from './postures.js?v=68';
+import {IMPACT} from './coach.js?v=69';
+import {creerPostures} from './postures.js?v=69';
 export {IMPACT};
 // Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
 const ESQUIVE={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};
@@ -23,7 +23,7 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
     partir(cote){demi[cote<0?'D':'G']=0},
     frapper({cote,type,vol,r,plein=true},gaucher){
       const id=(typeof anims==='function'?anims():anims)[type][(cote<0)!==gaucher?0:1];fondre(Math.min(.075,vol*.75));const im=IMPACT[id];
-      if(lecteur.clip.id!==id)lecteur.choisir(id);coup={id,k:cote<0?'D':'G',r,vol,im,plein,pre:/direct/.test(id)?.15:.21,t:im-(/direct/.test(id)?.15:.21),fin:plein?lecteur.duree:Math.min(lecteur.duree,im+.3)};demi[coup.k]=9;
+      if(lecteur.clip.id!==id)lecteur.choisir(id);const pose=copie(lire(id,im,gaucher));coup={id,pose,k:cote<0?'D':'G',r,vol,im,plein,pre:/direct/.test(id)?.15:.21,t:im-(/direct/.test(id)?.15:.21),fin:plein?lecteur.duree:Math.min(lecteur.duree,im+.3)};demi[coup.k]=9;
     },
     // une esquive reconnue est jouée franchement, même si le mouvement du joueur était petit
     esquiver(quoi,duree=.34){esqBut=ESQUIVE[quoi]||null;esqT=esqBut?duree:0},
@@ -61,10 +61,15 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
         P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d);P['s'+k].z+=.09*e;
       }
       if(coup&&coup.plein&&coup.r&&coup.r.gant){
-        // autour de l'impact, le corps avance et le gant rejoint le point de contact ; avant et après, l'animation est intacte
-        const y_=coup.t-coup.im,x=y_<0?y_*coup.vol/coup.pre:y_/VITE,b=x<0?lisse((x+coup.vol)/coup.vol):x<.05?1:1-lisse((x-.05)/.2),k=coup.k,g=coup.r.gant;fente=coup.r.fente*b;
-        for(const n of HAUT)if(P[n])P[n].z+=fente;for(const n of BAS)P[n].z+=fente*.82;
-        const d=V(g.x,g.y,g.z).sub(P['p'+k]).multiplyScalar(b);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d);
+        // Cinématique inverse du corps entier : le bras garde l'extension du vrai geste, et c'est le corps qui se place.
+        // Les genoux et le bassin règlent la hauteur, le buste se décale et avance (ou recule s'il est trop près). Le bras ne corrige que le reste.
+        const y_=coup.t-coup.im,x=y_<0?y_*coup.vol/coup.pre:y_/VITE,b=x<0?lisse((x+coup.vol)/coup.vol):x<.05?1:1-lisse((x-.05)/.22),k=coup.k,I=coup.pose,
+          g=x<.06&&coup.r.vivant?coup.r.vivant():coup.g||coup.r.gant;coup.g=coup.g?{x:coup.g.x+(g.x-coup.g.x)*.5,y:coup.g.y+(g.y-coup.g.y)*.5,z:coup.g.z+(g.z-coup.g.z)*.5}:{...g};
+        const G=coup.g,s0=I['s'+k],p0=I['p'+k],ext=s0.distanceTo(p0),dy=borne((G.y-p0.y)*.6,-.7,.3),dx=borne((G.x-p0.x)*.5,-.34,.34),ex=G.x-s0.x-dx,ey=G.y-s0.y-dy,plat=Math.sqrt(Math.max(.04*ext*ext,ext*ext-ex*ex-ey*ey));
+        // coups très courbes : l'épaule vise un peu plus près que le poing, comme dans l'animation
+        const dz=borne(G.z-s0.z-plat,-.55,1.4);fente=dz*b;
+        for(const n of HAUT)if(P[n])P[n].add(V(dx*b,dy*b,fente));for(const n of BAS)P[n].add(V(dx*.45*b,dy*.62*b,fente*.82));
+        const d=V(G.x,G.y,G.z).sub(P['p'+k]).multiplyScalar(b);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d);
       }
       for(const k of['G','D'])coude(P,k,L[k][0],L[k][1]);
       if(fu<1){fu=Math.min(1,fu+dt/fd);const q=lisse(fu);for(const n in photo)if(P[n]&&P[n].lerpVectors)P[n].lerpVectors(photo[n],P[n],q);for(const k of['G','D'])coude(P,k,L[k][0],L[k][1])}
