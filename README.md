@@ -188,6 +188,11 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 65 : décor « grand soir »
+
+- Grande salle pleine, vue depuis le centre. Image fournie par l'auteur du
+  jeu. Réglages « Décor » : salle de boxe, grand soir, cirque, le mien, nuit.
+
 ## Version 64 : la garde suit le joueur
 
 - Sept postures reconnues et jouées : tête, tête à gauche, tête à droite,

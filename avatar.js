@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=64';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=64';
-import {GARDES,zonesDe,contact} from './zones.js?v=64';
+import {chargerModele} from './modele.js?v=65';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=65';
+import {GARDES,zonesDe,contact} from './zones.js?v=65';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -32,12 +32,14 @@ export async function creerAvatar(cv){
     for(const o of[t,b]){o.frustumCulled=false;public3.add(o)}return{t,b}})();
   const mFoule=new T.Matrix4(),animerPublic=(t,joie=0)=>{gens.forEach((g,n)=>{const y=g[1]+Math.abs(Math.sin(t*(2.2+joie*4)+g[3]))*(.05+joie*.4);foule.b.setMatrixAt(n,mFoule.makeScale(.85,1.15,.7).setPosition(g[0],y,g[2]));foule.t.setMatrixAt(n,mFoule.makeScale(1,1.1,1).setPosition(g[0],y+.78,g[2]))});foule.t.instanceMatrix.needsUpdate=foule.b.instanceMatrix.needsUpdate=true};
   // ---------- les décors ----------
-  // Des photos à 360° servent de fond et d'éclairage : les vraies lampes se reflètent sur les gants et la peau. Toutes de Poly Haven,
-  // libres de droits (CC0) : « Basement Boxing Ring » de Sergej Majboroda, « Circus Arena » de Oliksiy Yakovlyev.
+  // Des photos à 360° servent de fond et d'éclairage : les vraies lampes se reflètent sur les gants et la peau. Les deux premières viennent de Poly Haven,
+  // libres de droits (CC0) : « Basement Boxing Ring » de Sergej Majboroda, « Circus Arena » de Oliksiy Yakovlyev. « stade » est une image de l'auteur du jeu.
   // « nuit » : l'ancien décor, tout en 3D.
   const DECORS={
     salle:{fichier:'salle-boxe.jpg',rayon:11,fond:'#c9c4c0',gris:.35,ciel:.25,soleil:2.1,cotes:.7,face:.8,tapis:'#7f8ba3',expo:1},
     arene:{fichier:'arene.jpg',rayon:19,fond:'#8a8790',gris:.6,env:.55,ciel:.15,soleil:3,cotes:1.3,face:.9,tapis:'#5c6780',expo:1.02,public:'#6b5a64'},
+    // le grand soir : image fournie par l'auteur du jeu
+    stade:{fichier:'stade.jpg',rayon:17,fond:'#d2cfd2',gris:.6,env:1.1,ciel:.3,soleil:3.1,cotes:1.3,face:1.4,tapis:'#5c6780',expo:1.02},
     // l'image 360° du joueur : elle reste sur son appareil
     perso:{rayon:16,fond:'#bdbabc',gris:.45,env:.9,ciel:.2,soleil:2.5,cotes:.9,face:.9,tapis:'#6b7790',expo:1},
     nuit:{ciel:1.15,soleil:2.9,face:2.1,tapis:'#5f78a8',expo:1.12,public:'#ffffff'}
