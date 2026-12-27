@@ -90,20 +90,22 @@ export function creerMocap(aimant=null){
       const dt=borne((t-tp)/1000,.005,.2);tp=t;const h0=torse(P,asp),e=lon(...plat(P,11,12,asp)),v=h0||Math.max(e*1.85,taille||0);
       taille=taille==null?v:taille+(v-taille)*(1-Math.exp(-dt/.8));
       const apprend=t-tl>120;if(apprend)tl=t;
+      // Poings presque l'un sur l'autre à l'image : l'IA les confond facilement, la Joy-Con ne se trompe pas de main.
+      const ecart=lon(...plat(P,15,16,asp))/taille,colle=borne((.27-ecart)/.1,0,1);
       for(const c of['G','D']){
         const[s,e,w]=ARTICULATIONS[c],B=J[c],ph=plat(P,e,s,asp).map(x=>x/taille),pa=plat(P,w,e,asp).map(x=>x/taille),vis=Math.min(P[w].v,P[e].v);
         if(apprend&&h0&&vis>.7)[ph,pa].forEach((p,i)=>{const l=vues[c][i],q=lon(...p);if(q>DEPART[i]*1.3)return;l.push(q);if(l.length>400)l.splice(Math.random()*l.length|0,1);
           if(l.length>=40){const o=l.slice().sort((a,b)=>a-b)[l.length*.96|0];longs[c][i]+=(borne(o,DEPART[i]*.88,DEPART[i]*1.16)-longs[c][i])*.03}});
-        const[L1,L2]=longs[c],h=ph.map(x=>x/L1),a=pa.map(x=>x/L2),on=actif(c);if(on)B.camera(t,a[0],a[1],vis);
+        const[L1,L2]=longs[c],h=ph.map(x=>x/L1),a=pa.map(x=>x/L2),on=actif(c);if(on)B.camera(t,a[0],a[1],vis*(1-colle));
         const zh=Math.sqrt(Math.max(0,1-h[0]**2-h[1]**2)),zi=Math.sqrt(Math.max(0,1-a[0]**2-a[1]**2)),d=on&&B.pret?B.direction(t):null;
         // confiance dans la Joy-Con : cadence des mesures, et accord avec l'image ; main mal vue : la Joy-Con prend le relais
-        const cad=on?B.cadence(t):0,k=d?borne((cad-8)/14,0,1)*borne(1.6-B.ecart*2.6,0,1):0,cache=borne((.65-vis)/.3,0,1),kz=k*(.6+.4*cache);
+        const cad=on?B.cadence(t):0,k=d?borne((cad-8)/14,0,1)*borne(1.6-B.ecart*2.6,0,1):0,cache=Math.max(colle,borne((.65-vis)/.3,0,1)),kz=k*(.6+.4*cache);
         const za=zi+((d?borne(d[2],-.2,1):0)-zi)*kz,brut=(L1*zh+L2*za)/(L1+L2),r=ref[c];
         if(note)note[c].push(brut);
         const av=borne((brut-r.garde)/Math.max(.2,r.tendu-r.garde),-.2,1.15),o=res[c]&&t-res[c].t<300?res[c]:null,q=o?1-Math.exp(-dt/(Math.abs(av-o.av)>.25?.012:.05)):1;
-        res[c]={t,zh,za,part:kz,cad,brut,av:o?o.av+(av-o.av)*q:av,dir:d&&vis<.4&&k>.3?d:null,aim:null};
+        res[c]={t,zh,za,part:kz,cad,brut,av:o?o.av+(av-o.av)*q:av,dir:d&&k>.3&&(vis<.4||colle>0)?d:null,dw:vis<.4?1:colle,aim:null};
         // Aimant : de combien déplacer le coude et le poing, en hauteurs de torse
-        if(aimant&&aimant.force>0&&vis>.3){const b0=[h[0],h[1],zh],f0=[a[0],a[1],za],n=v=>{const l=lon(...v)||1;return v.map(x=>x/l)},x=aimant.corriger(c,t,b0,f0),u=n(b0),w=n(f0),g=x.h.map((v,i)=>(v-u[i])*L1);res[c].aim={coude:g,poing:x.a.map((v,i)=>g[i]+(v-w[i])*L2)}}
+        if(aimant&&aimant.force>0&&vis>.3){const b0=[h[0],h[1],zh],f0=[a[0],a[1],za],n=v=>{const l=lon(...v)||1;return v.map(x=>x/l)},x=aimant.corriger(c,t,b0,f0,av),u=n(b0),w=n(f0),g=x.h.map((v,i)=>(v-u[i])*L1);res[c].aim={coude:g,poing:x.a.map((v,i)=>g[i]+(v-w[i])*L2)}}
       }
       return res;
     },

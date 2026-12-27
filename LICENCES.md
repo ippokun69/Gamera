@@ -30,3 +30,7 @@ SOFTWARE.
 Poses tirées des captures de boxe de la CMU Graphics Lab Motion Capture Database (http://mocap.cs.cmu.edu), sujets 13, 14, 15 et 17, d'après la conversion BVH de Bruce Hahne. Données libres d'usage pour la recherche et les projets commerciaux ; elles ne peuvent pas être revendues telles quelles.
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+## Modèle du boxeur (`modele/boxeur.glb`, `animations-boxe.js`)
+
+Fourni par l'auteur du jeu. D'après les noms de ses matières (« MI_Superhero_Male »), le corps semble venir des « Universal Base Characters » de Quaternius, publiés sous licence CC0. Gants, short, chaussures et animations de base : fournis avec le modèle. Coups au corps, esquives et enchaînements : dérivés de ces animations pour le jeu.

@@ -7,7 +7,7 @@
 <meta name="description" content="Jeu de course à trois couloirs contrôlé par les mouvements du corps grâce à la caméra et à MediaPipe.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5BC0EB">
 <link rel="icon" href="icons/icone-192.png">
@@ -39,7 +39,7 @@
 <div id="persoTest" role="status" hidden></div><div id="persoCoup" role="status"></div><div id="persoBilan" hidden></div><p id="persoInfo"></p><b id="persoForce" role="status"></b>
 <div id="animListe" hidden></div>
 <div id="animBarre" hidden><button id="aLire" type="button" aria-label="Pause">❚❚</button><input id="aTemps" type="range" min="0" max="1000" value="0" aria-label="Moment de l’animation"><button id="aVitesse" type="button">×1</button><button id="aMiroir" type="button" aria-pressed="false">Miroir</button></div>
-<div id="persoBoutons"><button id="bAimant" type="button">Aimant</button><button id="bModele" type="button" title="Utiliser un autre personnage, au format .glb">Modèle .glb</button><input id="fModele" type="file" accept=".glb,model/gltf-binary" hidden><button id="bPersoTest" type="button">Test des gants</button><button class="go" id="bPersoFichier" type="button" hidden>Télécharger le test</button><button id="bPersoFin" type="button">Menu</button></div>
+<div id="persoBoutons"><button id="bAimant" type="button">Aimant</button><button id="bMiroir" type="button">Miroir : oui</button><button id="bModele" type="button" title="Utiliser un autre personnage, au format .glb">Modèle .glb</button><input id="fModele" type="file" accept=".glb,model/gltf-binary" hidden><button id="bPersoTest" type="button">Série de tests</button><button class="go" id="bPersoFichier" type="button" hidden>Télécharger le test</button><button id="bPersoFin" type="button">Menu</button></div>
 </div>
 <div id="apprend" hidden>
 <div class="lcard">
@@ -85,7 +85,7 @@
 <p class="tip pc touches"><kbd>Entrée</kbd> jouer avec la caméra · <kbd>Échap</kbd> pause · <kbd>F</kbd> plein écran · <kbd>D</kbd> voir la détection · <kbd>V</kbd> voir ma caméra</p>
 <p class="tip">La première fois, autorise la caméra : l’image reste sur ton appareil, rien n’est envoyé.</p>
 </div>
-<p class="version"><b>Version 38</b></p>
+<p class="version"><b>Version 39</b></p>
 </div>
 <div id="msg" hidden><div class="big" id="mBig"></div><div class="sub" id="mSub"></div></div>
 <div class="card" id="end" hidden>
@@ -96,6 +96,6 @@
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
-<script type="module" src="jeu.js?v=38"></script>
+<script type="module" src="jeu.js?v=39"></script>
 </body>
 </html>

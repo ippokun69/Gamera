@@ -139,3 +139,10 @@ Les séquences d'acteurs sont remplacées par des animations dessinées pour le 
 
 ## Version 38 : le profil cumule les séances
 Le jeu apprend des 4 dernières séances au lieu de la dernière seule. Mesuré sur une séance réelle, chaque coup étant jugé par un moteur qui ne l'a pas appris : 39 coups justes sur 49 avec cette séance seule, 44 avec les deux précédentes en plus. « Charger des séances » accepte plusieurs fichiers à la fois.
+
+## Version 39 : nouveau boxeur
+`modele/boxeur.glb` est remplacé par le modèle fourni par l'auteur, avec ses animations. `modele.js` reconnaît maintenant les squelettes Unreal/Quaternius et Mixamo : un modèle de ce type se charge directement avec le bouton « Modèle .glb ». Le personnage du joueur garde les angles de ses bras, avec les proportions du modèle.
+- Aimant : poses nettes des animations, à la tête et au corps. Dès que le moteur reconnaît un coup, l'aimant préfère les poses de ce coup. Il part de la direction épaule → poing, car l'image place mal le coude quand le bras vient vers la caméra.
+- Poings presque l'un sur l'autre à l'image : la Joy-Con prend le relais. Mesuré sur trois enregistrements : le désaccord entre l'image et la Joy-Con y est quatre fois plus grand.
+- « Miroir » : vue en miroir, ou comme face à quelqu'un.
+- « Série de tests » : 21 étapes guidées, environ 1 min 30, avec un fichier à télécharger.
