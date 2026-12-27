@@ -2,7 +2,7 @@
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
-  const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+  const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
   const sc=new T.Scene();sc.background=new T.Color('#dceaf5');
   sc.add(new T.HemisphereLight('#ffffff','#8aa0b8',1.5));const so=new T.DirectionalLight('#ffffff',2.2);so.position.set(-3,6,5);so.castShadow=true;so.shadow.mapSize.set(1024,1024);Object.assign(so.shadow.camera,{left:-4,right:4,top:4,bottom:-4});sc.add(so);
   const SOL=-3.35,sol=new T.Mesh(new T.CircleGeometry(3.4,48),new T.MeshStandardMaterial({color:'#b9cbdc',roughness:.9}));sol.rotation.x=-Math.PI/2;sol.position.y=SOL;sol.receiveShadow=true;sc.add(sol);
@@ -21,8 +21,11 @@ export async function creerAvatar(cv){
   // Deux os de longueur connue entre a et b, le coude (ou genou) du côté indiqué.
   const plier=(a,b,L1,L2,cote_)=>{const v=b.clone().sub(a);let l=v.length();const max=(L1+L2)*.995;if(l>max){b.copy(a).addScaledVector(v,max/l);l=max}l=Math.max(l,Math.abs(L1-L2)+.05);v.normalize();const x=(L1*L1-L2*L2+l*l)/(2*l),h=Math.sqrt(Math.max(0,L1*L1-x*x)),n=cote_.clone().sub(a);n.addScaledVector(v,-n.dot(v));if(n.lengthSq()<1e-4)n.set(0,-1,0);return a.clone().addScaledVector(v,x).addScaledVector(n.normalize(),h)};
   const V=(x,y,z)=>new T.Vector3(x,y,z);let larg=null,angle=0,regard=[0,0];
-  // Filtre qui s'adapte : très stable quand le corps est calme, presque sans retard quand il va vite.
-  const filtrer=(o,cible,dt)=>{const u=o.userData||(o.userData={v:0});const vit=o.distanceTo(cible)/dt;u.v+=(vit-u.v)*(vit>u.v?.8:.25);const f=1.3+1.5*u.v,k=2*Math.PI*f*dt;o.lerp(cible,k/(1+k))};
+  // L'image arrive 30 fois par seconde, l'écran en affiche 60 : entre deux images, chaque point continue sur sa lancée.
+  // Le filtre s'adapte : très stable quand le corps est calme, presque sans retard quand il va vite.
+  let suivi=null,vus=null;
+  const viser=(J,dt)=>{for(const k in J){const o=vus.s[k];if(!o){vus.s[k]={c:J[k].clone(),v:V(0,0,0),n:0};continue}const v=J[k].clone().sub(o.c).divideScalar(dt);if(v.length()>40)v.setLength(40);const n=v.length();o.v.lerp(v,.6);o.n+=(n-o.n)*(n>o.n?.8:.25);o.c.copy(J[k])}vus.t=performance.now()};
+  const avancer=dt=>{if(!vus)return;const age=Math.min(.05,(performance.now()-vus.t)/1000);for(const k in vus.s){const o=vus.s[k],e=Math.min(1,Math.max(0,(o.n-1)/3)),b=o.c.clone().addScaledVector(o.v,age*.8*e);if(!lisse[k]){lisse[k]=o.c.clone();continue}const f=1.5+2.4*o.n,q=1-Math.exp(-2*Math.PI*f*dt);lisse[k].lerp(b,q)}};
   return{
     // p : pose ; asp : largeur/hauteur ; av : avancée des poings (0 à 1, ou null) ; ref : position de départ
     // longueurs des bras mesurées bras en croix, en largeurs d'épaules
@@ -31,7 +34,7 @@ export async function creerAvatar(cv){
     poser(p,asp,av,ref,dt=.033){
       dt=borne(dt,.008,.1);
       const P=p.points,q=(i)=>[P[i].x*asp,P[i].y],[ax,ay]=q(11),[bx,by]=q(12),l=Math.hypot(ax-bx,ay-by);if(l<.02)return;
-      if(p.monde){const m=p.monde,a=Math.atan2(m[12].z-m[11].z,Math.max(.05,Math.abs(m[11].x-m[12].x)));angle+=(borne(a,-1.2,1.2)-angle)*Math.min(1,dt*3)}
+      if(p.monde){const m=p.monde,a=Math.atan2(m[11].z-m[12].z,Math.max(.05,Math.abs(m[11].x-m[12].x)));angle+=(borne(a,-1.2,1.2)-angle)*Math.min(1,dt*7)}
       const w=l/Math.max(.55,Math.cos(angle));larg=larg==null?w:larg+(w-larg)*Math.min(1,dt*1.2);
       const mx=(ax+bx)/2,my=(ay+by)/2,ox=ref?borne((mx-ref.ex*asp)/larg,-1.5,1.5):0,oy=ref?borne((ref.ey-my)/larg,-1.5,.8):0,c=V(ox,oy,0),co=Math.cos(angle),si=Math.sin(angle);
       const pt=(i,z)=>V((P[i].x*asp-mx)/larg+ox,(my-P[i].y)/larg+oy,z),E={};
@@ -46,9 +49,13 @@ export async function creerAvatar(cv){
       // Jambes : suivies seulement si les genoux et les chevilles sont bien visibles.
       const jambes=[23,24,25,26,27,28].every(i=>P[i]&&P[i].v>.6&&P[i].y<1.02)&&Math.max(P[27].y,P[28].y)-(P[23].y+P[24].y)/2>larg*1.3;
       if(jambes)for(const[k,h,g,a]of[['G',23,25,27],['D',24,26,28]]){J['h'+k]=pt(h,-.05);J['g'+k]=pt(g,.25);J['a'+k]=pt(a,0)}
-      if(!lisse)lisse=J;else for(const k in J)lisse[k]?filtrer(lisse[k],J[k],dt):lisse[k]=J[k];
+      if(!lisse){lisse={};vus={s:{},t:0}}viser(J,dt);
       // Regard : position du nez entre les deux oreilles.
       const og=P[7],od=P[8];if(og&&od&&Math.abs(og.x-od.x)>.01){const e=Math.abs(og.x-od.x)*asp,m=(og.x+od.x)/2;const l=borne((P[0].x-m)*asp/e*1.5,-1.1,1.1),b=borne(((og.y+od.y)/2-P[0].y)/e+.18,-.7,.7);regard[0]+=(l-regard[0])*.35;regard[1]+=(b-regard[1])*.35}
+      suivi={jambes,oy};
+    },
+    placer(){
+      const{jambes,oy}=suivi;
       const s=lisse,avant=V(Math.sin(-angle)*.0,0,1);
       place(tronc,s.bassin.clone().add(V(0,.25,0)),s.c.clone().add(V(0,-.28,0)));bassin.position.copy(s.bassin);
       const t=V(s.c.x+(s.nez.x-s.c.x)*.75,s.c.y+borne((s.nez.y-s.c.y)*.9,.45,.85)+.05,.08);tete.position.copy(t);place(cou,s.c.clone().add(V(0,-.05,0)),t);
@@ -66,11 +73,12 @@ export async function creerAvatar(cv){
       }
     },
     frappe(c,couleur){eclat[c]={t:performance.now(),c:couleur}},
-    dessiner(){
+    dessiner(dt=.016){
+      if(suivi){avancer(dt);this.placer()}
       const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const n=r.getSize(new T.Vector2());if(n.x!==w||n.y!==h)r.setSize(w,h,false);
       const R=9.6,m=w/2|0;cam.aspect=cote.aspect=m/h;cam.position.set(Math.sin(az)*Math.cos(el)*R,-1+Math.sin(el)*R,Math.cos(az)*Math.cos(el)*R);cam.lookAt(0,-1.15,.2);cote.position.set(-R,-.7,.5);cote.lookAt(0,-1.15,.5);
-      r.setScissorTest(true);for(const[c,x]of[[cam,0],[cote,m]]){c.updateProjectionMatrix();r.setViewport(x,0,m,h);r.setScissor(x,0,m,h);r.render(sc,c)}
+      r.setScissorTest(true);r.shadowMap.needsUpdate=true;for(const[c,x]of[[cam,0],[cote,m]]){c.updateProjectionMatrix();r.setViewport(x,0,m,h);r.setScissor(x,0,m,h);r.render(sc,c)}
     },
-    remise(){lisse=null;larg=null;angle=0;regard=[0,0];az=0;el=.08}
+    remise(){lisse=null;suivi=null;vus=null;larg=null;angle=0;regard=[0,0];az=0;el=.08}
   };
 }

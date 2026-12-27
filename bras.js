@@ -77,39 +77,37 @@ export function creerBras({retard=60}={}){
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v)),med=l=>{l=l.filter(v=>v!=null).sort((a,b)=>a-b);return l.length?l[l.length>>1]:null};
 export const ARTICULATIONS={G:[11,13,15],D:[12,14,16]};
 export function creerMocap(){
-  const J={G:creerBras(),D:creerBras()},ref={G:{garde:.5,tendu:.93},D:{garde:.5,tendu:.93}},res={G:null,D:null};
-  let longs={G:[.85,.8],D:[.85,.8]},taille=null,tp=0,note=null;
+  const J={G:creerBras(),D:creerBras()},ref={G:{garde:.45,tendu:.92},D:{garde:.45,tendu:.92}},res={G:null,D:null};
+  // Longueurs du bras et de l'avant-bras, en hauteurs de torse. Point de départ : proportions courantes ; ensuite le jeu
+  // retient les plus grandes longueurs vues à l'image, car un os ne paraît entier que s'il est de profil.
+  const DEPART=[.57,.54],vues={G:[[],[]],D:[[],[]]};let longs={G:[...DEPART],D:[...DEPART]},taille=null,tp=0,tl=0,note=null;
   const plat=(P,a,b,asp)=>[(P[a].x-P[b].x)*asp,-(P[a].y-P[b].y)];
-  // Échelle : la largeur des épaules change quand on se tourne, la hauteur du torse non. On garde donc la plus sûre des deux.
-  const mesurer=(P,asp)=>{const e=lon(...plat(P,11,12,asp)),h=[23,24].every(i=>P[i]&&P[i].v>.6)?lon((P[11].x+P[12].x-P[23].x-P[24].x)/2*asp,(P[11].y+P[12].y-P[23].y-P[24].y)/2):null;return{e,h}};
-  let modele={e:1,h:null};
+  const torse=(P,asp)=>[23,24].every(i=>P[i]&&P[i].v>.5)?lon((P[11].x+P[12].x-P[23].x-P[24].x)/2*asp,(P[11].y+P[12].y-P[23].y-P[24].y)/2):null;
   return{
     J,ref,res,
     get longueurs(){return longs},
-    // bras en croix, de face : vraies longueurs, en largeurs d'épaules
-    etalonner(l){const e=med(l.map(x=>x.e)),h=med(l.map(x=>x.h));if(!e)return;modele={e:1,h:h?h/e:null};const m=(c,i)=>borne(med(l.map(x=>x[c][i]))/e,.6,1.35);longs={G:[m('G',0),m('G',1)],D:[m('D',0),m('D',1)]};taille=e},
-    releve(P,asp){const r=mesurer(P,asp);for(const c of['G','D']){const[s,e,w]=ARTICULATIONS[c];r[c]=[lon(...plat(P,e,s,asp)),lon(...plat(P,w,e,asp))]}return r},
     image(t,P,asp,actif){
-      const dt=borne((t-tp)/1000,.005,.2);tp=t;const m=mesurer(P,asp),v=m.h&&modele.h?Math.max(m.h/modele.h,m.e):m.e;
-      taille=taille==null?v:taille+(v-taille)*(1-Math.exp(-dt/(v>taille?.6:2)));
+      const dt=borne((t-tp)/1000,.005,.2);tp=t;const h0=torse(P,asp),e=lon(...plat(P,11,12,asp)),v=h0||Math.max(e*1.85,taille||0);
+      taille=taille==null?v:taille+(v-taille)*(1-Math.exp(-dt/.8));
+      const apprend=t-tl>120;if(apprend)tl=t;
       for(const c of['G','D']){
-        const[s,e,w]=ARTICULATIONS[c],[L1,L2]=longs[c],h=plat(P,e,s,asp).map(x=>x/taille/L1),a=plat(P,w,e,asp).map(x=>x/taille/L2),vis=Math.min(P[w].v,P[e].v),B=J[c];
-        const on=actif(c);if(on)B.camera(t,a[0],a[1],vis);
+        const[s,e,w]=ARTICULATIONS[c],B=J[c],ph=plat(P,e,s,asp).map(x=>x/taille),pa=plat(P,w,e,asp).map(x=>x/taille),vis=Math.min(P[w].v,P[e].v);
+        if(apprend&&h0&&vis>.7)[ph,pa].forEach((p,i)=>{const l=vues[c][i],q=lon(...p);if(q>DEPART[i]*1.3)return;l.push(q);if(l.length>400)l.splice(Math.random()*l.length|0,1);
+          if(l.length>=40){const o=l.slice().sort((a,b)=>a-b)[l.length*.96|0];longs[c][i]+=(borne(o,DEPART[i]*.88,DEPART[i]*1.16)-longs[c][i])*.03}});
+        const[L1,L2]=longs[c],h=ph.map(x=>x/L1),a=pa.map(x=>x/L2),on=actif(c);if(on)B.camera(t,a[0],a[1],vis);
         const zh=Math.sqrt(Math.max(0,1-h[0]**2-h[1]**2)),zi=Math.sqrt(Math.max(0,1-a[0]**2-a[1]**2)),d=on&&B.pret?B.direction(t):null;
-        // confiance dans la Joy-Con : cadence des mesures, et accord avec l'image
-        const cad=on?B.cadence(t):0,k=d?borne((cad-10)/20,0,1)*borne(1.4-B.ecart*3,0,1):0,kz=vis<.4&&d?1:k*.8;
-        const za=zi+((d?d[2]:0)-zi)*kz,brut=(L1*zh+L2*za)/(L1+L2),r=ref[c];
+        // confiance dans la Joy-Con : cadence des mesures, et accord avec l'image ; main mal vue : la Joy-Con prend le relais
+        const cad=on?B.cadence(t):0,k=d?borne((cad-8)/14,0,1)*borne(1.6-B.ecart*2.6,0,1):0,cache=borne((.65-vis)/.3,0,1),kz=k*(.6+.4*cache);
+        const za=zi+((d?borne(d[2],-.2,1):0)-zi)*kz,brut=(L1*zh+L2*za)/(L1+L2),r=ref[c];
         if(note)note[c].push(brut);
-        const av=borne((brut-r.garde)/Math.max(.2,r.tendu-r.garde),-.2,1.15),o=res[c]&&t-res[c].t<300?res[c]:null;
-        const q=o?1-Math.exp(-dt/(Math.abs(av-o.av)>.25?.012:.05)):1;
-        res[c]={t,zh,za,part:kz,cad,av:o?o.av+(av-o.av)*q:av,dir:d&&vis<.4?d:null};
+        const av=borne((brut-r.garde)/Math.max(.2,r.tendu-r.garde),-.2,1.15),o=res[c]&&t-res[c].t<300?res[c]:null,q=o?1-Math.exp(-dt/(Math.abs(av-o.av)>.25?.012:.05)):1;
+        res[c]={t,zh,za,part:kz,cad,brut,av:o?o.av+(av-o.av)*q:av,dir:d&&vis<.4&&k>.3?d:null};
       }
       return res;
     },
     noter(){note={G:[],D:[]}},
-    fixer(nom){const n=note;note=null;if(!n)return;for(const c of['G','D']){const m=med(n[c]);if(m==null)continue;if(nom==='tendu')ref[c].tendu=borne(m,.7,1);else ref[c].garde=borne(m,.1,ref[c].tendu-.2)}},
+    fixer(nom){const n=note;note=null;if(!n)return;for(const c of['G','D']){const m=med(n[c]);if(m==null)continue;if(nom==='tendu')ref[c].tendu=borne(m,.75,1);else ref[c].garde=borne(m,.15,ref[c].tendu-.25)}},
     // direction de l'avant-bras vue à l'image, supposée vers l'avant : sert de position connue pour calibrer la manette
-    vue(P,asp,c){const[,e,w]=ARTICULATIONS[c],a=plat(P,w,e,asp).map(x=>x/(taille||1)/longs[c][1]);const l=lon(...a);if(l>1)return[a[0]/l,a[1]/l,0];return[a[0],a[1],Math.sqrt(1-l*l)]},
-    oublier(){for(const c of['G','D']){res[c]=null}}
+    vue(P,asp,c){const[,e,w]=ARTICULATIONS[c],a=plat(P,w,e,asp).map(x=>x/(taille||1)/longs[c][1]);const l=lon(...a);if(l>1)return[a[0]/l,a[1]/l,0];return[a[0],a[1],Math.sqrt(1-l*l)]}
   };
 }
