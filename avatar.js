@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=63';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=63';
-import {GARDES,zonesDe,contact} from './zones.js?v=63';
+import {chargerModele} from './modele.js?v=64';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=64';
+import {GARDES,zonesDe,contact} from './zones.js?v=64';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -38,12 +38,27 @@ export async function creerAvatar(cv){
   const DECORS={
     salle:{fichier:'salle-boxe.jpg',rayon:11,fond:'#c9c4c0',gris:.35,ciel:.25,soleil:2.1,cotes:.7,face:.8,tapis:'#7f8ba3',expo:1},
     arene:{fichier:'arene.jpg',rayon:19,fond:'#8a8790',gris:.6,env:.55,ciel:.15,soleil:3,cotes:1.3,face:.9,tapis:'#5c6780',expo:1.02,public:'#6b5a64'},
+    // l'image 360° du joueur : elle reste sur son appareil
+    perso:{rayon:16,fond:'#bdbabc',gris:.45,env:.9,ciel:.2,soleil:2.5,cotes:.9,face:.9,tapis:'#6b7790',expo:1},
     nuit:{ciel:1.15,soleil:2.9,face:2.1,tapis:'#5f78a8',expo:1.12,public:'#ffffff'}
   };
-  let decorVu='nuit',avecPublic=true;const photos={},solArene=decor(new T.CircleGeometry(24,48),new T.MeshBasicMaterial({color:'#17111a',fog:false}),0,SOL-.45,0);solArene.rotation.x=-Math.PI/2;solArene.visible=false;
+  let decorVu='nuit',avecPublic=true;let imagePerso=null;const photos={},solArene=decor(new T.CircleGeometry(24,48),new T.MeshBasicMaterial({color:'#17111a',fog:false}),0,SOL-.45,0);solArene.rotation.x=-Math.PI/2;solArene.visible=false;
+  // Fichier .hdr (Radiance) : on en tire une image normale, avec les parties très claires adoucies
+  const lireHdr=async f=>{
+    const u=new Uint8Array(await f.arrayBuffer());let p=0;const ligne=()=>{let s='';while(p<u.length&&u[p]!==10)s+=String.fromCharCode(u[p++]);p++;return s};
+    let l,dim=null;while(p<u.length&&!dim){l=ligne();dim=/^-Y (\d+) \+X (\d+)/.exec(l)}if(!dim)throw new Error('fichier .hdr illisible');
+    const H=+dim[1],W=+dim[2],k=Math.max(1,Math.ceil(W/4096)),w=W/k|0,h=H/k|0,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),L=new Uint8Array(W*4);
+    for(let y=0;y<H;y++){
+      if(u[p]!==2||u[p+1]!==2)throw new Error('ce .hdr n’est pas compressé comme prévu');p+=4;for(let n=0;n<4;n++){let i=0;while(i<W){let q=u[p++];if(q>128){q-=128;const v=u[p++];while(q--)L[n*W+i++]=v}else while(q--)L[n*W+i++]=u[p++]}}
+      if(y%k)continue;const Y=y/k|0;if(Y>=h)continue;for(let i=0;i<w;i++){const j=i*k,e=2**(L[3*W+j]-136),o=(Y*w+i)*4;for(let n=0;n<3;n++){let v=L[n*W+j]*e*1.1;v=v<.6?v:.6+.4*(1-Math.exp(-(v-.6)/.4*.6));im.data[o+n]=255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055)}im.data[o+3]=255}
+    }
+    x.putImageData(im,0,0);return{image:c.toDataURL('image/jpeg',.92)};
+  };
   const chargerPhoto=async nom=>{
-    if(photos[nom])return photos[nom];const D=DECORS[nom],t=await new T.TextureLoader().loadAsync('./decor/'+D.fichier);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+    if(photos[nom])return photos[nom];const D=DECORS[nom];let url='./decor/'+D.fichier,hdr=null;if(nom==='perso'){hdr=/\.hdr$/i.test(imagePerso.name||'')?await lireHdr(imagePerso):null;url=hdr?hdr.image:URL.createObjectURL(imagePerso)}
+    const t=await new T.TextureLoader().loadAsync(url);if(url.startsWith('blob:'))URL.revokeObjectURL(url);if(t.image.width/t.image.height<1.8||t.image.width/t.image.height>2.2)throw new Error('il faut une image à 360°, deux fois plus large que haute');t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
     const g=new T.SphereGeometry(D.rayon,64,40);g.scale(-1,ECHELLE,1);const mur=new T.Mesh(g,new T.MeshBasicMaterial({map:t,fog:false,color:D.fond}));mur.renderOrder=-1;mur.visible=false;salle.add(mur);
+
     // La photo est écrêtée : on rend aux lampes la puissance qu'elles ont en vrai, sinon elles n'éclairent rien
     const w=256,h=128,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(t.image,0,0,w,h);const d=x.getImageData(0,0,w,h).data,f=new Float32Array(w*h*4),lin=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
     for(let i=0;i<w*h;i++){const j=(h-1-(i/w|0))*w+i%w,q=[0,1,2].map(k=>lin(d[i*4+k]/255)),l=q[0]*.21+q[1]*.72+q[2]*.07,k=1+15*Math.max(0,(l-.72)/.28)**2;for(let n=0;n<3;n++)f[j*4+n]=(q[n]*(1-D.gris)+l*D.gris)*k*(D.env||1);f[j*4+3]=1}
@@ -51,11 +66,11 @@ export async function creerAvatar(cv){
     const p=new T.PMREMGenerator(r),env=p.fromEquirectangular(e).texture;p.dispose();e.dispose();return photos[nom]={mur,env};
   };
   const mettreDecor=async nom=>{
-    if(!DECORS[nom])nom='salle';let s=null;if(DECORS[nom].fichier)try{s=await chargerPhoto(nom)}catch(e){console.warn('[décor]',e);nom='nuit'}
+    if(!DECORS[nom])nom='salle';let s=null;let souci=null;if(DECORS[nom].fichier||nom==='perso')try{if(nom==='perso'&&!imagePerso)throw new Error('aucune image');s=await chargerPhoto(nom)}catch(e){console.warn('[décor]',e);souci=e.message;nom='nuit'}
     const D=DECORS[nom];decorVu=nom;for(const n in photos)photos[n].mur.visible=n===nom;sc.environment=s?s.env:null;sc.fog=s?null:new T.Fog(NUIT,11,24);
     avecPublic=!!D.public;if(D.public)foule.b.material.color.set(D.public);solArene.visible=nom==='arene';
     ciel.intensity=D.ciel;so.intensity=D.soleil;so.color.set(s?'#fffaf2':'#fff3dd');lampe3.intensity=D.face;for(const o of cotes_){o.l.intensity=s?D.cotes:o.f;o.l.color.set(nom==='salle'?'#fff1e6':o.c)}
-    tapis.material.color.set(D.tapis);r.toneMappingExposure=D.expo;
+    tapis.material.color.set(D.tapis);r.toneMappingExposure=D.expo;return souci;
   };
   const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.55,...o}),PEAU=mat('#e2a77f'),TENUE=mat('#1f8f86'),SHORT=mat('#22324d'),BOTTE=mat('#f4f6fa');
   const simple=new T.Group();sc.add(simple);const ajoute=m=>{m.castShadow=true;simple.add(m);return m},boule=(R,m)=>ajoute(new T.Mesh(new T.SphereGeometry(R,28,20),m));
@@ -187,11 +202,13 @@ export async function creerAvatar(cv){
     outils:{plier,pencher:P=>pencher(P,ANIM)},
     // une image du joueur en combat : l'animation, puis les appuis au sol
     incarner(dt){
-      if(suivi)avancer(dt);const P=this.acteur.jouer(dt,suivi?lisse:null,!!this.gaucher,this.fps),d=appuisJ.maj(dt,{G:[P.aG.x,P.aG.z+P.fente*.45],D:[P.aD.x,P.aD.z+P.fente*.45]});
+      if(suivi)avancer(dt);const P=this.acteur.jouer(dt,suivi?lisse:null,!!this.gaucher,this.fps,this.posture||'tete'),d=appuisJ.maj(dt,{G:[P.aG.x,P.aG.z+P.fente*.45],D:[P.aD.x,P.aD.z+P.fente*.45]});
       for(const c of['G','D']){const a=P['a'+c],L=P.longueurs[c],v=V(d[c][0],d[c][1],d[c][2]+P.fente*.45);a.add(v);P['o'+c].add(v);P['g'+c]=plier(P['h'+c],a,L[2],L[3],P['g'+c].clone().add(v).add(V(0,0,.4)))}
       this.subir(P,dt,this.koJ||0);P.sansTete=!!this.fps;this.derniere=P;fixe=P;
     },
     decor:mettreDecor,
+    // une image du joueur, prise sur son appareil ; rien n'est envoyé
+    imagePerso(f){imagePerso=f;const v=photos.perso;if(v){salle.remove(v.mur);v.mur.geometry.dispose();v.mur.material.map.dispose();v.env.dispose();delete photos.perso}},
     inverser(on){this.inverse=on;lisse=null;vus=null;suivi=null},
     frappe(c,couleur){eclat[this.inverse?(c==='G'?'D':'G'):c]={t:performance.now(),c:couleur}},
     dessiner(dt=.016){
@@ -249,7 +266,7 @@ export async function creerAvatar(cv){
     chocsJ:Object.fromEntries([['tx',16],['tz',16],['bz',10],['pli',9]].map(([n,w])=>[n,{x:0,v:0,w}])),
     recevoir(type,cote,quoi){
       const c=this.chocsJ,p=(n,d)=>{c[n].v+=d*c[n].w/.62},f=quoi==='bloque'?.28:1;
-      if(type.endsWith('corps')){p('pli',.4*f);p('tz',.14*f)}else{p('tz',-(type.startsWith('direct')?.5:.22)*f);p('tx',(type.startsWith('direct')?.1:.5)*cote*f);p('bz',-.24*f)}
+      if(type.endsWith('corps')){p('pli',.4*f);p('tz',.14*f);if(type.startsWith('crochet'))p('tx',.3*cote*f)}else{p('tz',-(type.startsWith('direct')?.5:.22)*f);p('tx',(type.startsWith('direct')?-.1:-.5)*cote*f);p('bz',-.24*f)}
       this.secouer(quoi==='bloque'?.35:1.15);
     },
     subir(P,dt,ko){

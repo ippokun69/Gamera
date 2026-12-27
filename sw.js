@@ -2,10 +2,10 @@
 // Fichiers du jeu : réseau d'abord (pour recevoir les mises à jour), cache si pas de réseau.
 // Fichiers de l'IA (MediaPipe, polices) : cache d'abord, car ils ne changent pas.
 
-const VERSION = 'v63';
+const VERSION = 'v64';
 const CACHE = `gamera-${VERSION}`;
 const APP = [
-  './', './index.html', './style.css', './jeu.js', './rythme.js','./coach.js', './ring.js', './zones.js', './duel.js', './defense.js', './acteur.js', './film.js', './decor/salle-boxe.jpg', './decor/arene.jpg', './coups.js', './comparer.js', './avatar.js', './joycon.js', './joycon.html', './test-joycon.js', './bras.js', './profondeur.js', './poids-profondeur.js', './aimant.js', './poses-boxe.js', './modele.js', './animations.js', './animations-boxe.js', './modele/boxeur.glb', './modele/boxeur-pbr.glb', './base-coups.js', './detection.js', './ia.js',
+  './', './index.html', './style.css', './jeu.js', './rythme.js','./coach.js', './ring.js', './zones.js', './duel.js', './defense.js', './postures.js', './acteur.js', './film.js', './decor/salle-boxe.jpg', './decor/arene.jpg', './coups.js', './comparer.js', './avatar.js', './joycon.js', './joycon.html', './deux-cameras.html', './deux-cameras.js', './test-joycon.js', './bras.js', './profondeur.js', './poids-profondeur.js', './aimant.js', './poses-boxe.js', './modele.js', './animations.js', './animations-boxe.js', './modele/boxeur.glb', './modele/boxeur-pbr.glb', './base-coups.js', './detection.js', './ia.js',
   './manifest.webmanifest', './icons/icone-192.png', './icons/icone-512.png',
 ];
 const EXTERNES = ['cdn.jsdelivr.net', 'storage.googleapis.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];

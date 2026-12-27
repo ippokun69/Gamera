@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gamera : deux caméras</title>
+<style>
+:root{--ink:#1B2A41}*{box-sizing:border-box}body{margin:0;font:18px/1.45 'Baloo 2',system-ui,sans-serif;color:#fff;background:#141a2e;padding:18px}
+h1{font-size:28px;margin:0 0 6px}main{max-width:1400px;margin:auto}button,select{font:700 18px 'Baloo 2',system-ui,sans-serif;border:0;border-radius:14px;padding:11px 18px;min-height:46px}
+button{background:#EE4266;color:#fff;cursor:pointer}button:disabled{opacity:.45;cursor:default}button.alt{background:#E4E9F0;color:var(--ink)}select{background:#E4E9F0;color:var(--ink);max-width:100%}
+.vues{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:12px 0}.vue{background:#0d1122;border-radius:16px;overflow:hidden;padding:10px}canvas{width:100%;display:block;border-radius:10px;background:#000;aspect-ratio:4/3}
+.etat{font-size:15px;opacity:.85;margin:6px 0 0;min-height:22px}#consigne{font-size:clamp(34px,6vw,84px);font-weight:800;text-align:center;line-height:1.1;margin:8px 0 0}#suite{text-align:center;font-size:22px;opacity:.85;margin:0;min-height:32px}
+#barre{height:12px;border-radius:9px;background:#28304d;overflow:hidden}#barre i{display:block;height:100%;width:0;background:#FFD23F}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}[hidden]{display:none!important}ol{margin:6px 0;padding-left:24px}a{color:#8FD3FF}
+</style></head><body><main>
+<h1>Enregistrer avec deux caméras</h1>
+<div id="aide"><ol>
+<li><b>Caméra 1</b> : ta webcam habituelle, en face de toi.</li>
+<li><b>Caméra 2</b> : à la même hauteur, tournée vers toi de trois quarts (environ 45°), <b>du côté de ta main arrière</b> : à ta droite si tu es droitier.</li>
+<li>Recule jusqu’à ce que ta tête, tes bras tendus et tes hanches soient visibles <b>dans les deux images</b>.</li>
+<li>Ne touche plus aux caméras pendant l’enregistrement. Il dure environ 3 minutes.</li></ol></div>
+<div class="row" id="choix"><button id="bOuvrir">1. Trouver mes caméras</button><button id="bGo" disabled>2. Commencer</button><button class="alt" id="bStop" hidden>Arrêter</button><button id="bFichier" hidden>Télécharger le fichier</button><span id="info"></span></div>
+<p id="consigne"></p><p id="suite"></p><div id="barre"><i></i></div>
+<div class="vues"><div class="vue"><select id="s0"></select><canvas id="c0" width="640" height="480"></canvas><p class="etat" id="e0"></p></div><div class="vue"><select id="s1"></select><canvas id="c1" width="640" height="480"></canvas><p class="etat" id="e1"></p></div></div>
+<p class="etat">Le fichier contient seulement les points du corps, sans image. Il reste sur ton appareil tant que tu ne l’envoies pas. <a href="./">Retour au jeu</a></p>
+</main><script type="module" src="./deux-cameras.js?v=64"></script></body></html>

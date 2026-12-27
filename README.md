@@ -188,6 +188,22 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 64 : la garde suit le joueur
+
+- Sept postures reconnues et jouées : tête, tête à gauche, tête à droite,
+  corps, corps à gauche, corps à droite, bras relâchés (`defense.js` les
+  reconnaît, `postures.js` les joue). Seuils tirés d'un vrai combat filmé.
+- Chaque posture bloque ce qu'elle couvre. Couvrir le bon côté face à un
+  crochet donne une parade parfaite et ouvre un contre. Bras relâchés : le
+  souffle revient plus vite, mais tout passe.
+- Nouvelle attaque : crochet au corps, à gauche ou à droite.
+- Moins de faux coups en changeant de garde : un geste incertain et presque
+  sans force (moins de 1,2 g) est ignoré.
+- `deux-cameras.html` enregistre le corps vu par deux caméras, pour mieux
+  entraîner la profondeur du jeu, qui se joue toujours avec une seule.
+- « Mon image 360° » : le joueur charge son décor (jpg, png ou .hdr). L'image
+  reste dans son navigateur.
+
 ## Version 63 : la grande arène
 
 - Deuxième décor à 360° avec du public : « Circus Arena » de Oliksiy
