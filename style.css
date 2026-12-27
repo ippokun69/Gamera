@@ -72,3 +72,9 @@ body.joue #bPause{display:block}
 #dbg,#etat{z-index:5}
 #pause{z-index:7}
 #tourne{z-index:10}
+
+/* vue de détection en haut à droite, sous le cœur : elle ne cache plus le couloir de droite */
+#dbg{top:auto;bottom:auto;top:84px;right:12px}
+@media (min-height:1000px){#dbg{zoom:1.1}}
+@media (min-height:1300px){#dbg{zoom:1.25;top:96px}}
+@media (min-height:1900px){#dbg{zoom:1.6}}
