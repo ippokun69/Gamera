@@ -121,3 +121,7 @@ Mode enfant retiré. Menu rangé en « Tests » et « Réglages ». Test des gan
 
 ## Version 33 : fluidité
 L'IA tourne dans un worker (`ia.js`) et sur la carte graphique par défaut. L'affichage ne l'attend plus : sur une machine de test sans carte graphique, 60 images par seconde à l'écran au lieu de 12. Si l'IA reste trop lente, le jeu prend un modèle plus léger. L'heure de prise de vue de chaque image sert à l'accorder avec les Joy-Con. Les longueurs des bras se mesurent seules, par rapport au torse : la calibration garde seulement « bras tendus » puis « garde ». La rotation des épaules du personnage, inversée, est corrigée. `poings.js` (taille des gants) est retiré.
+
+## Version 34 : contrôle des Joy-Con à la connexion
+Dès que les deux manettes sont connectées, le jeu mesure pendant 5 secondes les mesures reçues, la part perdue en route (grâce au compteur de chaque rapport), les trous et la batterie, puis dit quoi faire. Un clic sur « Joy-Con connectées » refait le contrôle.
+Le combat accepte aussi des frappes plus douces senties par la Joy-Con (1,6 g au lieu de 2,2 g). Sur une séance réelle, la Joy-Con seule sent le bon moment 25 fois sur 25 avec un bon signal ; elle devine seule le type de coup 17 fois sur 25, contre 22 avec l'image.

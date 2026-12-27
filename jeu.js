@@ -1,9 +1,9 @@
-import * as D from './detection.js?v=33';
-import {creerBoxe} from './boxe.js?v=33';
-import {creerJoycons,possible as joyconPossible} from './joycon.js?v=33';
-import {creerMocap} from './bras.js?v=33';
-import {BASE} from './base-coups.js?v=33';
-import {creerCoups,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=33';
+import * as D from './detection.js?v=34';
+import {creerBoxe} from './boxe.js?v=34';
+import {creerJoycons,possible as joyconPossible} from './joycon.js?v=34';
+import {creerMocap} from './bras.js?v=34';
+import {BASE} from './base-coups.js?v=34';
+import {creerCoups,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=34';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -353,7 +353,8 @@ const joy=creerJoycons({
     if(enCombat())impact={c,t:x.t,force:x.force};
     if(G.mode==='perso'){$('persoForce').textContent=`Main ${mainDe(c)} : ${x.force.toFixed(1)} g`;joy.vibrer(c,70,.45)}
   },
-  surEtat:()=>majJoy()
+  // manette reconnectée (après une mise en veille, par exemple) : contrôle discret
+  surEtat:()=>{majJoy();if(['G','D'].some(c=>joy.M[c]&&joy.M[c].pret))setTimeout(()=>verifierSignal(false),300)}
 });
 const majJoy=()=>{
   const n=c=>joy.M[c]&&joy.M[c].pret,l=['G','D'].filter(n);$('bJoy').textContent=l.length===2?'Joy-Con connectées':l.length?`Joy-Con : il manque la ${n('G')?'droite':'gauche'}`:'Connecter mes Joy-Con';
@@ -831,7 +832,7 @@ const analyserSeance=s=>{
   $('appSous').textContent=`${bons} coups bien reconnus sur ${s.essais.length} · ${vus} vus · ${trop} en trop`;
   $('seaBilan').innerHTML=Object.values(res).map(o=>`<li class="${o.ok===o.n?'on':''}"><span>${NOMS[o.type]}, ${mainDe(o.bras)}</span><b>${o.ok}/${o.n}</b><em>${Object.entries(o.autres).map(([m,n])=>`${n} × ${m}`).join(', ')}</em></li>`).join('');
   $('bSeaApprendre').disabled=!ex.some(e=>e.type!=='rien');$('bSeaApprendre').textContent='Améliorer mon profil';
-  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:33,date:new Date().toISOString(),sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},images:s.images};
+  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:34,date:new Date().toISOString(),sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},images:s.images};
 };
 $('bSeance').addEventListener('click',()=>{beep(600,.05);faireSeance()});
 $('bSeaFichier').addEventListener('click',()=>{if(seance&&seance.fichier)telecharger(`gamera-seance-${seance.fichier.date.slice(0,16).replace(/[:T]/g,'-')}.json`,seance.fichier)});
@@ -855,7 +856,7 @@ const pcam=$('persoCam'),pcx=pcam.getContext('2d');
 let tPerso=0;const bouclePerso=()=>{if(G.mode!=='perso')return;requestAnimationFrame(bouclePerso);const n=performance.now();if(n-tPerso<14)return;avatar.dessiner(Math.min(.1,(n-tPerso)/1000));tPerso=n};
 $('bPerso').addEventListener('click',async()=>{
   beep(600,.05);if(!(await demarrerCamera()))return;
-  if(!avatar){say('Chargement…','Préparation du personnage 3D');try{avatar=await (await import('./avatar.js?v=33')).creerAvatar($('persoVue'))}catch(e){screen('menu');$('err').textContent='Le personnage 3D n’a pas pu se charger. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return}}
+  if(!avatar){say('Chargement…','Préparation du personnage 3D');try{avatar=await (await import('./avatar.js?v=34')).creerAvatar($('persoVue'))}catch(e){screen('menu');$('err').textContent='Le personnage 3D n’a pas pu se charger. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return}}
   G.input='cam';garderEcranAllume();avatar.remise();avatar.gaucher=gaucher;await calibrer('perso');
   etatPerso.t=0;
   screen('none');$('perso').hidden=false;G.mode='perso';bouclePerso();
@@ -890,7 +891,7 @@ $('bPersoTest').addEventListener('click',async()=>{
   const vu=c=>{const l=mes.map(m=>m[c]);return l.length?Math.round(100*l.filter(v=>v!=null).length/l.length):0};
   $('persoBilan').innerHTML=`<table><tr><th>Position</th><th>Gauche</th><th>Droite</th></tr>${lignes.map(([n,[g,d],f])=>`<tr><td>${n}</td><td>${pc_(val([g],'G',f))}</td><td>${pc_(val([d],'D',f))}</td></tr>`).join('')}<tr><td>Poing mesuré pendant le test</td><td>${vu('G')} %</td><td>${vu('D')} %</td></tr></table>`;
   $('persoBilan').hidden=false;$('bPersoTest').hidden=false;$('bPersoTest').textContent='Refaire le test';$('bPersoFichier').hidden=false;
-  fichierGants={format:'gamera-gants-1',version:33,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+(V.videoWidth/Math.max(1,V.videoHeight)).toFixed(3),ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},etapes,mesures:mes.map(m=>({id:m.id,G:m.G==null?null:+m.G.toFixed(2),D:m.D==null?null:+m.D.toFixed(2)})),vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],images:s.images};
+  fichierGants={format:'gamera-gants-1',version:34,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+(V.videoWidth/Math.max(1,V.videoHeight)).toFixed(3),ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},etapes,mesures:mes.map(m=>({id:m.id,G:m.G==null?null:+m.G.toFixed(2),D:m.D==null?null:+m.D.toFixed(2)})),vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],images:s.images};
   seance=null;
 });
 $('bPersoFichier').addEventListener('click',()=>{if(fichierGants)telecharger(`gamera-gants-${fichierGants.date.slice(0,16).replace(/[:T]/g,'-')}.json`,fichierGants)});
@@ -898,13 +899,40 @@ $('bPersoFin').addEventListener('click',()=>{testGants++;seance=null;consignePer
 
 $('bReglage').addEventListener('click',async()=>{beep(600,.05);if(!(await demarrerCamera()))return;await optimiser();screen('menu');$('chargerEtat').hidden=false;$('chargerEtat').textContent=reglage||'Le réglage n’a pas abouti.'});
 
+// Contrôle des manettes : assez de mesures, peu de pertes, batterie. Le résultat dit quoi faire.
+const direBilan=(c,b)=>{
+  const n=Math.round(b.cadence),p=Math.round(b.perte*100),nom=`${c==='G'?'Gauche':'Droite'} : `,pile=b.batterie!=null&&b.batterie<=25?' Batterie faible : recharge-la.':'';
+  if(b.cadence<1)return{note:0,txt:nom+'aucune mesure reçue. Appuie sur un bouton de la manette, puis réessaie.'};
+  if(b.perte>.35||b.trou>700)return{note:0,txt:`${nom}signal faible, ${n} mesures/s, ${p} % perdues en route.${pile}`};
+  if(b.perte>.12)return{note:1,txt:`${nom}signal moyen, ${n} mesures/s, ${p} % perdues en route.${pile}`};
+  if(b.cadence<45)return{note:2,txt:`${nom}bon signal, mais manette lente (${n} mesures/s)${b.repete?', sans doute une autre marque':''}. Ça suffit pour la profondeur.${pile}`};
+  return{note:3,txt:`${nom}très bon signal, ${n} mesures/s.${pile}`};
+};
+let controle=0,occupe=false;
+const verifierSignal=async(attente=true)=>{
+  if(!attente&&occupe)return;const moi=++controle,e=$('chargerEtat'),l=['G','D'].filter(c=>joy.M[c]&&joy.M[c].pret);if(!l.length)return;
+  if(attente){
+    occupe=true;setTimeout(()=>{occupe=false},12000);e.hidden=false;for(let s=6;s>0;s--){e.textContent=`Contrôle des Joy-Con dans ${s} s : prends-les en main et va à ta place de jeu.`;await sleep(1000);if(moi!==controle)return}
+    e.textContent='Contrôle en cours : bouge les deux mains pendant 5 secondes…';beep(660,.12,'triangle');
+  }
+  const t0=performance.now();await sleep(5000);if(moi!==controle||(!attente&&G.mode!=='menu'))return;
+  const r=l.map(c=>({c,...direBilan(c,joy.bilan(c,t0))})),pire=Math.min(...r.map(x=>x.note));
+  if(!attente&&pire>=2)return;
+  const manque=l.length<2?`\nIl manque la ${l[0]==='G'?'droite':'gauche'} : clique encore une fois sur le bouton pour l’ajouter.`:'';
+  e.hidden=false;e.textContent=r.map(x=>x.txt).join('\n')+(pire<2?'\nPour améliorer : rapproche-toi du PC, ferme Steam, coupe les autres appareils Bluetooth, ou mets une clé Bluetooth devant le PC avec une rallonge USB. Puis clique sur « Joy-Con connectées » pour refaire le contrôle.':'\nC’est bon, tu peux jouer. Passe les dragonnes.')+manque;
+  if(attente){beep(pire<2?300:880,.3,'triangle');for(const x of r)if(x.note>=2)joy.vibrer(x.c,160,.6)}
+};
 $('bJoy').addEventListener('click',async()=>{
-  beep(600,.05);const e=$('chargerEtat');e.hidden=false;
+  beep(600,.05);controle++;const e=$('chargerEtat');e.hidden=false;
   if(!joyconPossible()){e.textContent='Ce navigateur ne sait pas lire les Joy-Con. Utilise Chrome ou Edge sur PC.';return}
+  const pretes=()=>['G','D'].filter(c=>joy.M[c]&&joy.M[c].pret);
+  if(pretes().length===2){verifierSignal();return}
   try{
-    const n=await joy.demander(),ok=['G','D'].filter(c=>joy.M[c]&&joy.M[c].pret);
+    const n=await joy.demander(),ok=pretes();
     for(const c of ok)joy.vibrer(c,160,.6);
-    e.textContent=ok.length===2?'Les deux Joy-Con sont connectées. Pose-les une seconde, puis passe la dragonne avant de jouer.':ok.length?`Joy-Con ${ok[0]==='G'?'gauche':'droite'} connectée. Clique encore une fois pour ajouter l’autre.`:n?'La manette n’a pas répondu. Refais l’appairage Bluetooth, puis réessaie.':'Aucune manette choisie. Si la liste est vide, connecte d’abord les Joy-Con dans les paramètres Bluetooth de Windows.';
+    if(ok.length===2)verifierSignal();
+    else e.textContent=ok.length?`Joy-Con ${ok[0]==='G'?'gauche':'droite'} connectée. Clique encore une fois pour ajouter l’autre.`:n?'La manette n’a pas répondu. Refais l’appairage Bluetooth, puis réessaie.':'Aucune manette choisie. Si la liste est vide, connecte d’abord les Joy-Con dans les paramètres Bluetooth de Windows.';
   }catch(x){e.textContent='Impossible d’ouvrir la manette. Ferme Steam ou tout autre logiciel qui l’utilise, puis réessaie.'}
 });
-if(joyconPossible())joy.reprendre();majJoy();
+// Manettes déjà autorisées : reprises seules à l'ouverture, avec un contrôle discret qui ne parle qu'en cas de problème.
+if(joyconPossible())joy.reprendre().then(()=>verifierSignal(false));majJoy();

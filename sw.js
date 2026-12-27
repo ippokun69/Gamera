@@ -2,7 +2,7 @@
 // Fichiers du jeu : réseau d'abord (pour recevoir les mises à jour), cache si pas de réseau.
 // Fichiers de l'IA (MediaPipe, polices) : cache d'abord, car ils ne changent pas.
 
-const VERSION = 'v33';
+const VERSION = 'v34';
 const CACHE = `gamera-${VERSION}`;
 const APP = [
   './', './index.html', './style.css', './jeu.js', './boxe.js', './coups.js', './avatar.js', './joycon.js', './bras.js', './base-coups.js', './detection.js', './ia.js',

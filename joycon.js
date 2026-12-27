@@ -26,7 +26,9 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
     if(ev.reportId!==0x30)return;const v=ev.data;if(v.byteLength<48)return;
     const now=performance.now();m.vu=now;const recu=ev.timeStamp>0&&ev.timeStamp<=now&&now-ev.timeStamp<1000?ev.timeStamp:now;m.recus.push(recu);while(recu-m.recus[0]>2000)m.recus.shift();
     // Horloge régulière seulement si presque tous les rapports arrivent ; sinon on se fie à l'heure d'arrivée.
-    const hr=m.horloge(recu),h=m.recus.length>100?hr:{t:recu,pas:5};surRapport(m.main,recu,v.getUint8(0));m.batterie=Math.min(100,(v.getUint8(1)>>5)*25);
+    const hr=m.horloge(recu),h=m.recus.length>100?hr:{t:recu,pas:5};surRapport(m.main,recu,v.getUint8(0));
+    { let pareil=true;for(let i=0;i<12;i+=2)if(v.getInt16(12+i,true)!==v.getInt16(24+i,true)||v.getInt16(12+i,true)!==v.getInt16(36+i,true)){pareil=false;break}
+      m.suite.push([recu,v.getUint8(0),pareil]);if(m.suite.length>900)m.suite.splice(0,300) }m.batterie=Math.min(100,(v.getUint8(1)>>5)*25);
     for(let i=0;i<3;i++){
       const o=12+i*12,b=[0,2,4,6,8,10].map(k=>v.getInt16(o+k,true)),t=h.t-(2-i)*h.pas;
       const a=lon(b[0],b[1],b[2]),w=lon(b[3],b[4],b[5])*.061;
@@ -42,7 +44,7 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
   const brancher=async app=>{
     if(app.vendorId!==MARQUE||![GAUCHE,DROITE].includes(app.productId))return false;
     const main=app.productId===GAUCHE?'G':'D';if(M[main]&&M[main].app===app&&app.opened&&M[main].pret)return true;
-    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false};
+    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],suite:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:1.6,coup:null,pret:false};
     try{if(!app.opened)await app.open()}catch(e){M[main]=null;surEtat();throw e}
     app.oninputreport=e=>lire(m,e);
     await commande(m,0x03,0x30);await commande(m,0x40,1);await commande(m,0x41,3,3,1,1);await commande(m,0x48,1);await commande(m,0x30,main==='G'?1:2);
@@ -55,6 +57,17 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
     async reprendre(){if(!possible())return;for(const a of await navigator.hid.getDevices())try{await brancher(a)}catch(e){}},
     // Ouvre la fenêtre de Chrome (il faut un clic du joueur).
     async demander(){const l=await navigator.hid.requestDevice({filters:[{vendorId:MARQUE,productId:GAUCHE},{vendorId:MARQUE,productId:DROITE}]});for(const a of l)await brancher(a);return l.length},
+    // Contrôle d'une manette depuis l'instant t0 : mesures par seconde, part perdue en route, plus long trou, batterie.
+    // Chaque rapport porte un compteur : un saut plus grand que d'habitude veut dire que des rapports ne sont pas arrivés.
+    bilan(c,t0){
+      const m=M[c];if(!m)return null;const l=m.suite.filter(r=>r[0]>=t0),fin=performance.now(),duree=Math.max(.5,(fin-t0)/1000);
+      if(l.length<4)return{cadence:l.length/duree,perte:1,trou:fin-t0,repete:false,batterie:m.batterie};
+      const s=l.slice(1).map((r,i)=>[(r[1]-l[i][1]+256)%256,r[0]-l[i][0]]),nb={};for(const[k]of s)if(k)nb[k]=(nb[k]||0)+1;
+      const pas=+Object.keys(nb).sort((a,b)=>nb[b]-nb[a])[0]||0,ms=s.map(x=>x[1]).sort((a,b)=>a-b),normal=Math.max(15,ms[ms.length>>1]);
+      let perdus=0;for(const[k,d]of s)perdus+=d>700?d/normal-1:pas?Math.max(0,Math.round(k/pas)-1):0;
+      const bords=(l[0][0]-t0)+(fin-l[l.length-1][0]);if(bords>300)perdus+=bords/normal;
+      return{cadence:l.length/duree,perte:perdus/(perdus+l.length),trou:Math.max(ms[ms.length-1],fin-l[l.length-1][0]),repete:l.filter(r=>r[2]).length>l.length*.9,batterie:m.batterie};
+    },
     // rapports reçus par seconde (une manette bien reçue en envoie environ 67)
     cadence:c=>{const m=M[c];if(!m)return 0;const n=performance.now();while(m.recus.length&&n-m.recus[0]>2000)m.recus.shift();return m.recus.length/2},
     actif:c=>!!(M[c]&&M[c].pret&&performance.now()-M[c].vu<1500),
