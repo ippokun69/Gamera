@@ -258,3 +258,7 @@ body.joue[data-jeu=rythme] #dbg{display:none}
 #perso:not(.anim) #aPris{display:none}#perso #aPris{position:absolute;right:14px;top:14px;z-index:2;min-height:48px;font-size:19px;border-radius:10px;background:var(--red);color:#fff}#perso #aPris[aria-pressed=true]{background:rgba(14,19,36,.82);color:#9BE07A}
 #animListe button.pris::after{content:' ✓'}#animListe button:disabled{opacity:.3;cursor:default}
 @media (max-width:1050px){#perso #aPris{top:66px}}
+#dosage [hidden]{display:none!important}
+/* les trois curseurs restent à droite du panneau */
+#dosage input{width:clamp(70px,8vw,190px)}.anim #dosage{max-width:calc(100% - clamp(12px,2vh,30px)*21 - 28px);justify-content:flex-end}
+@media (min-height:1300px){.anim #dosage{max-width:calc((100% - clamp(12px,2vh,30px)*21 - 40px)/1.25)}}

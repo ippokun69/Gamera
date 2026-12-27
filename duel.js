@@ -1,9 +1,9 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=80';
-import {couverture} from './defense.js?v=80';
-import {place} from './zones.js?v=80';
-import {STYLES,creerLecteur,conseil} from './adversaires.js?v=80';
+import {TYPES,NOMS,famille} from './coups.js?v=81';
+import {couverture} from './defense.js?v=81';
+import {place} from './zones.js?v=81';
+import {STYLES,creerLecteur,conseil} from './adversaires.js?v=81';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',PV=290,PVJ=150;
 // Trois rounds d'une minute. Entre deux, on souffle dans son coin et le coach donne un conseil.
 export const ROUNDS=3,DUREE=60,PAUSE=15;
@@ -107,9 +107,9 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   const entier=(type,pic)=>{if(pic==null)return true;const ok=pic>=forces[type]*FAIBLE;forces[type]=borne(forces[type]+(pic-forces[type])*(pic>forces[type]?.08:.04),HABITUDE[type]*.5,HABITUDE[type]*1.8);try{localStorage.setItem('c3c-forces',JSON.stringify(forces))}catch(e){}return ok};
   const partir=(cote,type,force,vol=.1,plein=true,geste_=null)=>{
     // une frappe vive arrive plus vite, une frappe retenue plus tard
-    const al=arene&&arene.allure?arene.allure(cote,type,geste_?geste_.vif:force/forces[type],geste_&&geste_.avance):null;const w=geste_&&geste_.large||1,las=fatigue();if(al){al.vit*=Math.pow(w,-.3)*(1-.28*las);al.amp=borne(al.amp*Math.pow(w,.25),.5,1.35);vol=borne(.1/al.vit,.07,.26)}
+    const al=arene&&arene.allure?arene.allure(cote,type,geste_?geste_.vif:force/forces[type],geste_&&geste_.avance):null;const w=geste_&&geste_.large||1,las=fatigue();if(al){al.vit*=Math.pow(w,-.3)*(1-.28*las);al.amp=borne(al.amp*Math.pow(w,.25),.5,1.35);vol=borne(.105/(al.vit*al.nat),.07,.28)}
     // deux fois le même coup de la même main en moins de 0,4 s : c'est le retour du bras, pas un nouveau coup
-    if(B.ko>0||B.koJ>0||B.temps<=0||B.repos>0||B.t-B.der[cote]<(B.dernier&&B.dernier.cote===cote&&B.dernier.type===type?.42:.27))return false;if(B.frappe)resoudre();
+    if(B.ko>0||B.koJ>0||B.temps<=0||B.repos>0||B.t-B.der[cote]<(B.dernier&&B.dernier.cote===cote&&B.dernier.type===type?borne(.42/(al?al.nat:1),.35,.5):.27))return false;if(B.frappe)resoudre();
     const s0=B.souffle;B.souffle=Math.max(0,s0-COUT[famille(type)]*(plein?1:.4)*(geste_?borne(.55+.45*geste_.vif,.6,1.2):1)*(.5+.5*w));if(s0>=25&&B.souffle<25){B.rd.vide++;dire('À bout de souffle',BLEU,1.1);if(B.t-(B.tVoix||-99)>13){B.tVoix=B.t;son('parler',['Souffle !','Respire, garde tes mains hautes !','Doucement, choisis tes coups !'][hasard()*3|0])}}
     // il a remarqué ce coup ? Alors il l'esquive avant même qu'il arrive. Un coup nouveau le surprend toujours.
     const rep=lecteur.noter(B.t,cote,type),libre=B.sonne<=0&&!B.ouverture&&!B.loin&&!(B.attaque&&!B.attaque.fait&&B.attaque.t>B.attaque.prep*.5),lu=libre&&hasard()<lecteur.chance(B.style.lecture)*(w<COURT?.35:1)+(w>AMPLE?(w-1.1)*(.32+.36*B.style.lecture):0);if(rep>2)B.rd.repete++;if(rep===2&&B.style.lecture>.6&&!B.texte)dire('Il s’habitue…',BLEU,.6);

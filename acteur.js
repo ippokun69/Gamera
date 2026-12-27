@@ -1,9 +1,9 @@
 // Le personnage du joueur en combat. Il ne recopie plus les mesures de la caméra, qui tremblent : il joue de vraies animations de
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
-import {IMPACT} from './coach.js?v=80';
-import {creerPostures} from './postures.js?v=80';
-import {doser} from './dosage.js?v=80';
+import {IMPACT} from './coach.js?v=81';
+import {creerPostures} from './postures.js?v=81';
+import {doser,lireMix} from './dosage.js?v=81';
 export {IMPACT};
 // Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
 const ESQUIVE={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};
@@ -11,8 +11,8 @@ const lisse=u=>u<=0?0:u>=1?1:u*u*(3-2*u),borne=(v,a,b)=>Math.max(a,Math.min(b,v)
 const HAUT=['c','cou','tete','crane','sG','sD','cG','cD','pG','pD','mG','mD'],BAS=['bassin','hG','hD'];
 // V : fabrique un point ; plier : trouve le coude ou le genou ; pencher : posture de boxeur ; anims : type → [main gauche, main droite]
 export function creerActeur({V,lecteur,anims,plier,pencher}){
-  let tg=0,coup=null,der=null,photo=null,fu=1,fd=.1,N=null,age=0,av=null,main={G:0,D:0},demi={G:9,D:9},bas=0,suit={G:0,D:0},haut={G:0,D:0},trk=V(0,0,0),trB=V(0,0,0),esq=[0,0,0],esqBut=null,esqT=0;const poses=creerPostures(V);
-  const lire=(id,t,g)=>{lecteur.miroir=!g;if(lecteur.clip.id!==id)lecteur.choisir(id);lecteur.t=id==='garde'?t%lecteur.duree:borne(t,0,lecteur.duree-.02);return pencher(lecteur.pose())};
+  let mix=0,tg=0,coup=null,der=null,photo=null,fu=1,fd=.1,N=null,age=0,av=null,main={G:0,D:0},demi={G:9,D:9},bas=0,suit={G:0,D:0},haut={G:0,D:0},trk=V(0,0,0),trB=V(0,0,0),esq=[0,0,0],esqBut=null,esqT=0;const poses=creerPostures(V);
+  const lire=(id,t,g)=>{lecteur.miroir=!g;lecteur.mix=mix;if(lecteur.clip.id!==id)lecteur.choisir(id);lecteur.t=id==='garde'?t%lecteur.duree:borne(t,0,lecteur.duree-.02);return pencher(lecteur.pose())};
   const copie=P=>{const o={};for(const n in P)if(P[n].clone)o[n]=P[n].clone();return o};
   const fondre=d=>{if(der){photo=copie(der);fu=0;fd=d}};
   const limite=(v,m)=>{const l=v.length();return l>m?v.multiplyScalar(m/l):v};
@@ -37,6 +37,8 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
     choisir(type,cote,gaucher){return(typeof anims==='function'?anims():anims)[type][(cote<0)!==gaucher?0:1]},
     frapper({cote,type,vol,r,plein=true,amp=1,vit=1},gaucher){
       const id=this.choisir(type,cote,gaucher);fondre(Math.min(.075,vol*.75));const im=IMPACT[id];
+      // jamais deux fois le même coup : un peu plus ou un peu moins du geste du joueur, et d'ampleur
+      const h=Math.random()*2-1;mix=borne(lireMix()*(1+.3*h),0,1);amp*=1+.04*(Math.random()*2-1);
       if(lecteur.clip.id!==id)lecteur.choisir(id);const pose=copie(lire(id,im,gaucher)),k_=plein?amp:.5*amp;doser(pose,copie(lire('garde',tg,gaucher)),k_);lecteur.choisir(id);coup={id,pose,amp:k_,vit,k:cote<0?'D':'G',r,vol,im,plein,pre:/direct/.test(id)?.15:.21,t:im-(/direct/.test(id)?.15:.21),fin:plein?lecteur.duree:Math.min(lecteur.duree,im+.3)};demi[coup.k]=9;
     },
     // une esquive reconnue est jouée franchement, même si le mouvement du joueur était petit
@@ -44,7 +46,7 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
     // S : le joueur mesuré (épaules, tête, poings), ou null au clavier
     jouer(dt,S,gaucher,fps=false,posture='garde'){
       tg+=dt;if(coup){coup.t+=dt*(coup.t<coup.im?coup.pre/coup.vol:VITE*coup.vit);// l'élan est montré en entier, mais vite
-        if(coup.t>=coup.fin-.12){coup=null;fondre(.2)}}
+        if(coup.t>=coup.fin-.06){coup=null;fondre(.16)}}
       const P=coup?lire(coup.id,coup.t,gaucher):lire('garde',tg,gaucher),L={};
       for(const k of['G','D'])L[k]=[P['s'+k].distanceTo(P['c'+k]),P['c'+k].distanceTo(P['p'+k]),P['h'+k].distanceTo(P['g'+k]),P['g'+k].distanceTo(P['a'+k])];
       // l'amplitude du coup : tout le geste s'écarte plus ou moins de la garde, du bassin jusqu'au poing

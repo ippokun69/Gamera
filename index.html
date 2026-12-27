@@ -7,7 +7,7 @@
 <meta name="description" content="Boxe, rythme et course : tu joues avec ton corps, devant une simple webcam.">
 <link rel="preload" href="polices/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="decor/titre.jpg" as="image">
-<link rel="stylesheet" href="style.css?v=80">
+<link rel="stylesheet" href="style.css?v=81">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#090D1A">
 <link rel="icon" href="icons/icone-192.png">
@@ -38,7 +38,7 @@
 <canvas id="persoCam" width="320" height="240" aria-label="Ta caméra"></canvas>
 <div id="persoTest" role="status" hidden></div><div id="persoCoup" role="status"></div><div id="persoBilan" hidden></div><p id="persoInfo"></p><b id="persoForce" role="status"></b>
 <div id="animListe" hidden></div>
-<div id="dosage" hidden><label>Amplitude <input id="dAmp" type="range" min="60" max="130" step="5" value="100"><b id="dAmpV">100 %</b></label><label>Vitesse <input id="dVit" type="range" min="50" max="160" step="5" value="100"><b id="dVitV">100 %</b></label><button id="dRemise" type="button">Remettre</button></div><button id="aPris" type="button" hidden>Utiliser en combat</button><div id="animBarre" hidden><button id="aAvant" type="button" aria-label="Animation précédente">‹</button><b id="aNom" role="status"></b><button id="aApres" type="button" aria-label="Animation suivante">›</button><button id="aLire" type="button" aria-label="Pause">❚❚</button><input id="aTemps" type="range" min="0" max="1000" value="0" aria-label="Moment de l’animation"><button id="aVitesse" type="button">×1</button><button id="aMiroir" type="button" aria-pressed="false">Miroir</button></div>
+<div id="dosage" hidden><label>Amplitude <input id="dAmp" type="range" min="60" max="130" step="5" value="100"><b id="dAmpV">100 %</b></label><label>Vitesse <input id="dVit" type="range" min="50" max="160" step="5" value="100"><b id="dVitV">100 %</b></label><label id="lMix">Part de moi <input id="dMix" type="range" min="0" max="100" step="5" value="35"><b id="dMixV"></b></label><button id="dRemise" type="button">Remettre</button></div><button id="aPris" type="button" hidden>Utiliser en combat</button><div id="animBarre" hidden><button id="aAvant" type="button" aria-label="Animation précédente">‹</button><b id="aNom" role="status"></b><button id="aApres" type="button" aria-label="Animation suivante">›</button><button id="aLire" type="button" aria-label="Pause">❚❚</button><input id="aTemps" type="range" min="0" max="1000" value="0" aria-label="Moment de l’animation"><button id="aVitesse" type="button">×1</button><button id="aMiroir" type="button" aria-pressed="false">Miroir</button></div>
 <div id="persoBoutons"><button id="bAimant" type="button">Aimant</button><button id="bMiroir" type="button">Miroir : oui</button><button id="bModele" type="button" title="Utiliser un autre personnage, au format .glb">Modèle .glb</button><input id="fModele" type="file" accept=".glb,model/gltf-binary" hidden><button id="bCopie" type="button">Copier l’animation</button><button id="bPersoTest" type="button">Série de tests</button><button id="bBuste" type="button">Test du buste</button><button class="go" id="bPersoFichier" type="button" hidden>Télécharger le test</button><button id="bPersoFin" type="button">Retour</button></div>
 </div>
 <div id="apprend" hidden>
@@ -112,7 +112,7 @@
 <div class="puces">
 <button id="bFilmer" type="button">Filmer mes combats : non</button><button class="pour-boxe bSensi" type="button" hidden></button><button class="pour-boxe" id="bRecal" type="button" hidden>Calibration complète</button><button id="bReglage" type="button">Régler la caméra</button><button class="pour-boxe" id="bMonDecor" type="button" hidden>Mon image 360°…</button><input id="fDecor" type="file" accept="image/*,.hdr" hidden><button class="pour-boxe" id="bMonBoxeur" type="button" hidden>Mon boxeur .glb…</button><input id="fMonBoxeur" type="file" accept=".glb,model/gltf-binary" hidden><button class="pour-boxe" id="bCharger" type="button" hidden>Charger des séances</button><button class="pour-boxe" id="bOublier" type="button" hidden>Oublier mes coups</button><button id="bIA" type="button">IA : auto</button><button id="bDbg" type="button">Voir la détection</button><button id="bVoirCam" type="button">Voir ma caméra</button><button id="bKey" type="button">Clavier</button><button id="bFs" type="button">Plein écran</button><button id="bMaj" type="button">Recharger le jeu</button><button id="bInstall" type="button" hidden>Installer l’appli</button><input id="seaCharger" type="file" accept=".json,application/json" multiple hidden>
 </div>
-<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 80</b></p></div>
+<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 81</b></p></div>
 </div>
 <p class="tip" id="filmTip" hidden>● Combat filmé. Le film reste sur ton appareil.</p><p class="tip" id="chargerEtat" role="status" hidden></p><p class="tip" id="err" role="alert"></p>
 <p class="touchesJoy" id="touchesJoy" hidden><kbd>stick</kbd> choisir <kbd>A</kbd> valider <kbd>B</kbd> retour</p>
@@ -129,6 +129,6 @@
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
-<script type="module" src="jeu.js?v=80"></script>
+<script type="module" src="jeu.js?v=81"></script>
 </body>
 </html>

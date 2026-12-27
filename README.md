@@ -188,6 +188,13 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 81 : coups remis au propre, mêlés aux gestes du joueur
+
+- **Début et fin** : chaque coup, esquive et enchaînement part de la garde et y revient exactement (avant, un genou ou un gant pouvait sauter), avec un départ progressif.
+- **Vitesses** : direct de la main avant au contact en 0,24 s, direct arrière 0,32, crochets 0,38 et 0,42, uppercuts 0,40 et 0,43. En combat, le même ordre s'applique au temps avant l'impact et au temps avant de refaire le même coup. Pour un gaucher, les mains sont échangées.
+- **Amplitudes** : crochets gauche et droit égaux, uppercuts aussi ; au corps, le boxeur descend moins. Mouvements et coudes lissés.
+- **Mélange** (`animations.js`) : une part des gestes filmés du joueur (35 % par défaut, curseur « Part de moi » dans Atelier > Animations) s'ajoute à la base du boxeur, surtout au buste, à la tête et aux épaules. Cette part et l'ampleur varient un peu à chaque coup.
+
 ## Version 80 : les coups du boxeur par défaut
 
 Les dix coups du personnage du joueur sont ceux du boxeur, plus propres que ceux filmés à la webcam. Les deux séries filmées restent dans Atelier > Animations, à choisir coup par coup ou toute la série d'un bouton. Le réglage « Mes coups » disparaît, remplacé par ce choix.
