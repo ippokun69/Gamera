@@ -188,6 +188,14 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 70 : deuxième caméra pendant les combats, gardes du corps refaites
+
+- Réglages « 2e caméra » : pendant un combat filmé, elle note les points du
+  corps sous un autre angle (`seconde.js`). Elle ne sert pas à jouer, et le
+  jeu marche pareil si elle est absente. Aucune image n'est gardée.
+- Ventre, côté gauche et côté droit : poses refaites à partir de vraies gardes
+  filmées à deux caméras.
+
 ## Version 69 : le corps s'adapte à la cible (cinématique inverse)
 
 - Quelle que soit l'animation, le corps se place pour que le poing arrive au
