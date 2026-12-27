@@ -1,3 +1,4 @@
+import {creerProfondeur} from './profondeur.js?v=55';
 // Avant-bras mesuré par la Joy-Con ET la caméra. La manette, serrée dans la main, tourne avec l'avant-bras : son gyroscope et
 // la pesanteur donnent sa direction dans l'espace. L'image montre cette même direction à plat (gauche-droite, haut-bas).
 // En comparant les deux en continu, on trouve comment la manette est tenue et où est la caméra ; la profondeur s'en déduit.
@@ -77,6 +78,7 @@ export function creerBras({retard=60}={}){
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v)),med=l=>{l=l.filter(v=>v!=null).sort((a,b)=>a-b);return l.length?l[l.length>>1]:null};
 export const ARTICULATIONS={G:[11,13,15],D:[12,14,16]};
 export function creerMocap(aimant=null){
+  const prof=creerProfondeur();
   const J={G:creerBras(),D:creerBras()},ref={G:{garde:.45,tendu:.92},D:{garde:.45,tendu:.92}},res={G:null,D:null};
   // Longueurs du bras et de l'avant-bras, en hauteurs de torse. Point de départ : proportions courantes ; ensuite le jeu
   // retient les plus grandes longueurs vues à l'image, car un os ne paraît entier que s'il est de profil.
@@ -90,6 +92,7 @@ export function creerMocap(aimant=null){
       const dt=borne((t-tp)/1000,.005,.2);tp=t;const h0=torse(P,asp),e=lon(...plat(P,11,12,asp)),v=h0||Math.max(e*1.85,taille||0);
       taille=taille==null?v:taille+(v-taille)*(1-Math.exp(-dt/.8));
       const apprend=t-tl>120;if(apprend)tl=t;
+      const vu3=prof.image(t,P,asp,taille,longs);
       // Poings presque l'un sur l'autre à l'image : l'IA les confond facilement, la Joy-Con ne se trompe pas de main.
       const ecart=lon(...plat(P,15,16,asp))/taille,colle=borne((.27-ecart)/.1,0,1);
       for(const c of['G','D']){
@@ -97,7 +100,10 @@ export function creerMocap(aimant=null){
         if(apprend&&h0&&vis>.7)[ph,pa].forEach((p,i)=>{const l=vues[c][i],q=lon(...p);if(q>DEPART[i]*1.3)return;l.push(q);if(l.length>400)l.splice(Math.random()*l.length|0,1);
           if(l.length>=40){const o=l.slice().sort((a,b)=>a-b)[l.length*.96|0];longs[c][i]+=(borne(o,DEPART[i]*.88,DEPART[i]*1.16)-longs[c][i])*.03}});
         const[L1,L2]=longs[c],h=ph.map(x=>x/L1),a=pa.map(x=>x/L2),on=actif(c);if(on)B.camera(t,a[0],a[1],vis*(1-colle));
-        const zh=Math.sqrt(Math.max(0,1-h[0]**2-h[1]**2)),zi=Math.sqrt(Math.max(0,1-a[0]**2-a[1]**2)),d=on&&B.pret?B.direction(t):null;
+        // Direction de chaque os : 70 % notre IA de profondeur, 30 % l'ancien calcul (un bras qui paraît plus court pointe vers la caméra).
+        const zo=v=>Math.sqrt(Math.max(0,1-v[0]**2-v[1]**2)),v3=vu3&&vu3[c],mele=(v,n)=>{const l=Math.max(1,lon(v[0],v[1])),o=[v[0]/l,v[1]/l,zo(v)],r=o.map((x,i)=>x*.3+n[i]*.7),m=lon(...r)||1;return r.map(x=>x/m)};
+        const zh0=zo(h),zi0=zo(a);if(v3){const x=mele(h,v3.h),y=mele(a,v3.a);h[0]=x[0];h[1]=x[1];h[2]=x[2];a[0]=y[0];a[1]=y[1];a[2]=y[2]}
+        const zh=v3?h[2]:zh0,zi=v3?a[2]:zi0,d=on&&B.pret?B.direction(t):null;
         // confiance dans la Joy-Con : cadence des mesures, et accord avec l'image ; main mal vue : la Joy-Con prend le relais
         const cad=on?B.cadence(t):0,sur=borne((.38-B.ecart)/.14,0,1),k=d?borne((cad-8)/14,0,1)*sur:0,cache=Math.max(colle,borne((.65-vis)/.3,0,1)),
           // la manette et l'image doivent montrer la même direction à plat ; sinon l'une des deux se trompe, et c'est rarement l'image
@@ -105,7 +111,7 @@ export function creerMocap(aimant=null){
         const za=zi+((d?borne(d[2],-.2,1):0)-zi)*kz,brut=(L1*zh+L2*za)/(L1+L2),r=ref[c];
         if(note)note[c].push(brut);
         const av=borne((brut-r.garde)/Math.max(.2,r.tendu-r.garde),-.2,1.15),o=res[c]&&t-res[c].t<300?res[c]:null,q=o?1-Math.exp(-dt/(Math.abs(av-o.av)>.25?.012:.05)):1;
-        res[c]={t,zh,za,h:[h[0],h[1],zh],a:[a[0],a[1],za],part:kz,cad,brut,av:o?o.av+(av-o.av)*q:av,dir:d&&k*accord>.3&&(vis<.4||colle>0)?d:null,dw:vis<.4?1:colle,aim:null};
+        res[c]={t,net:!!v3,zh,za,h:[h[0],h[1],zh],a:[a[0],a[1],za],part:kz,cad,brut,av:o?o.av+(av-o.av)*q:av,dir:d&&k*accord>.3&&(vis<.4||colle>0)?d:null,dw:vis<.4?1:colle,aim:null};
         // Aimant : de combien déplacer le coude et le poing, en hauteurs de torse
         if(aimant&&aimant.force>0&&vis>.1){const b0=[h[0],h[1],zh],f0=[a[0],a[1],za],n=v=>{const l=lon(...v)||1;return v.map(x=>x/l)},x=aimant.corriger(c,t,b0,f0,av),u=n(b0),w=n(f0),g=x.h.map((v,i)=>(v-u[i])*L1);res[c].aim={coude:g,poing:x.a.map((v,i)=>g[i]+(v-w[i])*L2)}}
       }

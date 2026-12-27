@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=54';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=54';
-import {GARDES,zonesDe,contact,surChemin,FENTE} from './zones.js?v=54';
+import {chargerModele} from './modele.js?v=55';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=55';
+import {GARDES,zonesDe,contact,surChemin,FENTE} from './zones.js?v=55';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -107,7 +107,7 @@ export async function creerAvatar(cv){
         const M=this.mesures&&this.mesures[k],S=V(ox+s*.5*co,oy+(my-P[e].y)/larg,s*.5*si),L1=M?M.haut:.85,L2=M?M.avant:.9,a=av&&av[k];
         // Un os garde sa longueur : s'il paraît plus court à l'image, c'est qu'il pointe vers la caméra (ou s'en éloigne).
         const arriere=p.monde&&p.monde[g].z-p.monde[e].z>.06?-1:1,pe=pt(g,0),dc=Math.hypot(pe.x-S.x,pe.y-S.y),ze=S.z+arriere*Math.sqrt(Math.max(0,L1*L1-dc*dc))*(M?1:.8),pg=pt(g,ze),ph=pt(h,0),df=Math.hypot(ph.x-pg.x,ph.y-pg.y);
-        const mo=this.mocap&&this.mocap[k];if(mo){pg.z=S.z+L1*mo.zh;ph.z=pg.z+L2*mo.za;if(mo.dir){ph.x+=(pg.x+L2*mo.dir[0]-ph.x)*mo.dw;ph.y+=(pg.y+L2*mo.dir[1]-ph.y)*mo.dw}if(mo.aim){const T=1.85,b=mo.aim;brut[k]=ph.clone();pg.add(V(b.coude[0]*T,b.coude[1]*T,b.coude[2]*T));ph.add(V(b.poing[0]*T,b.poing[1]*T,b.poing[2]*T))}else brut[k]=null}else ph.z=a!=null?S.z+.5+a*(L1+L2-.6):ze+Math.sqrt(Math.max(0,L2*L2-df*df))*(M?.95:.6);
+        const mo=this.mocap&&this.mocap[k];if(mo){if(mo.net){pg.x=S.x+L1*mo.h[0];pg.y=S.y+L1*mo.h[1];ph.x=pg.x+L2*mo.a[0];ph.y=pg.y+L2*mo.a[1]}pg.z=S.z+L1*mo.zh;ph.z=pg.z+L2*mo.za;if(mo.dir){ph.x+=(pg.x+L2*mo.dir[0]-ph.x)*mo.dw;ph.y+=(pg.y+L2*mo.dir[1]-ph.y)*mo.dw}if(mo.aim){const T=1.85,b=mo.aim;brut[k]=ph.clone();pg.add(V(b.coude[0]*T,b.coude[1]*T,b.coude[2]*T));ph.add(V(b.poing[0]*T,b.poing[1]*T,b.poing[2]*T))}else brut[k]=null}else ph.z=a!=null?S.z+.5+a*(L1+L2-.6):ze+Math.sqrt(Math.max(0,L2*L2-df*df))*(M?.95:.6);
         const re=(BRAS+AVB)/(L1+L2);for(const x of[pg,ph,brut[k]])if(x)x.sub(S).multiplyScalar(re).add(S);
         J['s'+k]=S;J['p'+k]=ph;J['c'+k]=pg;
       }
@@ -236,7 +236,7 @@ export async function creerAvatar(cv){
       }
       if(this.ring&&ko<=0){const d=appuisA.maj(dt,{G:[P.aG.x,P.aG.z],D:[P.aD.x,P.aD.z]});for(const c of['G','D']){const h=P['h'+c],g=P['g'+c],a=P['a'+c],l1=h.distanceTo(g),l2=g.distanceTo(a),v=V(...d[c]);a.add(v);P['o'+c].add(v);P['g'+c]=plier(h,a,l1,l2,g.add(V(0,0,-.4)))}}
       P.face=-1;adv.poser(P);if(adv.tenue!==couleur){adv.tenue=couleur;adv.teindre('Short',couleur);adv.teindre(/^(Gant|Pouce)/,'#2a3558')}
-      this.zones=ko<=0?zonesDe(P):null;
+      this.zones=ko<=0?zonesDe(P):null;if(this.zones&&garde==='ouverte')this.zones.Z=this.zones.Z.filter(z=>z.nom!=='garde');
       this.cibles={tete:P.tete.clone().lerp(P.crane,.45),corps:P.c.clone().lerp(P.bassin,.62)};
     },
     // Où dessiner une cible à l'écran : cote -1 = main gauche du joueur, à gauche de l'écran

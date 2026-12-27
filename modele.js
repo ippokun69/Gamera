@@ -33,14 +33,31 @@ export async function chargerModele(T,source){
 const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
     if(c){p.material=p.material.clone();gants[c].push({p,m:p.material,c:p.material.color.clone()})}
   }
+  // Articulations intermédiaires (l'idée vient de MHR, le corps 3D de Meta) : au coude, à la hanche et au genou,
+  // un os de plus fait la moitié de la rotation. Les points partagés entre deux os le suivent : le muscle garde son volume au lieu
+  // de s'écraser. Rien à changer dans le fichier du modèle : c'est calculé au chargement.
+  const demis=[];if(T.Skeleton){
+    for(const s of COTES)demis.push({n:'demi_coude'+s,a:['bras'+s],b:['avant_bras'+s],pivot:'avant_bras'+s,k:.8},{n:'demi_hanche'+s,a:['bassin'],b:['cuisse'+s],pivot:'cuisse'+s,k:.8},{n:'demi_genou'+s,a:['cuisse'+s],b:['tibia'+s],pivot:'tibia'+s,k:.8});
+    const neufs=new Map();for(const p of peaux){
+      const S=p.skeleton,I=p.geometry.attributes.skinIndex,W=p.geometry.attributes.skinWeight;if(!I||!W)continue;const n0=S.bones.length;let sk=neufs.get(S);
+      if(!sk){const os=demis.map(d=>{const b=d.os||(d.os=new T.Bone());b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false;return b});sk=new T.Skeleton([...S.bones,...os],[...S.boneInverses.map(m=>m.clone()),...os.map(()=>new T.Matrix4())]);neufs.set(S,sk)}
+      const rl=S.bones.map(b=>roles.get(b)||''),NI=new Uint16Array(I.count*4),NW=new Float32Array(I.count*4);
+      for(let v=0;v<I.count;v++){
+        let l=[];for(let k=0;k<4;k++){const w=W.getComponent(v,k);if(w>0)l.push([I.getComponent(v,k),w])}const t=l.reduce((s,x)=>s+x[1],0)||1;for(const x of l)x[1]/=t;
+        demis.forEach((d,i)=>{const A=l.filter(x=>x[0]<n0&&d.a.includes(rl[x[0]])),B=l.filter(x=>x[0]<n0&&d.b.includes(rl[x[0]])),wa=A.reduce((s,x)=>s+x[1],0),wb=B.reduce((s,x)=>s+x[1],0),m=Math.min(wa,wb)*d.k;if(m<.01)return;for(const x of A)x[1]-=m*x[1]/wa;for(const x of B)x[1]-=m*x[1]/wb;l.push([n0+i,2*m])});
+        l.sort((x,y)=>y[1]-x[1]);l=l.slice(0,4);const u=l.reduce((s,x)=>s+x[1],0)||1;l.forEach(([i,w],k)=>{NI[v*4+k]=i;NW[v*4+k]=w/u});
+      }
+      p.geometry.setAttribute('skinIndex',new T.BufferAttribute(NI,4));p.geometry.setAttribute('skinWeight',new T.BufferAttribute(NW,4));p.bind(sk,p.bindMatrix);
+    }
+  }
   for(const p of peaux)groupe.add(p);
   for(const b of repos.keys()){b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false}
   const X=V(1,0,0),m1=new T.Matrix4(),m2=new T.Matrix4(),cadre=(d,r)=>{const y=d.clone().normalize(),x=r.clone().addScaledVector(y,-r.dot(y)).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,x.clone().cross(y)))};
   const base=(n,d,r)=>cadre(d,r).multiply(cadre(D0[n],X).invert());
   const etire=(n,s)=>{const d=D0[n],k=s-1;return m2.set(1+k*d.x*d.x,k*d.x*d.y,k*d.x*d.z,0,k*d.y*d.x,1+k*d.y*d.y,k*d.y*d.z,0,k*d.z*d.x,k*d.z*d.y,1+k*d.z*d.z,0,0,0,0,1)};
-  const G={},placer=(n,pos,q,long)=>{
+  const G={},Q={},O={},placer=(n,pos,q,long)=>{
     if(!R0[n])return;const s=long&&L0[n]?Math.max(.55,Math.min(1.7,long/L0[n])):1,M=new T.Matrix4().compose(pos,q,V(K,K,K)).multiply(etire(n,s)).multiply(m1.makeTranslation(-A0[n].x,-A0[n].y,-A0[n].z));
-    G[n]=M;role[n].matrixWorld.multiplyMatrices(M,R0[n]);
+    G[n]=M;Q[n]=q;O[n]=pos;role[n].matrixWorld.multiplyMatrices(M,R0[n]);
   };
   const suit=(n,d,q)=>{const a=D0[n].clone().applyQuaternion(q);return new T.Quaternion().setFromUnitVectors(a.normalize(),d.clone().normalize()).multiply(q)};
   return{
@@ -65,6 +82,7 @@ const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
         placer('cuisse'+s,H,qk,cu.length());placer('tibia'+s,G,qi,ti.length());if(A0['pied'+s])placer('pied'+s,F,suit('pied'+s,O?O.clone().sub(F):V(0,-.25,1),qi));
       }
       for(const c of COTES)if(R0['orteil'+c]){G['orteil'+c]=G['pied'+c]||G['tibia'+c];role['orteil'+c].matrixWorld.multiplyMatrices(G['orteil'+c],R0['orteil'+c])}
+      for(const d of demis){const a=Q[d.a[d.a.length-1]]||Q[d.a[0]],b=Q[d.b[0]],o=O[d.pivot],r=A0[d.pivot];if(a&&b&&o&&r)d.os.matrixWorld.compose(o,a.clone().slerp(b,.5),V(K,K,K)).multiply(m1.makeTranslation(-r.x,-r.y,-r.z))}
       for(const[b,n]of suiveurs)if(G[n])b.matrixWorld.multiplyMatrices(G[n],repos.get(b));
     },
     // éclair de couleur sur le gant de la main g (G ou D), force entre 0 et 1

@@ -1,6 +1,6 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=54';
+import {TYPES,NOMS,famille} from './coups.js?v=55';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',DUREE=90,PV=100;
 const TENUES=['#2EC4B6','#F6A03C','#8E5CE6','#7BC950','#E86FA8'];
 const PUISSANCE={'direct-tete':5,'direct-corps':4.5,'crochet-tete':7.5,'crochet-corps':7,uppercut:9};

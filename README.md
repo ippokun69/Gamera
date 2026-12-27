@@ -188,6 +188,12 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 55 : notre IA de profondeur
+
+- `profondeur.js` : une petite IA à nous devine la profondeur des bras, ce que la caméra ne voit pas. Entraînée sur des millions de positions de boxe fabriquées et filmées par une caméra virtuelle, avec la longueur mesurée des bras. 0,1 ms par image, sur l'appareil.
+- Sur ces mouvements fabriqués, l'erreur de direction passe de 20° à 8°. Sur de vrais enregistrements, le gain est plus modeste : bras tendu mieux mesuré (0,94 au lieu de 0,90), poings collés plus stables, 19 % de tremblement en moins.
+- Rigging : os intermédiaires aux coudes, hanches et genoux, une idée reprise de MHR (Meta). Les épaules restent à améliorer dans le modèle lui-même.
+
 ## Version 54 : le combat en temps réel
 
 - Fini la suite de coups demandés : en combat 3D, on frappe quand on veut, où on veut (`duel.js`).
