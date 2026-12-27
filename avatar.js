@@ -27,6 +27,7 @@ export async function creerAvatar(cv){
     // p : pose ; asp : largeur/hauteur ; av : avancée des poings (0 à 1, ou null) ; ref : position de départ
     // longueurs des bras mesurées bras en croix, en largeurs d'épaules
     mesures:null,
+    orient:{G:null,D:null},
     poser(p,asp,av,ref,dt=.033){
       dt=borne(dt,.008,.1);
       const P=p.points,q=(i)=>[P[i].x*asp,P[i].y],[ax,ay]=q(11),[bx,by]=q(12),l=Math.hypot(ax-bx,ay-by);if(l<.02)return;
@@ -55,7 +56,7 @@ export async function creerAvatar(cv){
       const mt=performance.now();
       for(const[k,g]of[['G',-1],['D',1]]){
         const b=B[k],S=s['s'+k],H=s['p'+k].clone(),Lm=this.mesures&&this.mesures[k],C=plier(S,H,Lm?Lm.haut:.85,Lm?Lm.avant:.95,s['c'+k].clone().add(V(g*.05,-.15,0)));b.epaule.position.copy(S);place(b.haut,S,C);place(b.avant,C,H);
-        const dir=H.clone().sub(C).normalize();b.gant.position.copy(H).addScaledVector(dir,.12);b.pouce.position.copy(b.gant.position).add(V(-g*.2,.08,.06));
+        const dir=H.clone().sub(C).normalize();b.gant.position.copy(H).addScaledVector(dir,.12);const o=this.orient[k],pv=o?o([-g*.2,.08,.06]):[-g*.2,.08,.06];b.pouce.position.copy(b.gant.position).add(V(...pv));
         const f=eclat[k];const on=f&&mt-f.t<700;b.gant.material.color.set(on?f.c:(k==='G'?'#2e9be6':'#ee4266'));b.pouce.material.color.copy(b.gant.material.color);b.gant.material.emissive.set(on?f.c:'#000');b.gant.material.emissiveIntensity=on?.5*(1-(mt-f.t)/700):0;b.gant.scale.setScalar(on?1.18:1);
         if(jambes&&s['h'+k]&&s['a'+k]){const ha=s['h'+k].clone(),pi=s['a'+k].clone();pi.y=Math.max(SOL+.15,pi.y);const ge=plier(ha,pi,1.05,1.05,s['g'+k].clone().add(V(0,0,1)));place(b.cuisse,ha,ge);place(b.tibia,ge,pi);b.pied.position.copy(pi).add(V(0,0,.1));b.pied.scale.set(1,.65,1.6);continue}
         const ha=s.bassin.clone().add(V(g*.22,-.1,0)),saut=Math.max(0,oy-.25),pi=V(ha.x+g*.18,SOL+.15+saut,(k==='G'?1:-1)*.32*(this.gaucher?-1:1)),ge=plier(ha,pi,.95,.95,ha.clone().add(V(g*.3,-.9,1.2)));place(b.cuisse,ha,ge);place(b.tibia,ge,pi);b.pied.position.copy(pi).add(V(0,0,.1));b.pied.scale.set(1,.65,1.6);

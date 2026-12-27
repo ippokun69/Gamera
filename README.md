@@ -112,3 +112,6 @@ Mode enfant retiré. Menu rangé en « Tests » et « Réglages ». Test des gan
 - Personnage 3D : longueurs des bras mesurées bras en croix, filtre adaptatif, regard, et jambes si genoux et chevilles sont visibles.
 - Calibration : au moins 4 s pour se placer, attente de l'immobilité, puis 3, 2, 1.
 - Joy-Con (Switch 1) par WebHID : main, moment et force des coups, vibration, mesures enregistrées dans les séances et le test des gants. Une frappe sentie par la Joy-Con mais pas jugée par la caméra compte comme « Touché ».
+
+## Version 31 : fusion caméra + Joy-Con
+`fusion.js` : orientation de chaque Joy-Con (gyroscope + pesanteur), direction de la caméra trouvée en comparant les deux mouvements, puis avancée de la main par intégration. En simulation : 4 cm d'erreur moyenne, 14 cm sans les manettes. Le personnage 3D l'utilise (avancée et rotation des gants), et le moteur de coups aussi si, mesuré sur la séance, cela améliore la reconnaissance.

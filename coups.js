@@ -46,19 +46,28 @@ const suivre=surPic=>{
 let base=[],modeleBase=null;
 export const definirBase=b=>{base=b;modeleBase=null};
 const modeles=new WeakMap();
-const modele=p=>{
-  if(p&&p.ex&&p.ex.length){if(!modeles.has(p))modeles.set(p,entrainer(p.ex));return modeles.get(p)}
-  return modeleBase||(modeleBase=base.length?entrainer(base):()=>({}));
+// Avec les Joy-Con, les mesures des capteurs (w) s'ajoutent à celles de la caméra (v), avec le poids qui marchait le mieux.
+const joindre=(e,k)=>k&&e.w?[...e.v,...e.w.map(x=>x*k)]:e.v;
+const modele=(p,avecCapteur)=>{
+  if(p&&p.ex&&p.ex.length){
+    let m=modeles.get(p);if(!m)modeles.set(p,m={});const c=avecCapteur&&p.poids?'w':'v';
+    if(!m[c])m[c]=entrainer(c==='v'?p.ex:p.ex.filter(e=>e.w).map(e=>({type:e.type,v:joindre(e,p.poids)})));
+    return x=>m[c](c==='v'?x.v:joindre(x,p.poids));
+  }
+  if(!modeleBase)modeleBase=base.length?entrainer(base):()=>({});return x=>modeleBase(x.v);
 };
+// Vitesse de la main (droite, haut, avant) mesurée par la Joy-Con pendant le coup ; « avant » est ce que la caméra ne voit pas.
+const RETARD=60;
+const vecteurCapteur=(f,t0,bras)=>{if(!f||!f.pret)return null;const s=bras==='G'?1:-1,w=[];for(let n=0;n<R.points;n++){const v=f.vitesse(t0-RETARD+(-R.avant+(R.avant+R.apres)*n/(R.points-1))*1000);if(!v)return null;w.push(s*v[0],v[1],v[2])}return w};
 // Distance parcourue par la main pendant le mouvement.
 const ampleurDe=v=>{let m=0;for(let i=6;i<R.points*6;i+=6)m=Math.max(m,lon(v[i]-v[0],v[i+1]-v[1]));return m};
 
-export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',surCoup,surRejet=()=>{},surGeste=()=>{}}){
+export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',capteur=()=>null,surCoup,surRejet=()=>{},surGeste=()=>{}}){
   let libre=null,der={G:-1e9,D:-1e9};
   const s=suivre((h,i,bras,pic)=>{
-    const v=extraireVecteur(h,i,bras,meneur()),x={bras,g:[{t:h[i].t}],pic,v,ampleur:ampleurDe(v)};
+    const v=extraireVecteur(h,i,bras,meneur()),x={bras,g:[{t:h[i].t}],pic,v,w:vecteurCapteur(capteur(bras),h[i].t,bras),ampleur:ampleurDe(v)};
     if(libre){libre(x);return}
-    const p=profil(),r=modele(p)(v),l=Object.entries(r).filter(e=>e[0]!=='rien').sort((a,b)=>b[1]-a[1])[0];
+    const p=profil(),r=modele(p,!!x.w)(x),l=Object.entries(r).filter(e=>e[0]!=='rien').sort((a,b)=>b[1]-a[1])[0];
     if(!l)return;
     const net=l[1]-(r.rien||0);Object.assign(x,{scores:r,proche:l[0],net});surGeste(x);
     const marge=R.marge+(sensibilite()-1)*.5;
@@ -70,12 +79,28 @@ export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',sur
 }
 
 // Un exemple = un mouvement résumé en nombres, prêt à être enregistré.
-export const exemple=(s,type)=>({type,pic:+s.pic.toFixed(1),v:s.v.map(n=>+n.toFixed(2))});
+export const exemple=(s,type)=>({type,pic:+s.pic.toFixed(1),v:s.v.map(n=>+n.toFixed(2)),...(s.w?{w:s.w.map(n=>+n.toFixed(2))}:{})});
 
+// Chaque coup est jugé par un moteur qui ne l'a pas appris, avec trois partages différents. Un petit écart peut venir du
+// hasard : les capteurs ne servent que s'ils font gagner au moins 3 coups et 6 % des coups.
+const mesurerApport=ex=>{
+  const n=ex.filter(e=>e.type!=='rien').length,juste=poids=>{
+    let bons=0,trop=0;const T=3;
+    for(let tour=0;tour<T;tour++){const lot=i=>(i*[1,7,13][tour]+(i/5|0)*tour)%5;
+      for(let k=0;k<5;k++){const m=entrainer(ex.filter((_,i)=>lot(i)!==k).map(e=>({type:e.type,v:joindre(e,poids)})));ex.forEach((e,i)=>{if(lot(i)!==k)return;const r=m(joindre(e,poids)),t=Object.entries(r).sort((a,b)=>b[1]-a[1])[0][0];if(e.type==='rien')trop+=t!=='rien';else bons+=t===e.type})}}
+    return{bons:Math.round(bons/T),trop:Math.round(trop/T),note:(bons-trop*.5)/T}};
+  const sans=juste(0);let poids=0,avec=sans;for(const k of[.15,.3,.6]){const j=juste(k);if(j.note>avec.note){avec=j;poids=k}}
+  if(avec.note<sans.note+Math.max(3,n*.06)){poids=0;avec=sans}
+  return{poids,n,sans:[sans.bons,sans.trop],avec:[avec.bons,avec.trop]};
+};
 export function fabriquer(ex){
   const vrais=ex.filter(e=>e.type!=='rien'),autres=ex.filter(e=>e.type==='rien').sort((a,b)=>b.pic-a.pic).slice(0,600),confus={};let bons=0;
   vrais.forEach((a,i)=>{let d=1e9,t=null;vrais.forEach((b,j)=>{if(i===j)return;let s=0;for(let k=0;k<a.v.length;k++)s+=(a.v[k]-b.v[k])**2;if(s<d){d=s;t=b.type}});if(t===a.type)bons++;else if(t)confus[a.type]=t});
-  return{profil:{ex:[...vrais,...autres]},bons,total:vrais.length,confus};
+  const tous=[...vrais,...autres],profil={ex:tous};
+  // Les Joy-Con aident-elles vraiment ? On le mesure : chaque coup est jugé par un moteur qui ne l'a pas appris.
+  const comp=vrais.filter(e=>e.w).length>=vrais.length*.8&&vrais.length>=15?mesurerApport(tous.filter(e=>e.w)):null;
+  if(comp){profil.poids=comp.poids;profil.apport=comp}
+  return{profil,bons,total:vrais.length,confus,apport:profil.apport};
 }
 
 // Exemples d'une séance : autour de chaque signal, le geste le plus vif de la bonne main ; tout le reste est ordinaire.
