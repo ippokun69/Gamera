@@ -24,11 +24,11 @@ export function contact(zones,type,S0,A,cote){
   // le buste tourne avec le coup : l'épaule qui frappe passe devant
   const S={x:S0.x*.75,y:S0.y,z:Math.max(S0.z,.2)+.08};
   const j=trajet(zones,type,S,cote),besoin=lon(moins(j.fin,S))-BRAS_MAX,fente=Math.max(0,besoin);
-  if(fente>FENTE)return{quoi:'loin',fente:FENTE,j,point:surChemin(A,j,.75),u:.75};
+  if(fente>FENTE){const p=surChemin(A,j,.75);return{quoi:'loin',fente:FENTE,j,point:p,gant:p,u:.75}}
   const Af=plus(A,{x:0,y:0,z:fente});
   for(let i=1;i<=24;i++){const u=i/24,p=surChemin(Af,j,u);
-    for(const z of zones.Z){const q=proche(p,z.a,z.b),d=lon(moins(p,q));if(z.nom==='garde'&&d<z.r+GANT*.8)return{quoi:'garde',fente,j,point:mix(q,p,.5),u};if(z.nom!=='garde'&&d<z.r+GANT*.78)return{quoi:z.nom,fente,j,point:mix(q,p,.5),u}}}
-  return{quoi:type.endsWith('corps')?'corps':'tete',fente,j,point:j.fin,u:1};
+    for(const z of zones.Z){const q=proche(p,z.a,z.b),d=lon(moins(p,q));if(z.nom==='garde'&&d<z.r+GANT*.8)return{quoi:'garde',fente,j,point:mix(q,p,.5),gant:j.passage?mix(p,j.fin,.45):p,u};if(z.nom!=='garde'&&d<z.r+GANT*.78)return{quoi:z.nom,fente,j,point:mix(q,p,.5),gant:p,u}}}
+  return{quoi:type.endsWith('corps')?'corps':'tete',fente,j,point:j.fin,gant:j.fin,u:1};
 }
 // Les gardes de l'adversaire : position des poignets par rapport à la tête ou au buste (x : vers l'extérieur, z : vers l'avant)
 export const GARDES={

@@ -1,6 +1,6 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=56';
+import {TYPES,NOMS,famille} from './coups.js?v=57';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',DUREE=90,PV=100;
 const TENUES=['#2EC4B6','#F6A03C','#8E5CE6','#7BC950','#E86FA8'];
 const PUISSANCE={'direct-tete':5,'direct-corps':4.5,'crochet-tete':7.5,'crochet-corps':7,uppercut:9};
@@ -34,21 +34,22 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   // ---------- les coups du joueur ----------
   // arene : { frapper(cote,type,vol), contact(cote,type) } donnée par la scène 3D ; ressentir : vibration de la Joy-Con
   let arene=null,ressentir=()=>{};
-  const partir=(cote,type,force,vol=.075)=>{
-    if(B.ko>0||B.temps<=0||B.t-B.der[cote]<.27)return false;if(B.frappe)resoudre();
+  const partir=(cote,type,force,vol=.1)=>{
+    // deux fois le même coup de la même main en moins de 0,4 s : c'est le retour du bras, pas un nouveau coup
+    if(B.ko>0||B.temps<=0||B.t-B.der[cote]<(B.dernier&&B.dernier.cote===cote&&B.dernier.type===type?.42:.27))return false;if(B.frappe)resoudre();
     B.der[cote]=B.t;B.frappe={cote,type,force,t:0,vol};B.poing={cote,type,t:0};B.forceMax=Math.max(B.forceMax,B.elan[cote]?force:0);delete B.elan[cote];if(arene)arene.frapper(cote,type,vol);return true;
   };
   const resoudre=()=>{
     const f=B.frappe;B.frappe=null;if(!f)return;const r=arene?arene.contact(f.cote,f.type):{quoi:f.type.endsWith('corps')?'corps':'tete',point:null},puis=borne(.55+f.force*.115,.7,1.7),base=PUISSANCE[f.type]*puis;
-    B.dernier={...f,quoi:r.quoi};
+    B.dernier={...f,quoi:r.quoi};const encaisse=x=>arene&&arene.encaisser&&arene.encaisser(f.cote,f.type,x,r.quoi);
     if(r.quoi==='loin'){B.serie=0;dire('Trop loin',BLEU,.6);beep(170,.06,'sine',.04);return}
     const nombre=(t,coul,k)=>B.nombres.push({p:r.point,t:0,txt:t,coul,k}),effet=(coul,k)=>B.effets.push({p:r.point,t:0,coul,k});
     if(r.quoi==='garde'){
-      B.bloques++;B.serie=0;const d=base*.12;B.pv-=d;B.fatigue+=base*.35;effet('#C9D3E4',.6);nombre('Bloqué','#C9D3E4',.7);beep(140,.07,'square',.05);B.touche=.09;B.toucheCote=f.cote;B.toucheHaut=!f.type.endsWith('corps');B.force=1.2;ressentir(f.cote,60,.35);
+      B.bloques++;B.serie=0;const d=base*.12;B.pv-=d;B.fatigue+=base*.35;effet('#C9D3E4',.6);nombre('Bloqué','#C9D3E4',.7);beep(140,.07,'square',.05);encaisse(f.force);B.touche=.09;B.toucheCote=f.cote;B.toucheHaut=!f.type.endsWith('corps');B.force=1.2;ressentir(f.cote,60,.35);
     }else{
       const o=B.ouverture,juste=o&&o.type===f.type&&o.cote===f.cote,moitie=o&&!juste&&famille(o.type)===famille(f.type);let d=base*(juste?2.8:moitie?1.5:1)*(B.sonne>0?1.35:1);
       B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;d*=1+Math.min(.4,(B.serie-1)*.05);B.pv-=d;B.fatigue+=d;B.score+=Math.round(d*(juste?2:1));
-      B.touche=.3;B.toucheCote=f.cote;B.toucheHaut=r.quoi==='tete';B.toucheType=f.type;B.force=juste?8:2+f.force*.7;
+      encaisse(juste?f.force+7:f.force);B.touche=.3;B.toucheCote=f.cote;B.toucheHaut=r.quoi==='tete';B.toucheType=f.type;B.force=juste?8:2+f.force*.7;
       // il apprend : la garde qui aurait arrêté ce coup devient plus probable
       B.recus[r.quoi==='corps'?'basse':f.type.startsWith('direct')?'haute':'cotes']++;
       effet(juste?JAUNE:'#fff',juste?1.7:.8+f.force*.07);nombre(String(Math.round(d)),juste?JAUNE:'#fff',juste?1.7:1);
@@ -66,7 +67,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     const e=B.elan[cote],type=x.type||x.proche;if(!type||x.net<marge-(e?.25:0)||x.pic<(e?3.8:4.6)*m)return null;
     return partir(cote,type,e?e.force:borne(1.6+x.pic*.3,2,6))?NOMS[type]:null;
   };
-  const coup=(cote,type)=>partir(cote,type,4.5,.16);
+  const coup=(cote,type)=>partir(cote,type,4.5,.13);
   // ---------- dessin par-dessus la scène ----------
   const boite=(x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)},rond=(x,y,r,f)=>{c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
   const etoile=(x,y,r,f,n=10)=>{c.fillStyle=f;c.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n,q=i%2?r*.5:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath();c.fill()};

@@ -188,6 +188,13 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 57 : de vraies animations en combat
+
+- `acteur.js` : en combat, le personnage ne recopie plus les mesures de la caméra. Il joue de vraies animations de boxe (hanches, jambes, épaules) que le joueur dirige : son buste, sa tête et sa garde s'y ajoutent, et chaque coup reconnu lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
+- Reconnaissance en deux temps : une première décision dès le pic de vitesse si elle est sûre, sinon on attend la suite du geste. Même précision (216 coups sur 236), 95 ms plus tôt.
+- L'adversaire encaisse vraiment : des ressorts poussent sa tête, son buste et ses gants selon le coup, puis les ramènent. Il vit aussi sur ses appuis.
+- « Moi en 3D » reste une copie fidèle du joueur, pour les tests.
+
 ## Version 56 : nouveaux symboles des coups
 
 - Une pastille par famille, la même partout : **direct** rouge avec une flèche en perspective vers l'avant, **crochet** orange avec une flèche qui vient du côté, **uppercut** jaune avec une flèche qui part du bas et monte.

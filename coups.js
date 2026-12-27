@@ -30,7 +30,9 @@ const entrainer=(ex,o=R)=>{
   const al=types.map(t=>{const y=new Float64Array(n);for(let i=0;i<n;i++){let s=ex[i].type===t?1:0;for(let k=0;k<i;k++)s-=K[i][k]*y[k];y[i]=s/K[i][i]}for(let i=n-1;i>=0;i--){let s=y[i];for(let k=i+1;k<n;k++)s-=K[k][i]*y[k];y[i]=s/K[i][i]}return y});
   return v=>{const r={};types.forEach(t=>r[t]=0);for(let i=0;i<n;i++){const k=no(v,ex[i].v);if(k>1e-6)types.forEach((t,c)=>r[t]+=al[c][i]*k)}return r};
 };
-const suivre=surPic=>{
+// apres : combien de temps on attend après le pic de vitesse avant de juger. En combat on juge presque tout de suite.
+const COURT=v=>[...v.slice(0,42),...v.slice(54)];
+const suivre=(surPic,apres=R.apres)=>{
   let h=[],larg=null;
   return{remise(){h=[];larg=null},image(t,P,asp){
     const A=P[11],B=P[12],l=lon((A.x-B.x)*asp,A.y-B.y);if(l<.02)return;const p=h[h.length-1];if(p&&t-p.t>300){h=[]}
@@ -40,7 +42,7 @@ const suivre=surPic=>{
     // vitesse sur 12 ms de chaque côté au moins, quelle que soit la cadence de la caméra
     for(let i=n-2;i>0&&!h[i].v;i--){let a=i-1,b=i+1;while(a>0&&h[i].t-h[a].t<12)a--;while(b<n-1&&h[b].t-h[i].t<12)b++;if(h[b].t-h[i].t<12)continue;const A=h[a],B_=h[b],dt=(B_.t-A.t)/1000;h[i].v=[0,1].map(k=>lon(B_.q[k*4]-A.q[k*4],B_.q[k*4+1]-A.q[k*4+1])/dt)}
     // un pic est confirmé quand la suite nécessaire est arrivée
-    for(let i=n-3;i>1&&t-h[i].t<R.apres*1000+90;i--){if(t-h[i].t<R.apres*1000||!h[i].v)continue;
+    for(let i=n-3;i>1&&t-h[i].t<apres*1000+90;i--){if(t-h[i].t<apres*1000||!h[i].v)continue;
       for(const k of[0,1]){if(h[i].vu[k])continue;h[i].vu[k]=1;const v=h[i].v[k];if(v<R.vitesse)continue;let ok=true;for(let j=i-1;j>=0&&h[i].t-h[j].t<R.ecart*1000;j--)if(h[j].v&&h[j].v[k]>v)ok=false;for(let j=i+1;j<n-1;j++)if(h[j].v&&h[j].v[k]>=v)ok=false;if(ok)surPic(h,i,k?'D':'G',v)}}
   }};
 };
@@ -50,7 +52,8 @@ export const definirBase=b=>{base=b;modeleBase=null};
 const modeles=new WeakMap();
 // Avec les Joy-Con, les mesures des capteurs (w) s'ajoutent à celles de la caméra (v), avec le poids qui marchait le mieux.
 const joindre=(e,k)=>k&&e.w?[...e.v,...e.w.map(x=>x*k)]:e.v;
-const modele=(p,avecCapteur)=>{
+const modele=(p,avecCapteur,vite=false)=>{
+  if(vite){const ex=p&&p.ex&&p.ex.length?p.ex:base,k=p&&p.ex&&p.ex.length?p:base;if(!ex.length)return()=>({});let m=modeles.get(k);if(!m)modeles.set(k,m={});if(!m.court)m.court=entrainer(ex.map(e=>({type:e.type,v:COURT(e.v)})));return x=>m.court(COURT(x.v))}
   if(p&&p.ex&&p.ex.length){
     let m=modeles.get(p);if(!m)modeles.set(p,m={});const c=avecCapteur&&p.poids?'w':'v';
     if(!m[c])m[c]=entrainer(c==='v'?p.ex:p.ex.filter(e=>e.w).map(e=>({type:e.type,v:joindre(e,p.poids)})));
@@ -67,19 +70,19 @@ const ampleurDe=v=>{let m=0;for(let i=6;i<R.points*6;i+=6)m=Math.max(m,lon(v[i]-
 // Étendue : la plus grande distance entre deux positions de la main pendant le geste, en largeurs d'épaules.
 const etendueDe=v=>{let m=0;for(let i=0;i<R.points*6;i+=6)for(let j=i+6;j<R.points*6;j+=6)m=Math.max(m,lon(v[i]-v[j],v[i+1]-v[j+1]));return m};
 
-export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',capteur=()=>null,surCoup,surRejet=()=>{},surGeste=()=>{}}){
+export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',capteur=()=>null,vite=false,surCoup,surRejet=()=>{},surGeste=()=>{}}){
   let libre=null,der={G:-1e9,D:-1e9};
   const s=suivre((h,i,bras,pic)=>{
     const v=extraireVecteur(h,i,bras,meneur()),x={bras,g:[{t:h[i].t}],pic,v,w:vecteurCapteur(capteur(bras),h[i].t,bras),ampleur:ampleurDe(v),etendue:etendueDe(v)};
     if(libre){libre(x);return}
-    const p=profil(),r=modele(p,!!x.w)(x),l=Object.entries(r).filter(e=>e[0]!=='rien').sort((a,b)=>b[1]-a[1])[0];
+    const p=profil(),r=modele(p,!!x.w,vite)(x),l=Object.entries(r).filter(e=>e[0]!=='rien').sort((a,b)=>b[1]-a[1])[0];
     if(!l)return;
     const net=l[1]-(r.rien||0);Object.assign(x,{scores:r,proche:l[0],net});surGeste(x);
     const marge=R.marge+(sensibilite()-1)*.5;
     if(net<marge){x.raison=net>marge-.3?`pas assez net (${NOMS[l[0]].toLowerCase()} ?)`:'mouvement ordinaire';if(pic>6)surRejet(x);return}
     if(h[i].t-der[bras]<R.delai){x.raison='trop rapproché';surRejet(x);return}
     der[bras]=h[i].t;x.type=l[0];x.sur=Math.round(Math.min(99,50+50*net));surCoup(x);
-  });
+  },vite?.03:R.apres);
   return{ecouter:f=>{libre=f},remise(){s.remise();der={G:-1e9,D:-1e9}},image:(t,points,aspect=4/3)=>s.image(t,points,aspect)};
 }
 

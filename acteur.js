@@ -1,0 +1,51 @@
+// Le personnage du joueur en combat. Il ne recopie plus les mesures de la caméra, qui tremblent : il joue de vraies animations de
+// boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
+// l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
+import {IMPACT} from './coach.js?v=57';
+const lisse=u=>u<=0?0:u>=1?1:u*u*(3-2*u),borne=(v,a,b)=>Math.max(a,Math.min(b,v)),VITE=1.12;
+const HAUT=['c','cou','tete','crane','sG','sD','cG','cD','pG','pD','mG','mD'],BAS=['bassin','hG','hD'];
+// V : fabrique un point ; plier : trouve le coude ou le genou ; pencher : posture de boxeur ; anims : type → [main gauche, main droite]
+export function creerActeur({V,lecteur,anims,plier,pencher}){
+  let tg=0,coup=null,der=null,photo=null,fu=1,fd=.1,N=null,age=0,av=null,main={G:0,D:0};
+  const lire=(id,t,g)=>{lecteur.miroir=!g;if(lecteur.clip.id!==id)lecteur.choisir(id);lecteur.t=id==='garde'?t%lecteur.duree:borne(t,0,lecteur.duree-.02);return pencher(lecteur.pose())};
+  const copie=P=>{const o={};for(const n in P)if(P[n].clone)o[n]=P[n].clone();return o};
+  const fondre=d=>{if(der){photo=copie(der);fu=0;fd=d}};
+  const limite=(v,m)=>{const l=v.length();return l>m?v.multiplyScalar(m/l):v};
+  const coude=(P,k,l1,l2)=>{P['c'+k]=plier(P['s'+k],P['p'+k],l1,l2,P['c'+k])};
+  return{
+    get garde(){return der},
+    // r : le contact calculé par zones.js ; vol : temps avant l'impact
+    frapper({cote,type,vol,r},gaucher){
+      const id=anims[type][(cote<0)!==gaucher?0:1];fondre(Math.min(.075,vol*.75));const im=IMPACT[id];
+      if(lecteur.clip.id!==id)lecteur.choisir(id);coup={id,k:cote<0?'D':'G',r,vol,im,t:im-vol*VITE,fin:lecteur.duree};
+    },
+    // S : le joueur mesuré (épaules, tête, poings), ou null au clavier
+    jouer(dt,S,gaucher){
+      tg+=dt;if(coup){coup.t+=dt*VITE;if(coup.t>=coup.fin-.12){coup=null;fondre(.2)}}
+      const P=coup?lire(coup.id,coup.t,gaucher):lire('garde',tg,gaucher),L={};
+      for(const k of['G','D'])L[k]=[P['s'+k].distanceTo(P['c'+k]),P['c'+k].distanceTo(P['p'+k]),P['h'+k].distanceTo(P['g'+k]),P['g'+k].distanceTo(P['a'+k])];
+      let fente=0;
+      if(S&&S.c&&S.pG){
+        age+=dt;const v=k=>av&&dt>0?S[k].distanceTo(av[k])/dt:0,vG=v('pG'),vD=v('pD');av={pG:S.pG.clone(),pD:S.pD.clone()};
+        // sa position de repos, apprise en continu quand il est calme : tout se mesure par rapport à elle
+        if(!N){N=copie(S)}else if(age<1.5||Math.max(vG,vD)<1.2){const q=1-Math.exp(-dt/(age<1.5?.25:4));for(const n of['c','nez','bassin','pG','pD'])N[n].lerp(S[n],q)}
+        const e=coup?.45:1,dc=S.c.clone().sub(N.c),db=S.bassin.clone().sub(N.bassin);
+        dc.set(borne(dc.x,-1,1),borne(dc.y,-1,.25),borne(dc.z,-1.1,.7)).multiplyScalar(e);db.set(borne(db.x,-.8,.8),borne(db.y,-1,.15),borne(db.z,-.6,.4)).multiplyScalar(e);
+        for(const n of HAUT)if(P[n])P[n].add(dc);for(const n of BAS)P[n].add(db);
+        const t=limite(S.nez.clone().sub(S.c).sub(N.nez).add(N.c),.28);P.tete.addScaledVector(t,.7);P.crane.addScaledVector(t,.8);
+        // ses mains déplacent la garde ; mais dès qu'une main part vite, c'est l'animation du coup qui la montrera
+        for(const[k,vi]of[['G',vG],['D',vD]]){const but=coup?0:vi>3?.05:.55;main[k]+=(but-main[k])*(1-Math.exp(-dt/(but<main[k]?.035:.22)));
+          const d=limite(S['p'+k].clone().sub(S.c).sub(N['p'+k]).add(N.c),.55).multiplyScalar(main[k]);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d)}
+      }
+      if(coup&&coup.r&&coup.r.gant){
+        // autour de l'impact, le corps avance et le gant rejoint le point de contact ; avant et après, l'animation est intacte
+        const x=(coup.t-coup.im)/VITE,b=x<0?lisse((x+coup.vol)/coup.vol):x<.05?1:1-lisse((x-.05)/.2),k=coup.k,g=coup.r.gant;fente=coup.r.fente*b;
+        for(const n of HAUT)if(P[n])P[n].z+=fente;for(const n of BAS)P[n].z+=fente*.82;
+        const d=V(g.x,g.y,g.z).sub(P['p'+k]).multiplyScalar(b);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d);
+      }
+      for(const k of['G','D'])coude(P,k,L[k][0],L[k][1]);
+      if(fu<1){fu=Math.min(1,fu+dt/fd);const q=lisse(fu);for(const n in photo)if(P[n]&&P[n].lerpVectors)P[n].lerpVectors(photo[n],P[n],q);for(const k of['G','D'])coude(P,k,L[k][0],L[k][1])}
+      der=copie(P);P.longueurs=L;P.fente=fente;return P;
+    }
+  };
+}
