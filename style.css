@@ -244,7 +244,7 @@ body.joue[data-jeu=rythme] #dbg{display:none}
 /* animations : tout tient dans un panneau, à gauche ; il défile à la molette ou au doigt si l'écran est petit */
 #animListe{--u:clamp(12px,2vh,30px);position:absolute;left:0;top:0;bottom:0;z-index:2;width:21em;font:600 var(--u)/1.2 'Barlow Condensed',sans-serif;background:rgba(9,13,26,.88);padding:1.4em 1.2em 6em;display:flex;flex-direction:column;gap:1em;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 #perso #animListe button{font:inherit;min-height:0;padding:.55em .5em;border-radius:.35em;text-align:center;backdrop-filter:none}
-.asource,.aautres{display:grid;grid-template-columns:1fr 1fr;gap:.45em}#perso .asource button{font-size:1.15em;background:none;border-bottom:.14em solid transparent;border-radius:0;color:var(--brume)}#perso .asource button[aria-pressed=true]{background:none;color:#fff;border-color:var(--red)}
+.asource{display:grid;grid-template-columns:repeat(3,1fr);gap:.2em}.aautres{display:grid;grid-template-columns:1fr 1fr;gap:.45em}#perso .asource button{font-size:1.15em;background:none;border-bottom:.14em solid transparent;border-radius:0;color:var(--brume)}#perso .asource button[aria-pressed=true]{background:none;color:#fff;border-color:var(--red)}
 .agrille{display:grid;grid-template-columns:1fr 5em 5em;gap:.45em;align-items:center}.agrille span{font-size:1.15em;line-height:1.05}.agrille i{display:block;font-style:normal;font-size:.8em;color:var(--brume)}
 #animListe>b{color:var(--brume);font-weight:600}
 #animBarre{left:calc(clamp(12px,2vh,30px)*21 + 14px)}#aNom{min-width:9.5em;text-align:center;font-size:18px}#animBarre #aAvant,#animBarre #aApres{font-size:24px;line-height:1;padding:4px 16px}
@@ -255,3 +255,6 @@ body.joue[data-jeu=rythme] #dbg{display:none}
 #animBarre{background:rgba(14,19,36,.82);border-radius:12px;padding:4px 8px}#perso #animBarre button{background:none}#perso #animBarre button:hover{background:rgba(255,255,255,.16)}#perso #animBarre button[aria-pressed=true]{background:#FFD23F}#perso #dosage button{background:rgba(255,255,255,.14)}
 .anim #bModele{display:none}#dosage{font-size:17px}
 @media (max-width:1050px){.anim #persoBoutons{bottom:auto;top:14px}}
+#perso:not(.anim) #aPris{display:none}#perso #aPris{position:absolute;right:14px;top:14px;z-index:2;min-height:48px;font-size:19px;border-radius:10px;background:var(--red);color:#fff}#perso #aPris[aria-pressed=true]{background:rgba(14,19,36,.82);color:#9BE07A}
+#animListe button.pris::after{content:' ✓'}#animListe button:disabled{opacity:.3;cursor:default}
+@media (max-width:1050px){#perso #aPris{top:66px}}

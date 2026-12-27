@@ -1,8 +1,8 @@
 // Amplitude et vitesse de chaque coup. Le réglage du joueur (1 = normal) s'ajoute à ce que donne son vrai geste.
 export const LIMITES={a:[.6,1.3],v:[.5,1.6]};
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));let R={};try{const x=JSON.parse(localStorage.getItem('c3c-dosage'));if(x&&typeof x==='object')R=x}catch(e){}
-export const cle=id=>id.replace(/^moi-/,'');
-export const estCoup=id=>/^(moi-)?(direct|crochet|uppercut)-[gd](-corps)?$/.test(id);
+export const cle=id=>id.replace(/^(moi|ancien)-/,'');
+export const estCoup=id=>/^(moi-|ancien-)?(direct|crochet|uppercut)-[gd](-corps)?$/.test(id);
 export const lire=id=>{const r=R[cle(id)]||[1,1];return{a:borne(+r[0]||1,...LIMITES.a),v:borne(+r[1]||1,...LIMITES.v)}};
 export const regler=(id,a,v)=>{const k=cle(id);if(Math.abs(a-1)<.005&&Math.abs(v-1)<.005)delete R[k];else R[k]=[+a.toFixed(2),+v.toFixed(2)];try{localStorage.setItem('c3c-dosage',JSON.stringify(R))}catch(e){}};
 // vif : 1 = la vivacité habituelle du joueur pour ce coup. Lent dans la vraie vie, lent dans le jeu ; vif, vif. Avec des limites :
