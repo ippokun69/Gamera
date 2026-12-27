@@ -1,10 +1,10 @@
-import * as D from './detection.js?v=37';
-import {creerBoxe} from './boxe.js?v=37';
-import {creerJoycons,possible as joyconPossible} from './joycon.js?v=37';
-import {creerMocap} from './bras.js?v=37';
-import {creerAimant} from './aimant.js?v=37';
-import {BASE} from './base-coups.js?v=37';
-import {creerCoups,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=37';
+import * as D from './detection.js?v=38';
+import {creerBoxe} from './boxe.js?v=38';
+import {creerJoycons,possible as joyconPossible} from './joycon.js?v=38';
+import {creerMocap} from './bras.js?v=38';
+import {creerAimant} from './aimant.js?v=38';
+import {BASE} from './base-coups.js?v=38';
+import {creerCoups,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=38';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -321,7 +321,7 @@ let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,de
 definirBase(BASE);
 const cleCoups=()=>'c3c-coups5-adulte';
 let profilCoups=null;
-const lireProfil=()=>{profilCoups=null;try{const p=JSON.parse(localStorage.getItem(cleCoups()));if(p&&Array.isArray(p.ex)&&p.ex.length)profilCoups=p}catch(e){}};
+const lireProfil=()=>{profilCoups=null;try{const p=JSON.parse(localStorage.getItem(cleCoups()));if(p&&Array.isArray(p.seances)&&p.seances.length)p.ex=p.seances.flat();if(p&&Array.isArray(p.ex)&&p.ex.length)profilCoups=p}catch(e){}};
 const coupsVus=[],gestesVus=[],journal=[];
 const noterJournal=t=>{journal.unshift(t);journal.length=Math.min(journal.length,6);$('laboJournal').innerHTML=journal.map(x=>`<li>${x}</li>`).join('')};
 const mainDe=b=>b==='G'?'gauche':'droite';
@@ -643,6 +643,19 @@ $('bVies').addEventListener('click',()=>{viesIllimitees=!viesIllimitees;try{loca
 majVies();
 
 /* ---------- couloirs : position fixe ou pas ---------- */
+// Le jeu retient les 4 dernières séances : plus il voit de tes coups, mieux il les reconnaît.
+// De chaque séance on garde les coups et les 250 autres gestes les plus vifs. Une séance déjà apprise est remplacée, pas comptée deux fois.
+const GARDEES=4,memeSeance=(a,b)=>{const c=l=>l.filter(e=>e.type!=='rien').slice(0,3),x=c(a),y=c(b);return x.length>2&&y.length>2&&x.every((e,i)=>e.type===y[i].type&&e.v.reduce((s,v,k)=>s+Math.abs(v-y[i].v[k]),0)<e.v.length*.02)};
+const apprendreSeance=exemples=>{
+  const tri=l=>[...l.filter(e=>e.type!=='rien'),...l.filter(e=>e.type==='rien').sort((a,b)=>b.pic-a.pic).slice(0,250)].map(({w,...e})=>e);
+  if(!exemples.some(e=>e.type!=='rien'))throw new Error('vide');
+  const p=profilCoups,avant=p?(p.seances||[p.ex]):[],l=[...avant.filter(x=>!memeSeance(x,exemples)),tri(exemples)].slice(-GARDEES);
+  const res=fabriquer(l.flat());profilCoups={...res.profil,seances:l};let ok=true;
+  // les exemples sont déjà dans « seances » : on ne les enregistre pas deux fois
+  try{const{ex,...reste}=profilCoups;localStorage.setItem(cleCoups(),JSON.stringify(reste))}catch(e){ok=false}
+  return{ok,seances:l.length,total:res.total};
+};
+const direProfil=q=>`Ton profil : ${q.total} coups, ${q.seances} séance${q.seances>1?'s':''}.${q.ok?'':' Gardé seulement pour cette fois.'}`;
 const majJoueur=()=>{$('bCouloir').hidden=G.jeu==='boxe';$('bVies').hidden=G.jeu==='boxe';lireProfil();$('sansProfil').hidden=!!profilCoups||G.jeu!=='boxe';majSensi()};
 const majSensi=()=>{for(const b of document.querySelectorAll('.bSensi'))b.textContent='Sensibilité : '+sensi};
 for(const b of document.querySelectorAll('.bSensi'))b.addEventListener('click',()=>{const n=Object.keys(SENSI);sensi=n[(n.indexOf(sensi)+1)%n.length];try{localStorage.setItem('c3c-sensi',sensi)}catch(e){}majSensi()});
@@ -802,18 +815,19 @@ const exemplesDeFichier=(s,asp)=>{
   for(const f of s.images)c.image(f[0]+1000,points(f),asp);
   return exemplesDeSeance(gestes,s.essais);
 };
-const texteApport=a=>a?(a.poids?` Le moteur utilise les Joy-Con : ${a.avec[0]} coups justes sur ${a.n} et ${a.avec[1]} en trop, contre ${a.sans[0]} et ${a.sans[1]} avec la caméra seule.`:' Pour reconnaître le type de coup, le moteur garde la caméra seule : sur cette séance, les Joy-Con n’aident pas assez. Elles servent quand même pour l’avancée et la force.'):'';
 $('bCharger').addEventListener('click',()=>$('seaCharger').click());
 $('seaCharger').addEventListener('change',async()=>{
-  const f=$('seaCharger').files[0];$('seaCharger').value='';if(!f)return;const e=$('chargerEtat');e.hidden=false;
-  try{
-    e.textContent='Lecture de la séance…';const s=JSON.parse(await f.text());
-    if(s.format!=='gamera-seance-1'||!Array.isArray(s.images)||!Array.isArray(s.essais))throw new Error('format');
-    await sleep(30);const r=fabriquer(exemplesDeFichier(s,+s.aspect||4/3));if(!r.total)throw new Error('vide');
-    let ok=true;try{localStorage.setItem(cleCoups(),JSON.stringify(r.profil))}catch(x){ok=false}majJoueur();if(!ok)profilCoups=r.profil;
-    beep(880,.2,'triangle');e.textContent=`Séance apprise : ${r.total} coups.${texteApport(r.apport)}${ok?'':' Elle ne sera gardée que pour cette fois.'}`;
-  }catch(x){e.textContent=x.message==='vide'?'Aucun coup trouvé dans cette séance.':'Ce fichier n’est pas une séance d’enregistrement.'}
+  const l=[...$('seaCharger').files];$('seaCharger').value='';if(!l.length)return;const e=$('chargerEtat');e.hidden=false;let q=null;const refus=[];
+  // de la plus ancienne à la plus récente
+  const lues=[];for(const f of l)try{e.textContent=`Lecture de ${f.name}…`;const s=JSON.parse(await f.text());if(s.format!=='gamera-seance-1'||!Array.isArray(s.images)||!Array.isArray(s.essais))throw 0;lues.push([s,f.name])}catch(x){refus.push(f.name)}
+  lues.sort((a,b)=>String(a[0].date).localeCompare(String(b[0].date)));
+  for(const[s,n]of lues)try{e.textContent='Le jeu apprend tes coups…';await sleep(30);q=apprendreSeance(exemplesDeFichier(s,+s.aspect||4/3))}catch(x){refus.push(n)}
+  $('sansProfil').hidden=!!profilCoups;if(q)beep(880,.2,'triangle');
+  e.textContent=[q&&direProfil(q),refus.length&&`Pas une séance : ${refus.join(', ')}`].filter(Boolean).join('\n');
 });
+// Deux clics pour tout oublier : le premier prévient.
+let oubli=0;$('bOublier').addEventListener('click',()=>{const b=$('bOublier');if(performance.now()-oubli>4000){oubli=performance.now();b.textContent='Sûr ? Clique encore';setTimeout(()=>{b.textContent='Oublier mes coups'},4000);return}
+  oubli=0;b.textContent='Oublier mes coups';try{localStorage.removeItem(cleCoups())}catch(e){}majJoueur();$('chargerEtat').hidden=false;$('chargerEtat').textContent='Profil effacé.'});
 const analyserSeance=s=>{
   const asp=V.videoWidth/Math.max(1,V.videoHeight);
   // Chaque coup demandé : ce que le moteur a répondu entre le bip et le bip suivant.
@@ -835,15 +849,15 @@ const analyserSeance=s=>{
   $('appTitre').textContent='Séance terminée';
   $('appSous').textContent=`${bons} coups bien reconnus sur ${s.essais.length} · ${vus} vus · ${trop} en trop`;
   $('seaBilan').innerHTML=Object.values(res).map(o=>`<li class="${o.ok===o.n?'on':''}"><span>${NOMS[o.type]}, ${mainDe(o.bras)}</span><b>${o.ok}/${o.n}</b><em>${Object.entries(o.autres).map(([m,n])=>`${n} × ${m}`).join(', ')}</em></li>`).join('');
-  $('bSeaApprendre').disabled=!ex.some(e=>e.type!=='rien');$('bSeaApprendre').textContent='Améliorer mon profil';
-  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:37,date:new Date().toISOString(),sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],aimant:aimant.force,ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},images:s.images};
+  $('bSeaApprendre').disabled=!ex.some(e=>e.type!=='rien');$('bSeaApprendre').textContent='Ajouter à mon profil';
+  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:38,date:new Date().toISOString(),sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profilSeances:profilCoups?(profilCoups.seances||[0]).length:0,essais:s.essais,repos:s.repos,vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],aimant:aimant.force,ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},images:s.images};
 };
 $('bSeance').addEventListener('click',()=>{beep(600,.05);faireSeance()});
 $('bSeaFichier').addEventListener('click',()=>{if(seance&&seance.fichier)telecharger(`gamera-seance-${seance.fichier.date.slice(0,16).replace(/[:T]/g,'-')}.json`,seance.fichier)});
 $('bSeaApprendre').addEventListener('click',()=>{
   if(!seance||!seance.exemples)return;
-  const r=fabriquer(seance.exemples);profilCoups=r.profil;let ok=true;try{localStorage.setItem(cleCoups(),JSON.stringify(r.profil))}catch(e){ok=false}
-  $('bSeaApprendre').disabled=true;$('bSeaApprendre').textContent=ok?'Profil amélioré':'Profil amélioré pour cette fois';$('appSous').textContent+=texteApport(r.apport);beep(880,.2,'triangle');
+  let q;try{q=apprendreSeance(seance.exemples)}catch(e){return}
+  $('bSeaApprendre').disabled=true;$('bSeaApprendre').textContent='Séance ajoutée ✓';$('appSous').textContent=direProfil(q);beep(880,.2,'triangle');
 });
 
 /* ---------- personnage 3D : voir comment le jeu comprend nos gestes ---------- */
@@ -864,9 +878,9 @@ let tPerso=0;const bouclePerso=()=>{if(G.mode!=='perso')return;requestAnimationF
 // Personnage 3D : le modèle du jeu, ou le fichier .glb choisi par le joueur (gardé seulement dans cette page).
 const preparerAvatar=async()=>{
   if(avatar)return true;say('Chargement…','Préparation du personnage 3D');
-  try{avatar=await (await import('./avatar.js?v=37')).creerAvatar($('persoVue'))}
+  try{avatar=await (await import('./avatar.js?v=38')).creerAvatar($('persoVue'))}
   catch(e){screen('menu');$('err').textContent='Le personnage 3D n’a pas pu se charger. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return false}
-  try{await avatar.charger('./modele/boxeur.glb?v=37')}catch(e){console.warn('[modèle 3D]',e)}
+  try{await avatar.charger('./modele/boxeur.glb?v=38')}catch(e){console.warn('[modèle 3D]',e)}
   return true;
 };
 $('bModele').addEventListener('click',()=>$('fModele').click());
@@ -880,7 +894,7 @@ const ecran3D=mode=>{const a=mode==='anim';screen('none');$('perso').hidden=fals
 $('bAnim').addEventListener('click',async()=>{
   beep(600,.05);if(!(await preparerAvatar()))return;
   if(!lecteur){
-    const m=await import('./animations.js?v=37');lecteur=m.creerLecteur(avatar.V);
+    const m=await import('./animations.js?v=38');lecteur=m.creerLecteur(avatar.V);
     for(const c of m.CLIPS){const b=document.createElement('button');b.type='button';b.textContent=c.nom;b.dataset.id=c.id;b.addEventListener('click',()=>{lecteur.choisir(c.id);lecteur.joue=true;majLecteur()});$('animListe').append(b)}
   }
   avatar.remise();ecran3D('anim');majLecteur();boucleAnim();
@@ -931,7 +945,7 @@ $('bPersoTest').addEventListener('click',async()=>{
   const vu=c=>{const l=mes.map(m=>m[c]);return l.length?Math.round(100*l.filter(v=>v!=null).length/l.length):0};
   $('persoBilan').innerHTML=`<table><tr><th>Position</th><th>Gauche</th><th>Droite</th></tr>${lignes.map(([n,[g,d],f])=>`<tr><td>${n}</td><td>${pc_(val([g],'G',f))}</td><td>${pc_(val([d],'D',f))}</td></tr>`).join('')}<tr><td>Poing mesuré pendant le test</td><td>${vu('G')} %</td><td>${vu('D')} %</td></tr></table>`;
   $('persoBilan').hidden=false;$('bPersoTest').hidden=false;$('bPersoTest').textContent='Refaire le test';$('bPersoFichier').hidden=false;
-  fichierGants={format:'gamera-gants-1',version:37,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+(V.videoWidth/Math.max(1,V.videoHeight)).toFixed(3),aimant:aimant.force,ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},etapes,mesures:mes.map(m=>({id:m.id,G:m.G==null?null:+m.G.toFixed(2),D:m.D==null?null:+m.D.toFixed(2)})),vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],images:s.images};
+  fichierGants={format:'gamera-gants-1',version:38,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+(V.videoWidth/Math.max(1,V.videoHeight)).toFixed(3),aimant:aimant.force,ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},etapes,mesures:mes.map(m=>({id:m.id,G:m.G==null?null:+m.G.toFixed(2),D:m.D==null?null:+m.D.toFixed(2)})),vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],images:s.images};
   seance=null;
 });
 $('bPersoFichier').addEventListener('click',()=>{if(fichierGants)telecharger(`gamera-gants-${fichierGants.date.slice(0,16).replace(/[:T]/g,'-')}.json`,fichierGants)});

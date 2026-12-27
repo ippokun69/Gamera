@@ -136,3 +136,6 @@ Combat : un petit mouvement ne valide plus un coup. Il faut une main rapide qui 
 
 ## Version 37 : animations refaites
 Les séquences d'acteurs sont remplacées par des animations dessinées pour le jeu, à 60 images par seconde : garde, directs, crochets, uppercuts, coups au corps, esquives et trois enchaînements. Elles partent toutes de la même garde et y reviennent. L'aimant garde les poses mesurées sur de vraies personnes, plus proches de gestes réels.
+
+## Version 38 : le profil cumule les séances
+Le jeu apprend des 4 dernières séances au lieu de la dernière seule. Mesuré sur une séance réelle, chaque coup étant jugé par un moteur qui ne l'a pas appris : 39 coups justes sur 49 avec cette séance seule, 44 avec les deux précédentes en plus. « Charger des séances » accepte plusieurs fichiers à la fois.

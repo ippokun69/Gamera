@@ -1,6 +1,6 @@
 // « Autotune » du personnage : chaque bras est comparé à de vraies poses de boxeurs et attiré vers les plus proches.
 // force 0 = le geste mesuré, 1 = très attiré. Un geste qui ne ressemble à rien de connu n'est pas touché.
-import {POSES,NOMBRE} from './poses-boxe.js?v=37';
+import {POSES,NOMBRE} from './poses-boxe.js?v=38';
 const lon=Math.hypot,unite=v=>{const l=lon(...v)||1;return v.map(x=>x/l)};
 const P=(()=>{const s=atob(POSES),t=new Float32Array(NOMBRE*12);for(let i=0;i<t.length;i++)t[i]=((s.charCodeAt(i)<<24)>>24)/127;return t})();
 // poids : la profondeur mesurée compte moins que l'image, l'élan (0,1 s plus tôt) compte pour 40 %
