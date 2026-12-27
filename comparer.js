@@ -47,6 +47,7 @@ export function comparer(J,M,coup){
   J=regulier(J);if(!J||J.length<M.length*.6)return null;
   const r=caler(J,M);if(!r)return null;
   const g=J.slice(0,5),g0=[0,1,2].map(i=>med(g.map(x=>x.p[i]))),part=Math.max(...J.map(x=>lon(x.p[0]-g0[0],x.p[1]-g0[1],(x.p[2]-g0[2])*.6)));
+  const m0=M[0].p,partM=Math.max(...M.map(x=>lon(x.p[0]-m0[0],x.p[1]-m0[1],(x.p[2]-m0[2])*.6))); // amplitude du modèle
   const kM=sommet(M,coup.type),jj=r.ch.filter(c=>Math.abs(c[1]-kM)<=2).map(c=>J[c[0]]),a=n=>med(jj.map(n)),m=M[kM];
   const ep0=med(g.map(x=>x.ep)),autre=Math.min(...jj.map(x=>x.autre[1])),ga=med(g.map(x=>x.autre[1]));
   const v={poing:[a(x=>x.p[0]),a(x=>x.p[1]),a(x=>x.p[2])].map((x,i)=>x-m.p[i]),pli:a(x=>x.pli)-m.pli,coude:a(x=>x.coude)-m.coude,autre:autre-ga};
@@ -59,6 +60,6 @@ export function comparer(J,M,coup){
   F.sort((x,y)=>y[0]-x[0]);
   const duree=(J[r.ch[r.ch.length-1][0]].t-J[r.ch[0][0]].t)/(M[M.length-1].t-M[0].t);
   // 100 = le modèle, à la précision de la mesure près ; un geste trop petit fait baisser la note, l'immobilité donne 0
-  const note=Math.round(100*borne(1-(r.d-.12)/.63,0,1)*borne((part-.2)/.18,0,1));
+  const note=Math.round(100*borne(1-(r.d-.12)/.63,0,1)*borne((part-.2)/borne((partM-.2)*.9,.08,.18),0,1));
   return{note,ecart:+r.d.toFixed(3),conseil:part<.22?'Geste pas vu':F[0][0]>0?F[0][1]:'Très proche du modèle',lenteur:+duree.toFixed(2),details:{ampleur:+part.toFixed(2),poing:v.poing.map(x=>+x.toFixed(2)),pli:Math.round(v.pli),coude:+v.coude.toFixed(2),epaules:+tour.toFixed(2),autre:+v.autre.toFixed(2)}};
 }

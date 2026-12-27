@@ -170,3 +170,6 @@ Le gant qui s’allume est choisi d’après la main à laquelle il est attaché
 - Quand la manette sent un coup que l'image seule jugeait trop peu net, le jeu le compte et prend le type le plus probable à l'image. Mesuré hors ligne avec un profil de trois séances : 18 coups justes sur 23 au lieu de 16 sur une série de tests, avec quelques coups en trop de plus sur les séances. Règle appliquée dans « Moi en 3D », le labo et la séance ; le combat garde la sienne.
 - « Moi en 3D » affiche le nombre de séances apprises. Sur la même série : 12 coups justes avec une séance, 14 avec deux, 18 avec trois.
 - Série de tests : étapes plus longues, mesure après 3,3 s, le temps de lire et de se placer.
+
+## Version 45 : crochet gauche refait
+Le poing de l'ancien crochet gauche restait du côté gauche du visage, comme un direct large. Le nouveau est construit pour le jeu à partir de la garde du modèle : hanches et épaules tournent, le coude monte à hauteur d'épaule, l'avant-bras reste à plat, le poing traverse devant le visage et le pied avant pivote. Le crochet au corps, les enchaînements, les poses de l'aimant et « Copier l'animation » l'utilisent aussi.
