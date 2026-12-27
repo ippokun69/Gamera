@@ -124,4 +124,7 @@ L'IA tourne dans un worker (`ia.js`) et sur la carte graphique par défaut. L'af
 
 ## Version 34 : contrôle des Joy-Con à la connexion
 Dès que les deux manettes sont connectées, le jeu mesure pendant 5 secondes les mesures reçues, la part perdue en route (grâce au compteur de chaque rapport), les trous et la batterie, puis dit quoi faire. Un clic sur « Joy-Con connectées » refait le contrôle.
-Le combat accepte aussi des frappes plus douces senties par la Joy-Con (1,6 g au lieu de 2,2 g). Sur une séance réelle, la Joy-Con seule sent le bon moment 25 fois sur 25 avec un bon signal ; elle devine seule le type de coup 17 fois sur 25, contre 22 avec l'image.
+
+## Version 35 : l'aimant boxeur
+`aimant.js` compare chaque bras, 30 fois par seconde, à 2 094 poses de vrais boxeurs (`poses-boxe.js`) et l'attire vers les 16 plus proches. L'aimant se relâche bras tendu, et ne touche pas un geste qui ne ressemble à rien de connu. Vérifié sur des boxeurs absents de la bibliothèque, avec une image simulée : erreur sur la position 3D du poing 0,149 longueur de bras sans aimant, 0,123 à 50 %, 0,111 à 100 %. Dans « Personnage 3D », le bouton règle la force et les petites boules blanches montrent les poings mesurés avant correction.
+Combat : un petit mouvement ne valide plus un coup. Il faut une main rapide qui va loin, ou un peu moins si la Joy-Con sent une vraie frappe. Sur deux séances réelles : environ 4 % des petits gestes acceptés au lieu de 10 à 12 %, et 43 à 44 coups demandés sur 50 validés (48 à 49 avant).

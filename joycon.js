@@ -44,7 +44,7 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
   const brancher=async app=>{
     if(app.vendorId!==MARQUE||![GAUCHE,DROITE].includes(app.productId))return false;
     const main=app.productId===GAUCHE?'G':'D';if(M[main]&&M[main].app===app&&app.opened&&M[main].pret)return true;
-    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],suite:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:1.6,coup:null,pret:false};
+    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],suite:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false};
     try{if(!app.opened)await app.open()}catch(e){M[main]=null;surEtat();throw e}
     app.oninputreport=e=>lire(m,e);
     await commande(m,0x03,0x30);await commande(m,0x40,1);await commande(m,0x41,3,3,1,1);await commande(m,0x48,1);await commande(m,0x30,main==='G'?1:2);

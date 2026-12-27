@@ -24,6 +24,8 @@ export async function creerAvatar(cv){
   // L'image arrive 30 fois par seconde, l'écran en affiche 60 : entre deux images, chaque point continue sur sa lancée.
   // Le filtre s'adapte : très stable quand le corps est calme, presque sans retard quand il va vite.
   let suivi=null,vus=null;
+  // Petites boules claires : la position mesurée du poing, avant l'aimant.
+  const brut={G:null,D:null},fant={};for(const c of['G','D']){const m=new T.Mesh(new T.SphereGeometry(.1,18,12),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,depthTest:false}));m.renderOrder=9;m.visible=false;sc.add(m);fant[c]=m}
   const viser=(J,dt)=>{for(const k in J){const o=vus.s[k];if(!o){vus.s[k]={c:J[k].clone(),v:V(0,0,0),n:0};continue}const v=J[k].clone().sub(o.c).divideScalar(dt);if(v.length()>40)v.setLength(40);const n=v.length();o.v.lerp(v,.6);o.n+=(n-o.n)*(n>o.n?.8:.25);o.c.copy(J[k])}vus.t=performance.now()};
   const avancer=dt=>{if(!vus)return;const age=Math.min(.05,(performance.now()-vus.t)/1000);for(const k in vus.s){const o=vus.s[k],e=Math.min(1,Math.max(0,(o.n-1)/3)),b=o.c.clone().addScaledVector(o.v,age*.8*e);if(!lisse[k]){lisse[k]=o.c.clone();continue}const f=1.5+2.4*o.n,q=1-Math.exp(-2*Math.PI*f*dt);lisse[k].lerp(b,q)}};
   return{
@@ -43,7 +45,7 @@ export async function creerAvatar(cv){
         const M=this.mesures&&this.mesures[k],S=V(ox+s*.5*co,oy+(my-P[e].y)/larg,s*.5*si),L1=M?M.haut:.85,L2=M?M.avant:.9,a=av&&av[k];
         // Un os garde sa longueur : s'il paraît plus court à l'image, c'est qu'il pointe vers la caméra (ou s'en éloigne).
         const arriere=p.monde&&p.monde[g].z-p.monde[e].z>.06?-1:1,pe=pt(g,0),dc=Math.hypot(pe.x-S.x,pe.y-S.y),ze=S.z+arriere*Math.sqrt(Math.max(0,L1*L1-dc*dc))*(M?1:.8),pg=pt(g,ze),ph=pt(h,0),df=Math.hypot(ph.x-pg.x,ph.y-pg.y);
-        const mo=this.mocap&&this.mocap[k];if(mo){pg.z=S.z+L1*mo.zh;ph.z=pg.z+L2*mo.za;if(mo.dir){ph.x=pg.x+L2*mo.dir[0];ph.y=pg.y+L2*mo.dir[1]}}else ph.z=a!=null?S.z+.5+a*(L1+L2-.6):ze+Math.sqrt(Math.max(0,L2*L2-df*df))*(M?.95:.6);
+        const mo=this.mocap&&this.mocap[k];if(mo){pg.z=S.z+L1*mo.zh;ph.z=pg.z+L2*mo.za;if(mo.dir){ph.x=pg.x+L2*mo.dir[0];ph.y=pg.y+L2*mo.dir[1]}if(mo.aim){const T=1.85,b=mo.aim;brut[k]=ph.clone();pg.add(V(b.coude[0]*T,b.coude[1]*T,b.coude[2]*T));ph.add(V(b.poing[0]*T,b.poing[1]*T,b.poing[2]*T))}else brut[k]=null}else ph.z=a!=null?S.z+.5+a*(L1+L2-.6):ze+Math.sqrt(Math.max(0,L2*L2-df*df))*(M?.95:.6);
         J['s'+k]=S;J['p'+k]=ph;J['c'+k]=pg;
       }
       // Jambes : suivies seulement si les genoux et les chevilles sont bien visibles.
@@ -67,6 +69,7 @@ export async function creerAvatar(cv){
         for(const[x,y,r,z]of[[s.c.x,borne(H.y,s.bassin.y-.2,s.c.y),.76,-.02],[t.x,t.y,.68,t.z]]){const e=r*r-(H.x-x)**2-(H.y-y)**2;if(e>0)H.z=Math.max(H.z,z+Math.sqrt(e))}
         const Lm=this.mesures&&this.mesures[k],C=plier(S,H,Lm?Lm.haut:.85,Lm?Lm.avant:.95,s['c'+k].clone().add(V(g*.05,-.15,0)));b.epaule.position.copy(S);place(b.haut,S,C);place(b.avant,C,H);
         const dir=H.clone().sub(C).normalize();b.gant.position.copy(H).addScaledVector(dir,.12);const o=this.orient[k],pv=o?o([-g*.2,.08,.06]):[-g*.2,.08,.06];b.pouce.position.copy(b.gant.position).add(V(...pv));
+        fant[k].visible=!!brut[k];if(brut[k])fant[k].position.lerp(brut[k],.5);
         const f=eclat[k];const on=f&&mt-f.t<700;b.gant.material.color.set(on?f.c:(k==='G'?'#2e9be6':'#ee4266'));b.pouce.material.color.copy(b.gant.material.color);b.gant.material.emissive.set(on?f.c:'#000');b.gant.material.emissiveIntensity=on?.5*(1-(mt-f.t)/700):0;b.gant.scale.setScalar(on?1.18:1);
         if(jambes&&s['h'+k]&&s['a'+k]){const ha=s['h'+k].clone(),pi=s['a'+k].clone();pi.y=Math.max(SOL+.15,pi.y);const ge=plier(ha,pi,1.05,1.05,s['g'+k].clone().add(V(0,0,1)));place(b.cuisse,ha,ge);place(b.tibia,ge,pi);b.pied.position.copy(pi).add(V(0,0,.1));b.pied.scale.set(1,.65,1.6);continue}
         const ha=s.bassin.clone().add(V(g*.22,-.1,0)),saut=Math.max(0,oy-.25),pi=V(ha.x+g*.18,SOL+.15+saut,(k==='G'?1:-1)*.32*(this.gaucher?-1:1)),ge=plier(ha,pi,.95,.95,ha.clone().add(V(g*.3,-.9,1.2)));place(b.cuisse,ha,ge);place(b.tibia,ge,pi);b.pied.position.copy(pi).add(V(0,0,.1));b.pied.scale.set(1,.65,1.6);

@@ -28,9 +28,11 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
     return{n:'touche',mot:`, vu : ${TITRES[vu].toLowerCase()}`};
   };
   // cote : -1 gauche, 1 droite. Renvoie la note si le geste a touché la cible, sinon null.
-  const geste=(cote,x,seuil=-.6)=>{
+  // Un petit mouvement ne compte pas : il faut une main rapide qui va loin. Si la Joy-Con sent aussi une vraie frappe, on demande un peu moins.
+  const franc=(x,m)=>x.capteur||(x.force>=2.2?x.pic>=5*m&&x.etendue>=.7*m:x.pic>=7*m&&x.etendue>=.9*m);
+  const geste=(cote,x,seuil=-.35,m=1)=>{
     const k=B.cible;
-    if(k&&B.ko<=0&&k.cote===cote&&k.t>.12&&(x.type||(x.net>=seuil&&x.pic>=4&&x.ampleur>.5))){
+    if(k&&B.ko<=0&&k.cote===cote&&k.t>.12&&franc(x,m)&&(x.type||x.net>=seuil)){
       const r=noter(k.type,x),N=NOTES[r.n],haut=!k.type.endsWith('corps');
       B.poing={cote,type:k.type,t:0};B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;B.notes[r.n]++;
       const pts=N[1]+Math.min(10,Math.floor(B.serie/3)*2);B.score+=pts;B.pv--;
@@ -46,7 +48,7 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
     beep(300,.04,'triangle',.03);return null;
   };
   // Clavier et écran tactile : geste parfaitement net.
-  const coup=(cote,type)=>geste(cote,{type,proche:type,scores:{[type]:1},net:1,pic:9,ampleur:1});
+  const coup=(cote,type)=>geste(cote,{type,proche:type,scores:{[type]:1},net:1,pic:9,ampleur:1,etendue:2});
   const maj=dt=>{
     B.t+=dt;B.touche=Math.max(0,B.touche-dt);
     if(B.poing&&(B.poing.t+=dt)>.28)B.poing=null;

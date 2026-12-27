@@ -76,7 +76,7 @@ export function creerBras({retard=60}={}){
 // sinon, de la longueur des bras : un bras qui paraît plus court à l'image pointe vers la caméra.
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v)),med=l=>{l=l.filter(v=>v!=null).sort((a,b)=>a-b);return l.length?l[l.length>>1]:null};
 export const ARTICULATIONS={G:[11,13,15],D:[12,14,16]};
-export function creerMocap(){
+export function creerMocap(aimant=null){
   const J={G:creerBras(),D:creerBras()},ref={G:{garde:.45,tendu:.92},D:{garde:.45,tendu:.92}},res={G:null,D:null};
   // Longueurs du bras et de l'avant-bras, en hauteurs de torse. Point de départ : proportions courantes ; ensuite le jeu
   // retient les plus grandes longueurs vues à l'image, car un os ne paraît entier que s'il est de profil.
@@ -101,7 +101,9 @@ export function creerMocap(){
         const za=zi+((d?borne(d[2],-.2,1):0)-zi)*kz,brut=(L1*zh+L2*za)/(L1+L2),r=ref[c];
         if(note)note[c].push(brut);
         const av=borne((brut-r.garde)/Math.max(.2,r.tendu-r.garde),-.2,1.15),o=res[c]&&t-res[c].t<300?res[c]:null,q=o?1-Math.exp(-dt/(Math.abs(av-o.av)>.25?.012:.05)):1;
-        res[c]={t,zh,za,part:kz,cad,brut,av:o?o.av+(av-o.av)*q:av,dir:d&&vis<.4&&k>.3?d:null};
+        res[c]={t,zh,za,part:kz,cad,brut,av:o?o.av+(av-o.av)*q:av,dir:d&&vis<.4&&k>.3?d:null,aim:null};
+        // Aimant : de combien déplacer le coude et le poing, en hauteurs de torse
+        if(aimant&&aimant.force>0&&vis>.3){const b0=[h[0],h[1],zh],f0=[a[0],a[1],za],n=v=>{const l=lon(...v)||1;return v.map(x=>x/l)},x=aimant.corriger(c,t,b0,f0),u=n(b0),w=n(f0),g=x.h.map((v,i)=>(v-u[i])*L1);res[c].aim={coude:g,poing:x.a.map((v,i)=>g[i]+(v-w[i])*L2)}}
       }
       return res;
     },

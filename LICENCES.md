@@ -23,3 +23,10 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+
+## Poses de boxe 3D (`poses-boxe.js`)
+
+Poses tirées des captures de boxe de la CMU Graphics Lab Motion Capture Database (http://mocap.cs.cmu.edu), sujets 13, 14, 15 et 17, d'après la conversion BVH de Bruce Hahne. Données libres d'usage pour la recherche et les projets commerciaux ; elles ne peuvent pas être revendues telles quelles.
+
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
