@@ -77,3 +77,9 @@ Chaque geste a deux seuils : un haut pour entrer, un bas pour sortir (tableau `S
 
 ## Version 21 : voir sa caméra
 Bouton « Voir ma caméra » (touche V) : l'image de la caméra s'affiche derrière le squelette, dans la vignette du jeu, le labo et l'apprentissage. Elle n'est ni enregistrée ni envoyée.
+
+## Version 23 : séance d'enregistrement
+5 répétitions de chaque coup par main au bip, une série mélangée, puis 12 s à bouger sans frapper. Bilan par coup, profil amélioré sur demande, et fichier JSON (positions du squelette, sans image) pour régler le moteur.
+- Couloirs : distance à parcourir réduite d'environ un tiers en adulte, un quart en enfant (hystérésis conservée).
+- Profondeur estimée du poing affichée (cm devant l'épaule, rond plus grand et plus rouge), avec une vue de côté dans le labo. Affichage seulement : elle ne sert pas à juger les coups.
+- Course : perspective plus douce, tapis de couleur et panneau d'action sur chaque obstacle, et grande consigne en haut pour le prochain obstacle du couloir.

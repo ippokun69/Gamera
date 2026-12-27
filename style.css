@@ -130,3 +130,9 @@ button[hidden],.tip[hidden]{display:none!important}
 #appZone button{justify-self:start}
 #appZone canvas{max-height:46vh}
 #dbg{width:clamp(150px,20vw,320px);height:auto}
+#seaFin[hidden]{display:none}
+#seaBilan{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#seaBilan li{display:grid;grid-template-columns:1fr auto;gap:0 10px;background:#EEF2F7;border-radius:12px;padding:6px 14px;font-weight:700}#seaBilan li.on{background:#DDF3D2}#seaBilan em{grid-column:1/-1;font-style:normal;font-weight:500;font-size:15px}
+button:disabled{opacity:.55;cursor:default}
+@media(max-width:700px){#seaBilan{grid-template-columns:1fr}}
+body.sanscam #dbg{visibility:hidden}
