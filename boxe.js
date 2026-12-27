@@ -6,12 +6,12 @@ const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','upperc
 const LIEUX={'direct-tete':[.1,.35],'direct-corps':[.12,.64],'crochet-tete':[.19,.37],'crochet-corps':[.21,.62],uppercut:[.06,.475]};
 const TITRES={'direct-tete':'DIRECT TÊTE','direct-corps':'DIRECT CORPS','crochet-tete':'CROCHET TÊTE','crochet-corps':'CROCHET CORPS',uppercut:'UPPERCUT'};
 
-export function creerBoxe({c,couleurs,symbole,taille,beep,estEnfant,fin}){
+export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   const B={};
   const nouveau=()=>{B.pvMax=6+B.niveau*2;B.pv=B.pvMax;B.ko=0};
   const reset=()=>{Object.assign(B,{t:0,temps:DUREE,score:0,serie:0,meilleure:0,reussis:0,rates:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,cible:null,pauseCible:.6,poing:null,touche:0,toucheCote:0,texte:null,effets:[]});nouveau()};
   reset();
-  const delai=()=>estEnfant()?Math.max(2.1,3.6-B.niveau*.25):Math.max(1.3,2.6-B.niveau*.2);
+  const delai=()=>Math.max(1.3,2.6-B.niveau*.2);
   const dire=(t,coul)=>{B.texte={t,coul,r:.7}};
   const nouvelleCible=()=>{
     let cote,type;do{cote=Math.random()<.5?-1:1;type=TYPES[Math.floor(Math.random()*TYPES.length)]}while(B.avant&&B.avant.cote===cote&&B.avant.type===type);
@@ -35,7 +35,7 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,estEnfant,fin}){
       const pts=N[1]+Math.min(10,Math.floor(B.serie/3)*2);B.score+=pts;B.pv--;
       B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;dire(`${N[0]}${r.mot}`,N[2]);B.texte.r=.95;B.texte.pts=`+${pts}`;
       beep(haut?260:180,.09,'square',.09);setTimeout(()=>beep(r.n==='parfait'?784:haut?520:360,.09,'square',.05),50);
-      B.cible=null;B.pauseCible=estEnfant()?.6:.45;
+      B.cible=null;B.pauseCible=.45;
       if(B.pv<=0){B.ko=1.8;B.kos++;B.score+=50;dire('K.-O. !',JAUNE);B.texte.r=1.6;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle',.08),i*120))}
       return N[0]+r.mot;
     }

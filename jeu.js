@@ -1,8 +1,8 @@
-import * as D from './detection.js?v=28';
-import {creerBoxe} from './boxe.js?v=28';
-import {creerPoings} from './poings.js?v=28';
-import {BASE} from './base-coups.js?v=28';
-import {creerCoups,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=28';
+import * as D from './detection.js?v=29';
+import {creerBoxe} from './boxe.js?v=29';
+import {creerPoings} from './poings.js?v=29';
+import {BASE} from './base-coups.js?v=29';
+import {creerCoups,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=29';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -72,15 +72,13 @@ const update=dt=>{
   G.t+=dt;
   if(G.mode!=='play')return;
   if(G.jeu==='boxe'){boxe.maj(dt);return}
-  const trop=G.input==='cam'&&enfant&&position.loin;
-  G.frein=(G.frein??1)+((trop?.25:1)-(G.frein??1))*Math.min(1,dt*6);
-  G.speed=Math.min(.85,.32+G.dist*.0009)*G.frein;
+  G.speed=Math.min(.85,.32+G.dist*.0009);
   G.dist+=G.speed*dt*12;
   G.px+=(G.lane-G.px)*Math.min(1,dt*20);
   G.jumpT=Math.max(0,G.jumpT-dt);G.crouchT=Math.max(0,G.crouchT-dt);
   if(G.jumpBuf>0){G.jumpBuf=Math.max(0,G.jumpBuf-dt);if(G.jumpT===0&&G.jumpBuf>0)jump()}
   G.hurt=Math.max(0,G.hurt-dt);G.shake=Math.max(0,G.shake-dt);
-  G.spawn-=dt*G.frein;
+  G.spawn-=dt;
   if(G.spawn<=0){spawnRow();G.spawn=Math.max(.85,1.7-G.dist*.002)}
   for(const o of G.objs){o.d-=G.speed*dt*.55;if(!o.done&&o.d<.035&&o.d>-.03&&o.lane===G.lane){o.done=true;hit(o)}}
   G.punchT=Math.max(0,G.punchT-dt);
@@ -209,7 +207,7 @@ const drawPanneau=o=>{
 };
 // Grande consigne en haut : quoi faire pour le prochain obstacle de TON couloir.
 const drawConsigne=()=>{
-  if(G.mode!=='play'||(enfant&&position.loin&&G.input==='cam'))return;
+  if(G.mode!=='play')return;
   const gene=G.objs.filter(o=>ACTIONS[o.k]&&!o.ko&&!o.done&&o.d>.02),o=gene.filter(o=>o.lane===G.lane&&o.d<.72).sort((a,b)=>a.d-b.d)[0];
   if(!o)return;
   const reste=o.d/Math.max(.05,G.speed*.55),tot=o.k!=='mur'&&reste>.95;
@@ -239,34 +237,15 @@ const draw=()=>{
   for(const o of list)if(o.d>0)drawObj(o);
   for(const o of list)drawPanneau(o);
   drawPlayer();
-  drawPosition();
   for(const o of list)if(o.d<=0)drawObj(o);
   drawConsigne();
   c.restore();
   drawHud();
 };
 
-const boxe=creerBoxe({c,couleurs:COULEURS,symbole,taille:()=>[W,H],beep,estEnfant:()=>enfant,fin:()=>over()});
+const boxe=creerBoxe({c,couleurs:COULEURS,symbole,taille:()=>[W,H],beep,fin:()=>over()});
 G.jeu='course';try{if(localStorage.getItem('c3c-jeu')==='boxe')G.jeu='boxe'}catch(e){}
 let last=performance.now();
-// Mode enfant : réglette « où je suis » en bas, et grande flèche quand il faut revenir.
-const drawPosition=()=>{
-  if(!enfant||G.input!=='cam'||(G.mode!=='play'&&G.mode!=='pause'))return;
-  const w=Math.min(W*.42,H*.75),h=Math.max(14,H*.034),x0=W/2-w/2,y=H-h-Math.max(6,H*.012),z=w/3;
-  for(let i=0;i<3;i++){c.fillStyle=i===G.lane?'#FFD23F':'rgba(27,42,65,.75)';rr(x0+i*z+2,y,z-4,h,h/2);c.fill()}
-  const o=Math.max(-LOIN,Math.min(LOIN,position.off)),a=Math.abs(o);
-  const px=W/2+Math.sign(o)*(a<1?a*z/2:z/2+(a-1)/(LOIN-1)*z);
-  c.fillStyle='#fff';c.strokeStyle=position.loin?'#EE4266':'#1B2A41';c.lineWidth=h*.18;c.beginPath();c.arc(px,y+h/2,h*.62,0,7);c.fill();c.stroke();
-  if(!position.loin)return;
-  const s=Math.min(W,H)*.1,sens=-position.loin,cx=W/2,cy=H*.3+Math.sin(performance.now()/120)*s*.06;
-  c.font=`800 ${s*.62}px 'Baloo 2',sans-serif`;c.textAlign='center';c.textBaseline='middle';
-  const t='Reviens au milieu !',tw=c.measureText(t).width;
-  c.fillStyle='#EE4266';rr(cx-tw/2-s*1.7,cy-s*.75,tw+s*3.4,s*1.5,s*.75);c.fill();
-  c.fillStyle='#fff';c.fillText(t,cx,cy);
-  const fx=cx+sens*(tw/2+s*.85);
-  c.beginPath();c.moveTo(fx+sens*s*.45,cy);c.lineTo(fx-sens*s*.25,cy-s*.45);c.lineTo(fx-sens*s*.25,cy+s*.45);c.fill();
-  c.textAlign='left';c.textBaseline='top';
-};
 const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();document.body.classList.toggle('sanscam',!camOn);document.body.classList.toggle('joue',G.mode==='play'||G.mode==='pause');requestAnimationFrame(loop)};
 requestAnimationFrame(loop);
 
@@ -337,7 +316,7 @@ const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
 let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,eyPrec=null,ref=null,verrou=0,nouvelleImage=false,voie=1;
 // Coups : profil appris par joueur (seulement des nombres, gardés sur cet appareil).
 definirBase(BASE);
-const cleCoups=()=>'c3c-coups5-'+(enfant?'enfant':'adulte');
+const cleCoups=()=>'c3c-coups5-adulte';
 let profilCoups=null;
 const lireProfil=()=>{profilCoups=null;try{const p=JSON.parse(localStorage.getItem(cleCoups()));if(p&&Array.isArray(p.ex)&&p.ex.length)profilCoups=p}catch(e){}};
 const coupsVus=[],gestesVus=[],journal=[];
@@ -368,23 +347,16 @@ const coups=creerCoups({profil:()=>profilCoups,sensibilite:()=>SENSI[sensi],mene
   surCoup:x=>{coupsVus.push(x);if(G.mode==='perso')montrerCoup(x);noterVu(x,x.type,null);if(!enCombat())retenir(`${NOMS[x.type]}, ${mainDe(x.bras)}`,true);if(G.mode==='labo')noterJournal(`<b>${NOMS[x.type]}, main ${mainDe(x.bras)}</b> · sûr à ${x.sur} % · vitesse ${x.pic.toFixed(1)}`)},
   surRejet:x=>{noterVu(x,null,x.raison);if(!enCombat())retenir(`Ignoré (${mainDe(x.bras)}) : ${x.raison}`,false);if(G.mode==='labo')noterJournal(`Ignoré, main ${mainDe(x.bras)} : ${x.raison} · vitesse ${x.pic.toFixed(1)} · ampleur ${x.ampleur.toFixed(2)}`)}});
 let dernierePose=null,calPoings=null,avatar=null;
-// Mode enfant : gestes parasites filtrés, centre fixe, et le jeu ralentit si le joueur s'éloigne trop sur le côté.
-let enfant=false;try{enfant=localStorage.getItem('c3c-joueur')==='enfant'}catch(e){}
-let voieVue=1,tVoie=0,tLoin=0;
+let voieVue=1,tVoie=0;
 // Hystérésis : il faut un geste franc pour ENTRER dans un état, et revenir nettement pour en SORTIR.
 // Entre les deux seuils, rien ne change. Valeurs en hauteurs de torse, tenue en secondes.
-const SEUILS={
-  adulte:{couloir:.22,retour:.1,tenue:.05,saut:.14,finSaut:.05,vitesse:1.8,riseVite:.07,bas:.36,finBas:.18},
-  enfant:{couloir:.4,retour:.18,tenue:.1,saut:.2,finSaut:.07,vitesse:2.2,riseVite:.1,bas:.42,finBas:.2},
-};
+const S={couloir:.22,retour:.1,tenue:.05,saut:.14,finSaut:.05,vitesse:1.8,riseVite:.07,bas:.36,finBas:.18};
 let enBas=false,tEtat=0;
-const LOIN=4.5; // au-delà de 4,5 fois le seuil de changement de couloir, on est « trop loin »
-const position={off:0,loin:0};
 let modeCouloir='position';try{if(localStorage.getItem('c3c-couloir')==='pas')modeCouloir='pas'}catch(e){}
 const rvfc='requestVideoFrameCallback' in HTMLVideoElement.prototype;
 const surImage=()=>{nouvelleImage=true;V.requestVideoFrameCallback(surImage)};
 
-const lisser=p=>{const h=p.hanches;if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,el:p.epaules.l,hy:h?h.y:null};return lissage}const a=enfant?.55:.8;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.el+=(p.epaules.l-lissage.el)*a;lissage.hy=h?(lissage.hy==null?h.y:lissage.hy+(h.y-lissage.hy)*a):null;return lissage};
+const lisser=p=>{const h=p.hanches;if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,el:p.epaules.l,hy:h?h.y:null};return lissage}const a=.8;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.el+=(p.epaules.l-lissage.el)*a;lissage.hy=h?(lissage.hy==null?h.y:lissage.hy+(h.y-lissage.hy)*a):null;return lissage};
 
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 // Image de la caméra derrière le squelette (en miroir), seulement à l'écran : rien n'est enregistré ni envoyé.
@@ -446,13 +418,13 @@ const tick=()=>{
   const s=lisser(p);
   const jeu=G.mode==='play'&&G.jeu==='course', combat=G.mode==='play'&&G.jeu==='boxe', labo=['labo','apprend','seance','perso'].includes(G.mode);
   if(G.mode==='perso'&&avatar)avatar.poser(p,V.videoWidth/Math.max(1,V.videoHeight),avancees,base,dtc);
-  if(G.mode==='seance')noterImage(now,p);
-  if(base&&ref&&!jeu&&!labo&&!combat){if(modeCouloir==='pas'&&!enfant)ref.ex=s.ex;else ref.ex=base.ex;ref.ey=s.ey;voieVue=1;tVoie=0;tLoin=0;enBas=false;tEtat=0;position.off=0;position.loin=0;eyPrec=null;prevRise=false;voie=1}
+  if(G.mode==='seance'||G.mode==='perso')noterImage(now,p);
+  if(base&&ref&&!jeu&&!labo&&!combat){if(modeCouloir==='pas')ref.ex=s.ex;else ref.ex=base.ex;ref.ey=s.ey;voieVue=1;tVoie=0;enBas=false;tEtat=0;eyPrec=null;prevRise=false;voie=1}
   if(!base||!ref||(!jeu&&!labo&&!combat))return;
   const echelle=Math.min(2.5,Math.max(.4,s.el/base.el));
   const torse=base.torse*echelle;
-  const off=s.ex-ref.ex, S=enfant?SEUILS.enfant:SEUILS.adulte;
-  if(modeCouloir==='pas'&&!enfant){
+  const off=s.ex-ref.ex;
+  if(modeCouloir==='pas'){
     // Mode « pas » : le repère suit le joueur ; on change de couloir avec un pas rapide.
     const seuil=Math.max(.04,torse*.3);
     verrou=Math.max(0,verrou-dtc);
@@ -469,14 +441,7 @@ const tick=()=>{
     // Il faut rester un court instant dans le nouveau couloir : un simple gigotement ne compte pas.
     if(l!==voieVue){voieVue=l;tVoie=0}else tVoie+=dtc;
     if(l!==voie&&tVoie>=S.tenue)voie=l;
-    if(enfant){
-      const bord=s.ex<.1?-1:s.ex>.9?1:0;
-      const dehors=Math.abs(off)>seuil*(position.loin?LOIN*.8:LOIN)?Math.sign(off):bord;
-      tLoin=dehors?tLoin+dtc:0;
-      position.loin=tLoin>.25||(position.loin&&dehors)?dehors:0;position.off=off/seuil;
-    }
-    // En mode enfant le centre ne bouge jamais : les repères au sol restent justes.
-    if(!enfant&&voie===1&&Math.abs(off)<retour)ref.ex+=(s.ex-ref.ex)*Math.min(1,dtc/10);
+    if(voie===1&&Math.abs(off)<retour)ref.ex+=(s.ex-ref.ex)*Math.min(1,dtc/10);
   }
   if(jeu)setLane(voie);
   const rise=(ref.ey-s.ey)/torse;
@@ -532,7 +497,7 @@ const calibrer=async(pourBoxe=false)=>{
   if(n<10)return calibrer(pourBoxe);
   // Hauteur du torse : épaules → hanches si les hanches sont vues, sinon estimée avec la largeur des épaules.
   const torse=nh>n/2?Math.max(.06,hy/nh-ey/n):Math.max(.06,el/n*1.3);
-  base={ex:x/n,ey:ey/n,torse,el:el/n};ref={ex:base.ex,ey:base.ey};voieVue=1;tVoie=0;tLoin=0;enBas=false;tEtat=0;position.off=0;position.loin=0;verrou=0;prevRise=false;eyPrec=null;voie=1;
+  base={ex:x/n,ey:ey/n,torse,el:el/n};ref={ex:base.ex,ey:base.ey};voieVue=1;tVoie=0;enBas=false;tEtat=0;verrou=0;prevRise=false;eyPrec=null;voie=1;
 };
 
 const demarrerCamera=async()=>{
@@ -592,10 +557,9 @@ $('bVies').addEventListener('click',()=>{viesIllimitees=!viesIllimitees;try{loca
 majVies();
 
 /* ---------- couloirs : position fixe ou pas ---------- */
-const majJoueur=()=>{$('bJoueur').textContent=enfant?'Joueur : enfant':'Joueur : adulte';$('tipEnfant').hidden=!enfant||G.jeu==='boxe';$('bCouloir').hidden=enfant||G.jeu==='boxe';$('bVies').hidden=G.jeu==='boxe';lireProfil();$('bSeance').textContent=profilCoups?'Refaire une séance':'Séance d’apprentissage';$('sansProfil').hidden=!!profilCoups||G.jeu!=='boxe';majSensi()};
+const majJoueur=()=>{$('bCouloir').hidden=G.jeu==='boxe';$('bVies').hidden=G.jeu==='boxe';lireProfil();$('bSeance').textContent=profilCoups?'Refaire une séance':'Séance d’apprentissage';$('sansProfil').hidden=!!profilCoups||G.jeu!=='boxe';majSensi()};
 const majSensi=()=>{for(const b of document.querySelectorAll('.bSensi'))b.textContent='Sensibilité des coups : '+sensi};
 for(const b of document.querySelectorAll('.bSensi'))b.addEventListener('click',()=>{const n=Object.keys(SENSI);sensi=n[(n.indexOf(sensi)+1)%n.length];try{localStorage.setItem('c3c-sensi',sensi)}catch(e){}majSensi()});
-$('bJoueur').addEventListener('click',()=>{enfant=!enfant;try{localStorage.setItem('c3c-joueur',enfant?'enfant':'adulte')}catch(e){}if(ref&&base)ref.ex=base.ex;majJoueur()});
 majJoueur();
 const majCouloir=()=>{$('bCouloir').textContent=modeCouloir==='pas'?'Couloirs : par pas':'Couloirs : par position'};
 $('bCouloir').addEventListener('click',()=>{modeCouloir=modeCouloir==='pas'?'position':'pas';try{localStorage.setItem('c3c-couloir',modeCouloir)}catch(e){}if(ref&&base)ref.ex=base.ex;majCouloir()});
@@ -759,7 +723,7 @@ $('seaCharger').addEventListener('change',async()=>{
     if(s.format!=='gamera-seance-1'||!Array.isArray(s.images)||!Array.isArray(s.essais))throw new Error('format');
     await sleep(30);const r=fabriquer(exemplesDeFichier(s,+s.aspect||4/3));if(!r.total)throw new Error('vide');
     let ok=true;try{localStorage.setItem(cleCoups(),JSON.stringify(r.profil))}catch(x){ok=false}majJoueur();if(!ok)profilCoups=r.profil;
-    beep(880,.2,'triangle');e.textContent=`Séance apprise : ${r.total} coups, pour le joueur ${enfant?'enfant':'adulte'}.${ok?'':' Elle ne sera gardée que pour cette fois.'}`;
+    beep(880,.2,'triangle');e.textContent=`Séance apprise : ${r.total} coups.${ok?'':' Elle ne sera gardée que pour cette fois.'}`;
   }catch(x){e.textContent=x.message==='vide'?'Aucun coup trouvé dans cette séance.':'Ce fichier n’est pas une séance d’enregistrement.'}
 });
 const analyserSeance=s=>{
@@ -784,14 +748,10 @@ const analyserSeance=s=>{
   $('appSous').textContent=`${bons} coups bien reconnus sur ${s.essais.length} · ${vus} vus · ${trop} en trop`;
   $('seaBilan').innerHTML=Object.values(res).map(o=>`<li class="${o.ok===o.n?'on':''}"><span>${NOMS[o.type]}, ${mainDe(o.bras)}</span><b>${o.ok}/${o.n}</b><em>${Object.entries(o.autres).map(([m,n])=>`${n} × ${m}`).join(', ')}</em></li>`).join('');
   $('bSeaApprendre').disabled=!ex.some(e=>e.type!=='rien');$('bSeaApprendre').textContent='Améliorer mon profil';
-  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:28,date:new Date().toISOString(),joueur:enfant?'enfant':'adulte',sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,tailles:s.tailles,poings:JSON.parse(JSON.stringify(poings.etat)),images:s.images};
+  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:29,date:new Date().toISOString(),sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,tailles:s.tailles,poings:JSON.parse(JSON.stringify(poings.etat)),images:s.images};
 };
 $('bSeance').addEventListener('click',()=>{beep(600,.05);faireSeance()});
-$('bSeaFichier').addEventListener('click',()=>{
-  if(!seance||!seance.fichier)return;
-  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(seance.fichier)],{type:'application/json'}));
-  a.href=u;a.download=`gamera-seance-${seance.fichier.date.slice(0,16).replace(/[:T]/g,'-')}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
-});
+$('bSeaFichier').addEventListener('click',()=>{if(seance&&seance.fichier)telecharger(`gamera-seance-${seance.fichier.date.slice(0,16).replace(/[:T]/g,'-')}.json`,seance.fichier)});
 $('bSeaApprendre').addEventListener('click',()=>{
   if(!seance||!seance.exemples)return;
   const r=fabriquer(seance.exemples);profilCoups=r.profil;let ok=true;try{localStorage.setItem(cleCoups(),JSON.stringify(r.profil))}catch(e){ok=false}
@@ -807,9 +767,42 @@ const pcam=$('persoCam'),pcx=pcam.getContext('2d');
 const bouclePerso=()=>{if(G.mode!=='perso')return;requestAnimationFrame(bouclePerso);avatar.dessiner();peindreCorps(pcx,pcam)};
 $('bPerso').addEventListener('click',async()=>{
   beep(600,.05);if(!(await demarrerCamera()))return;
-  if(!avatar){say('Chargement…','Préparation du personnage 3D');try{avatar=await (await import('./avatar.js?v=28')).creerAvatar($('persoVue'))}catch(e){screen('menu');$('err').textContent='Le personnage 3D n’a pas pu se charger. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return}}
+  if(!avatar){say('Chargement…','Préparation du personnage 3D');try{avatar=await (await import('./avatar.js?v=29')).creerAvatar($('persoVue'))}catch(e){screen('menu');$('err').textContent='Le personnage 3D n’a pas pu se charger. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return}}
   G.input='cam';garderEcranAllume();avatar.remise();avatar.gaucher=gaucher;await calibrer(true);
   const mes=['G','D'].filter(c=>poings.pret(c));$('persoInfo').textContent=mes.length===2?(['G','D'].every(c=>poings.etat[c].gant)?'Avancée des poings mesurée avec tes gants.':'Avancée mesurée à main nue : peu fiable, essaie avec des gants de couleur vive.'):'Avancée des poings non mesurée : elle est seulement devinée. Mets des gants de couleur vive.';
   screen('none');$('perso').hidden=false;G.mode='perso';bouclePerso();
 });
-$('bPersoFin').addEventListener('click',()=>{$('perso').hidden=true;G.mode='menu';screen('menu')});
+// Test des gants : positions connues demandées une par une, pour vérifier l'avancée mesurée.
+const ETAPES=[
+  ['garde','Reste en garde',3,null],
+  ['tendu-G','Tends le bras GAUCHE et garde-le tendu',4,'G'],['garde','Reviens en garde',3,null],
+  ['tendu-D','Tends le bras DROIT et garde-le tendu',4,'D'],['garde','Reviens en garde',3,null],
+  ['moitie-G','Bras GAUCHE à moitié tendu',4,'G'],['moitie-D','Bras DROIT à moitié tendu',4,'D'],['garde','Reviens en garde',3,null],
+  ['ouverte','En garde, ouvre et ferme les deux mains',5,null],
+  ['rapide-G','3 directs rapides du GAUCHE',5,'G'],['rapide-D','3 directs rapides du DROIT',5,'D'],
+];
+let testGants=0,fichierGants=null;
+const consignePerso=(t,cl='')=>{const e=$('persoTest');e.hidden=!t;e.textContent=t||'';e.className=cl};
+const telecharger=(nom,donnees)=>{const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(donnees)],{type:'application/json'}));a.href=u;a.download=nom;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000)};
+$('bPersoTest').addEventListener('click',async()=>{
+  const moi=++testGants;$('bPersoTest').hidden=true;$('bPersoFichier').hidden=true;$('persoBilan').hidden=true;
+  const s=seance={actif:true,t0:performance.now(),images:[],tailles:[],vus:[],essais:[]},etapes=[],mes=[];
+  for(const [id,texte,duree,main] of ETAPES){
+    consignePerso(texte,main?'go':'attente');beep(main?880:440,.12,'triangle',.06);const t=performance.now();etapes.push({id,t:Math.round(t-s.t0),duree:duree*1000});
+    while(performance.now()-t<duree*1000){
+      await sleep(40);if(moi!==testGants)return;
+      // on laisse 1,3 s pour prendre la position avant de mesurer ; les coups rapides comptent en entier
+      if(id.startsWith('rapide')||performance.now()-t>1300)mes.push({id,G:avancees.G,D:avancees.D});
+    }
+  }
+  s.actif=false;consignePerso('Test terminé','go');beep(880,.3,'triangle');setTimeout(()=>{if(moi===testGants)consignePerso('')},1500);
+  const pc_=v=>v==null?'pas mesuré':`${Math.round(v*100)} %`,val=(ids,c,f)=>{const l=mes.filter(m=>ids.includes(m.id)&&m[c]!=null).map(m=>m[c]).sort((a,b)=>a-b);return l.length<5?null:f==='max'?l[Math.floor(l.length*.97)]:l[l.length>>1]};
+  const lignes=[['En garde, attendu 0 %',['garde','garde']],['Bras à moitié, attendu vers 50 %',['moitie-G','moitie-D']],['Bras tendu, attendu 100 %',['tendu-G','tendu-D']],['Mains ouvertes et fermées, attendu 0 %',['ouverte','ouverte']],['Directs rapides, le plus loin',['rapide-G','rapide-D'],'max']];
+  const vu=c=>{const l=mes.map(m=>m[c]);return l.length?Math.round(100*l.filter(v=>v!=null).length/l.length):0};
+  $('persoBilan').innerHTML=`<table><tr><th>Position</th><th>Gauche</th><th>Droite</th></tr>${lignes.map(([n,[g,d],f])=>`<tr><td>${n}</td><td>${pc_(val([g],'G',f))}</td><td>${pc_(val([d],'D',f))}</td></tr>`).join('')}<tr><td>Poing mesuré pendant le test</td><td>${vu('G')} %</td><td>${vu('D')} %</td></tr></table>`;
+  $('persoBilan').hidden=false;$('bPersoTest').hidden=false;$('bPersoTest').textContent='Refaire le test';$('bPersoFichier').hidden=false;
+  fichierGants={format:'gamera-gants-1',version:29,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+(V.videoWidth/Math.max(1,V.videoHeight)).toFixed(3),poings:JSON.parse(JSON.stringify(poings.etat)),etapes,mesures:mes.map(m=>({id:m.id,G:m.G==null?null:+m.G.toFixed(2),D:m.D==null?null:+m.D.toFixed(2)})),vus:s.vus,tailles:s.tailles,images:s.images};
+  seance=null;
+});
+$('bPersoFichier').addEventListener('click',()=>{if(fichierGants)telecharger(`gamera-gants-${fichierGants.date.slice(0,16).replace(/[:T]/g,'-')}.json`,fichierGants)});
+$('bPersoFin').addEventListener('click',()=>{testGants++;seance=null;consignePerso('');$('persoBilan').hidden=true;$('bPersoTest').hidden=false;$('bPersoTest').textContent='Test des gants';$('bPersoFichier').hidden=true;$('perso').hidden=true;G.mode='menu';screen('menu')});

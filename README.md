@@ -103,3 +103,6 @@ Les exemples de base sont aussi tournés de 30° de chaque côté. Sur 39 vrais 
 
 ## Version 28 : personnage 3D
 `avatar.js` (three.js) : le personnage copie le joueur en miroir, de face et de côté, et ses gants s'allument quand un coup est reconnu. L'avancée des poings vient de la taille des gants ; sans gants elle est devinée. Les jambes ne suivent pas le joueur : elles s'adaptent seulement à la hauteur du buste.
+
+## Version 29 : place aux tests
+Mode enfant retiré. Menu rangé en « Tests » et « Réglages ». Test des gants dans l'écran du personnage 3D : positions demandées (garde, bras tendu, à moitié, main ouverte et fermée, directs rapides), tableau attendu / mesuré, et fichier à télécharger.
