@@ -1,4 +1,4 @@
-import * as D from './detection.js?v=11';
+import * as D from './detection.js?v=12';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -13,7 +13,7 @@ let viesIllimitees=true;try{viesIllimitees=localStorage.getItem('c3c-vies')!=='3
 const DECOS=['arbre','arbre','sapin','sapin','buisson','maison','panneau'];
 function decoNeuf(d){return{k:DECOS[Math.floor(Math.random()*DECOS.length)],side:Math.random()<.5?-1:1,off:.18+Math.random()*.9,d,teinte:Math.random()}}
 G.deco=Array.from({length:14},(_,i)=>decoNeuf(i/14));
-const reset=()=>Object.assign(G,{lane:1,px:1,jumpT:0,crouch:false,crouchT:0,objs:[],deco:Array.from({length:14},(_,i)=>decoNeuf(i/14)),speed:.38,dist:0,coins:0,lives:3,hurt:0,spawn:1.2,shake:0,touches:0,jumpBuf:0});
+const reset=()=>Object.assign(G,{lane:1,px:1,jumpT:0,crouch:false,crouchT:0,objs:[],deco:Array.from({length:14},(_,i)=>decoNeuf(i/14)),speed:.32,dist:0,coins:0,lives:3,hurt:0,spawn:1.2,shake:0,touches:0,jumpBuf:0});
 
 /* ---------- sons ---------- */
 let ac=null;
@@ -58,14 +58,14 @@ const hit=o=>{
 const update=dt=>{
   G.t+=dt;
   if(G.mode!=='play')return;
-  G.speed=Math.min(1.05,.38+G.dist*.0035);
+  G.speed=Math.min(.85,.32+G.dist*.0009);
   G.dist+=G.speed*dt*12;
   G.px+=(G.lane-G.px)*Math.min(1,dt*20);
   G.jumpT=Math.max(0,G.jumpT-dt);G.crouchT=Math.max(0,G.crouchT-dt);
   if(G.jumpBuf>0){G.jumpBuf=Math.max(0,G.jumpBuf-dt);if(G.jumpT===0&&G.jumpBuf>0)jump()}
   G.hurt=Math.max(0,G.hurt-dt);G.shake=Math.max(0,G.shake-dt);
   G.spawn-=dt;
-  if(G.spawn<=0){spawnRow();G.spawn=Math.max(.75,1.6-G.dist*.006)}
+  if(G.spawn<=0){spawnRow();G.spawn=Math.max(.85,1.7-G.dist*.002)}
   for(const o of G.objs){o.d-=G.speed*dt*.55;if(!o.done&&o.d<.035&&o.d>-.03&&o.lane===G.lane){o.done=true;hit(o)}}
   G.objs=G.objs.filter(o=>o.d>-.12&&!o.gone);
   for(const o of G.deco){o.d-=G.speed*dt*.55;if(o.d<-.08)Object.assign(o,decoNeuf(1))}
@@ -217,6 +217,7 @@ else{$('bKey').textContent='Jouer au clavier';$('bFs').textContent='Plein écran
 /* ---------- caméra + MediaPipe ---------- */
 const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
 let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,eyPrec=null,ref=null,verrou=0,nouvelleImage=false;
+let modeCouloir='position';try{if(localStorage.getItem('c3c-couloir')==='pas')modeCouloir='pas'}catch(e){}
 const rvfc='requestVideoFrameCallback' in HTMLVideoElement.prototype;
 const surImage=()=>{nouvelleImage=true;V.requestVideoFrameCallback(surImage)};
 
@@ -245,17 +246,28 @@ const tick=()=>{
   lost=0;
   if(G.mode==='pause'){G.mode='play';screen('none')}
   const s=lisser(p);
-  if(base&&ref&&G.mode!=='play'){ref.ex=s.ex;ref.ey=s.ey;eyPrec=null;prevRise=false}
+  if(base&&ref&&G.mode!=='play'){if(modeCouloir==='pas')ref.ex=s.ex;else ref.ex=base.ex;ref.ey=s.ey;eyPrec=null;prevRise=false}
   if(!base||!ref||G.mode!=='play')return;
-  // Recalibration continue : le repère suit lentement le joueur. On change de couloir avec un PAS
-  // (déplacement rapide), alors qu'une dérive lente (un enfant qui avance ou glisse sans s'en rendre compte)
-  // est absorbée par le repère. La taille du torse suit aussi la distance au téléphone.
   const echelle=Math.min(2.5,Math.max(.4,s.el/base.el));
   const torse=base.torse*echelle;
-  const off=s.ex-ref.ex, seuil=Math.max(.04,torse*.3);
-  verrou=Math.max(0,verrou-dtc);
-  if(!verrou&&Math.abs(off)>seuil){setLane(G.lane+(off>0?1:-1));ref.ex=s.ex;verrou=.25}
-  else ref.ex+=(s.ex-ref.ex)*Math.min(1,dtc/1.5);
+  const off=s.ex-ref.ex;
+  if(modeCouloir==='pas'){
+    // Mode « pas » : le repère suit le joueur ; on change de couloir avec un pas rapide.
+    const seuil=Math.max(.04,torse*.3);
+    verrou=Math.max(0,verrou-dtc);
+    if(!verrou&&Math.abs(off)>seuil){setLane(G.lane+(off>0?1:-1));ref.ex=s.ex;verrou=.25}
+    else ref.ex+=(s.ex-ref.ex)*Math.min(1,dtc/3);
+  }else{
+    // Mode « position » (par défaut) : gauche, centre ou droite selon où on se tient.
+    // Seule petite correction : quand on reste dans le couloir du milieu, le centre se recale très lentement (environ 10 s).
+    const seuil=Math.max(.06,torse*.4), retour=seuil*.5;
+    let l=G.lane;
+    if(l===1){if(off>seuil)l=2;else if(off<-seuil)l=0}
+    else if(l===2){if(off<retour)l=off<-seuil?0:1}
+    else{if(off>-retour)l=off>seuil?2:1}
+    setLane(l);
+    if(G.lane===1&&Math.abs(off)<retour)ref.ex+=(s.ex-ref.ex)*Math.min(1,dtc/10);
+  }
   const rise=(ref.ey-s.ey)/torse;
   // Saut : épaules déjà montées, ou qui montent vite (détection plus précoce).
   const vit=eyPrec==null?0:(eyPrec-s.ey)/torse/dtc; eyPrec=s.ey;
@@ -337,3 +349,8 @@ setInterval(()=>{if(D.mode)majBoutonIA()},1000);
 const majVies=()=>{$('bVies').textContent=viesIllimitees?'Vies : illimitées':'Vies : 3'};
 $('bVies').addEventListener('click',()=>{viesIllimitees=!viesIllimitees;try{localStorage.setItem('c3c-vies',viesIllimitees?'inf':'3')}catch(e){}majVies()});
 majVies();
+
+/* ---------- couloirs : position fixe ou pas ---------- */
+const majCouloir=()=>{$('bCouloir').textContent=modeCouloir==='pas'?'Couloirs : par pas':'Couloirs : par position'};
+$('bCouloir').addEventListener('click',()=>{modeCouloir=modeCouloir==='pas'?'position':'pas';try{localStorage.setItem('c3c-couloir',modeCouloir)}catch(e){}if(ref&&base)ref.ex=base.ex;majCouloir()});
+majCouloir();
