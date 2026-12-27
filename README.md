@@ -179,3 +179,8 @@ Quand les épaules descendent, le personnage pliait surtout les genoux. Il regar
 
 ## Version 47 : en combat, la Joy-Con déclenche l'impact
 Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de la bonne main compte dès que la manette la sent : son, vibration et impact partent tout de suite, puis l'image donne la note. Une frappe forte retire plus d'énergie (1,5 dès 5 g, 2 dès 7 g). Force minimale : 3,2 g en sensibilité normale, 3,8 en faible, 2,5 en forte. Au-dessous, ou sans Joy-Con, l'image juge comme avant.
+
+## Version 48 : le jeu apprend pendant le combat
+- En combat, le jeu sait quel coup il demande : chaque coup qui touche devient un exemple du joueur. Plus besoin de séance pour commencer. Simulé avec des enregistrements réels, jugé sur une autre séance : 17 coups justes sur 50 pour un inconnu, 32 après un combat, 40 après deux. Le profil garde 4 séances et 4 combats. Tout reste sur l'appareil.
+- Buste : l'inclinaison donnée par MediaPipe est fausse (0° quand le joueur est penché de 35°). Elle vient maintenant de la hauteur de la tête au-dessus des épaules et de la longueur du torse à l'image. La rotation suit plus vite, et les hanches tournent avec les épaules.
+- « Test du buste » : 11 étapes pour régler le recul, coupé pour l'instant (`RECUL` dans `avatar.js`).

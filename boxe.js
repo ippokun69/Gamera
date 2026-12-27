@@ -9,7 +9,7 @@ const TITRES={'direct-tete':'DIRECT TÊTE','direct-corps':'DIRECT CORPS','croche
 export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   const B={};
   const nouveau=()=>{B.pvMax=6+B.niveau*2;B.pv=B.pvMax;B.ko=0};
-  const reset=()=>{Object.assign(B,{t:0,temps:DUREE,score:0,attente:null,serie:0,meilleure:0,reussis:0,rates:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,cible:null,pauseCible:.6,poing:null,touche:0,toucheCote:0,texte:null,effets:[]});nouveau()};
+  const reset=()=>{Object.assign(B,{t:0,temps:DUREE,score:0,attente:null,serie:0,meilleure:0,reussis:0,rates:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,forceMax:0,cible:null,histoire:[],pauseCible:.6,poing:null,touche:0,toucheCote:0,texte:null,effets:[]});nouveau()};
   reset();
   const delai=()=>Math.max(1.3,2.6-B.niveau*.2);
   const dire=(t,coul)=>{B.texte={t,coul,r:.7}};
@@ -18,6 +18,8 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
     B.cible={cote,type,t:0,dur:delai()};B.avant=B.cible;
   };
   // cote : -1 gauche, 1 droite
+  // Mémoire du combat : quel coup était demandé, quand, et s'il a touché. Le jeu apprend le joueur avec ça.
+  const retenir=(k,ok)=>{const t=performance.now();B.histoire.push({type:k.type,cote:k.cote,debut:t-k.t*1000,t,ok})};
   const NOTES={parfait:['Parfait !',20,JAUNE],bien:['Bien !',15,'#9BE870'],presque:['Presque',10,'#8FD3FF'],touche:['Touché',5,'#fff']};
   // La bonne main au bon moment suffit pour toucher ; la qualité du geste est notée ensuite.
   const noter=(voulu,x)=>{
@@ -35,9 +37,9 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   const impact=(cote,force,seuil=3.2)=>{
     const k=B.cible;if(!k||B.ko>0||k.cote!==cote||k.t<=.12||force<seuil)return false;
     const haut=!k.type.endsWith('corps'),pts=NOTES.touche[1]+Math.min(10,Math.floor((B.serie+1)/3)*2);
-    B.poing={cote,type:k.type,t:0};B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;B.notes.touche++;B.score+=pts;B.pv-=force>=7?2:force>=5?1.5:1;
+    B.poing={cote,type:k.type,t:0};B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;B.notes.touche++;B.score+=pts;B.pv-=force>=7?2:force>=5?1.5:1;B.forceMax=Math.max(B.forceMax,force);
     B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;dire('Touché !','#fff');B.texte.r=.95;B.texte.pts=`${force.toFixed(1)} g`;
-    beep(haut?260:180,.09,'square',.05+Math.min(.09,force*.012));B.attente={cote,type:k.type,t:.65};B.cible=null;B.pauseCible=.45;
+    beep(haut?260:180,.09,'square',.05+Math.min(.09,force*.012));B.attente={cote,type:k.type,t:.65};retenir(k,true);B.cible=null;B.pauseCible=.45;
     if(B.pv<=0)gagne();return true;
   };
   // L'image a jugé le geste que la manette avait déjà compté : on ajoute la note, sans compter deux fois.
@@ -55,7 +57,7 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
       const pts=N[1]+Math.min(10,Math.floor(B.serie/3)*2);B.score+=pts;B.pv--;
       B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;dire(`${N[0]}${r.mot}`,N[2]);B.texte.r=.95;B.texte.pts=`+${pts}`;
       beep(haut?260:180,.09,'square',.09);setTimeout(()=>beep(r.n==='parfait'?784:haut?520:360,.09,'square',.05),50);
-      B.cible=null;B.pauseCible=.45;
+      retenir(k,true);B.cible=null;B.pauseCible=.45;
       if(B.pv<=0)gagne();
       return N[0]+r.mot;
     }
@@ -72,7 +74,7 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
     if(B.texte&&(B.texte.r-=dt)<=0)B.texte=null;
     if(B.ko>0){B.ko-=dt;if(B.ko<=0){B.niveau++;nouveau();B.pauseCible=.5}return}
     B.temps-=dt;if(B.temps<=0){B.temps=0;fin();return}
-    if(B.cible){B.cible.t+=dt;if(B.cible.t>B.cible.dur+.25){B.cible=null;B.pauseCible=.45;B.serie=0;B.rates++;dire('Raté','#fff');beep(130,.18,'sawtooth',.05)}}
+    if(B.cible){B.cible.t+=dt;if(B.cible.t>B.cible.dur+.25){retenir(B.cible,false);B.cible=null;B.pauseCible=.45;B.serie=0;B.rates++;dire('Raté','#fff');beep(130,.18,'sawtooth',.05)}}
     else if((B.pauseCible-=dt)<=0)nouvelleCible();
   };
 
