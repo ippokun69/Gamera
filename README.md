@@ -59,3 +59,7 @@ Bouton « Joueur : adulte / enfant » dans le menu. En mode enfant :
 - le centre reste fixe pendant toute la partie (3 repères au sol, à environ 35 cm, restent donc justes) ;
 - une réglette en bas montre où se trouve l'enfant ;
 - s'il va trop loin sur le côté, le jeu ralentit et une flèche lui dit de revenir.
+
+## Version 18 : hystérésis partout
+Chaque geste a deux seuils : un haut pour entrer, un bas pour sortir (tableau `SEUILS` dans `jeu.js`, adulte et enfant). Entre les deux, l'état ne change pas. Valable pour les couloirs, le saut, l'accroupi et l'alerte « trop loin ». Un état tenu plus de 2,5 s recale la hauteur, pour ne jamais rester bloqué.
+- **Mode boxe** (`boxe.js`) : 60 secondes, cibles bleue (main gauche) ou rouge (main droite), à la tête ou au corps. Un coup est reconnu si le bras se tend vite (vu à plat ou en 3D grâce à `worldLandmarks`) ; il faut ramener le bras avant le coup suivant. Clavier : A/Z tête, Q/S corps.

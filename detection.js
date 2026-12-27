@@ -82,6 +82,7 @@ export function lirePose(video) {
     epaules: { x: (eg.x + ed.x) / 2, y: (eg.y + ed.y) / 2, l: Math.hypot(eg.x - ed.x, eg.y - ed.y) },
     hanches: hanchesVues ? { x: (hg.x + hd.x) / 2, y: (hg.y + hd.y) / 2 } : null,
     points: lm.map(pt),
+    monde: res.worldLandmarks?.[0] || null, // mêmes points en mètres et en 3D
   };
 }
 
