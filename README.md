@@ -184,3 +184,6 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 - En combat, le jeu sait quel coup il demande : chaque coup qui touche devient un exemple du joueur. Plus besoin de séance pour commencer. Simulé avec des enregistrements réels, jugé sur une autre séance : 17 coups justes sur 50 pour un inconnu, 32 après un combat, 40 après deux. Le profil garde 4 séances et 4 combats. Tout reste sur l'appareil.
 - Buste : l'inclinaison donnée par MediaPipe est fausse (0° quand le joueur est penché de 35°). Elle vient maintenant de la hauteur de la tête au-dessus des épaules et de la longueur du torse à l'image. La rotation suit plus vite, et les hanches tournent avec les épaules.
 - « Test du buste » : 11 étapes pour régler le recul, coupé pour l'instant (`RECUL` dans `avatar.js`).
+
+## Version 49 : combat à la 3e personne
+Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.

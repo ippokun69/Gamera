@@ -7,7 +7,7 @@
 <meta name="description" content="Jeu de course à trois couloirs contrôlé par les mouvements du corps grâce à la caméra et à MediaPipe.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="style.css?v=49">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5BC0EB">
 <link rel="icon" href="icons/icone-192.png">
@@ -66,7 +66,7 @@
 <button id="bLabo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16l4-5 3 3 5-8"/></svg>Labo</button>
 </div>
 <details class="plus"><summary>Réglages</summary><div class="puces">
-<button class="pour-boxe" id="bGarde" type="button" hidden></button><button class="pour-boxe bSensi" type="button" hidden></button><button id="bVies" type="button">Vies : illimitées</button><button id="bCouloir" type="button">Couloirs : par position</button><button id="bReglage" type="button">Régler la caméra</button><button class="pour-boxe" id="bCharger" type="button" hidden>Charger des séances</button><button class="pour-boxe" id="bOublier" type="button" hidden>Oublier mes coups</button><button id="bIA" type="button">IA : auto</button><button id="bDbg" type="button">Voir la détection</button><button id="bVoirCam" type="button">Voir ma caméra</button><button id="bKey" type="button">Clavier</button><button id="bInstall" type="button" hidden>Installer l’appli</button><input id="seaCharger" type="file" accept=".json,application/json" multiple hidden>
+<button class="pour-boxe" id="bVue3" type="button" hidden></button><button class="pour-boxe" id="bGarde" type="button" hidden></button><button class="pour-boxe bSensi" type="button" hidden></button><button id="bVies" type="button">Vies : illimitées</button><button id="bCouloir" type="button">Couloirs : par position</button><button id="bReglage" type="button">Régler la caméra</button><button class="pour-boxe" id="bCharger" type="button" hidden>Charger des séances</button><button class="pour-boxe" id="bOublier" type="button" hidden>Oublier mes coups</button><button id="bIA" type="button">IA : auto</button><button id="bDbg" type="button">Voir la détection</button><button id="bVoirCam" type="button">Voir ma caméra</button><button id="bKey" type="button">Clavier</button><button id="bInstall" type="button" hidden>Installer l’appli</button><input id="seaCharger" type="file" accept=".json,application/json" multiple hidden>
 </div></details>
 <div id="aide" hidden><div class="moves pour-boxe" hidden>
 <div class="mv"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="17" cy="28" r="13" fill="#FFC928"/><circle cx="41" cy="28" r="13" fill="#F0641E"/></svg><div><b>Direct</b><span>jaune : à la tête, orange : au corps</span></div></div>
@@ -85,7 +85,7 @@
 <p class="tip pc touches"><kbd>Entrée</kbd> jouer avec la caméra · <kbd>Échap</kbd> pause · <kbd>F</kbd> plein écran · <kbd>D</kbd> voir la détection · <kbd>V</kbd> voir ma caméra</p>
 <p class="tip">La première fois, autorise la caméra : l’image reste sur ton appareil, rien n’est envoyé.</p>
 </div>
-<p class="version"><b>Version 48</b></p>
+<p class="version"><b>Version 49</b></p>
 </div>
 <div id="msg" hidden><div class="big" id="mBig"></div><div class="sub" id="mSub"></div></div>
 <div class="card" id="end" hidden>
@@ -96,6 +96,6 @@
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
-<script type="module" src="jeu.js?v=48"></script>
+<script type="module" src="jeu.js?v=49"></script>
 </body>
 </html>

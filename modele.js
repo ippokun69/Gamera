@@ -31,7 +31,7 @@ export async function chargerModele(T,source){
     p.frustumCulled=false;p.castShadow=true;p.receiveShadow=true;p.position.set(0,0,0);p.quaternion.identity();p.scale.set(1,1,1);
     // chaque gant a sa propre matière, pour s'éclairer seul ; vu en miroir, le gant gauche du modèle est à droite de l'écran
 const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
-    if(c){p.material=p.material.clone();gants[c].push({m:p.material,c:p.material.color.clone()})}
+    if(c){p.material=p.material.clone();gants[c].push({p,m:p.material,c:p.material.color.clone()})}
   }
   for(const p of peaux)groupe.add(p);
   for(const b of repos.keys()){b.matrixAutoUpdate=false;b.matrixWorldAutoUpdate=false}
@@ -45,6 +45,8 @@ const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
   const suit=(n,d,q)=>{const a=D0[n].clone().applyQuaternion(q);return new T.Quaternion().setFromUnitVectors(a.normalize(),d.clone().normalize()).multiply(q)};
   return{
     groupe,
+    // tenue : change la couleur des matières dont le nom contient ce mot
+    teindre(mot,couleur){for(const p of peaux)if(p.material&&p.material.name&&p.material.name.includes(mot)){if(!p.userData.propre){p.material=p.material.clone();p.userData.propre=1;for(const g of['G','D'])for(const x of gants[g])if(x.p===p)x.m=p.material}p.material.color.set(couleur);for(const g of['G','D'])for(const x of gants[g])if(x.m===p.material)x.c.set(couleur)}},
     // P : articulations {c, bassin, tete, sG…oD}, D (main droite) du côté des x positifs ; rotTete et pouces sont facultatifs
     poser(P){
       const lat=P.sD.clone().sub(P.sG),hl=P.hD.clone().sub(P.hG),axe=P.c.clone().sub(P.bassin),q={},rel=(a,b)=>A0[b].clone().sub(A0[a]).multiplyScalar(K);
@@ -52,8 +54,8 @@ const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
       // Le dos garde sa courbe : chaque vertèbre part de la précédente, puis on répartit l'écart jusqu'aux épaules.
       const p1=P.bassin,milieu=A0.colonne?'colonne':'torse',p2=p1.clone().add(rel('bassin',milieu).applyQuaternion(q.bassin)),p3=A0.colonne?p2.clone().add(rel('colonne','torse').applyQuaternion(q.colonne)):p2.clone(),p4=P.c.clone().add(MI.clone().sub(A0.cou).multiplyScalar(-K).applyQuaternion(q.torse)),e=p4.clone().sub(p3.clone().add(rel('torse','cou').applyQuaternion(q.torse)));
       placer('bassin',p1,q.bassin);placer('colonne',p2.addScaledVector(e,.35),q.colonne);placer('torse',p3.addScaledVector(e,.75),q.torse);
-      const dt=P.tete.clone().sub(P.c),qt=P.rotTete||base('tete',(P.crane?P.crane.clone().sub(P.cou):V(0,1,0)).normalize().multiplyScalar(.6).add(V(0,.4,0)),lat.clone().multiplyScalar(.2).add(V(.8,0,0)));
-      const qc=base('cou',dt.clone().normalize().add(V(0,.6,0)),lat.clone().add(V(1,0,0)));placer('cou',p4,qc);placer('tete',p4.clone().add(rel('cou','tete').applyQuaternion(qc)),qt);
+      const dt=P.tete.clone().sub(P.c),qt=P.rotTete||base('tete',(P.crane?P.crane.clone().sub(P.cou):V(0,1,0)).normalize().multiplyScalar(.6).add(V(0,.4,0)),lat.clone().multiplyScalar(.2).add(V(.8*(P.face||1),0,0)));
+      const qc=base('cou',dt.clone().normalize().add(V(0,.6,0)),lat.clone().add(V(P.face||1,0,0)));placer('cou',p4,qc);placer('tete',p4.clone().add(rel('cou','tete').applyQuaternion(qc)),qt);
       for(const[s,g]of[['L','D'],['R','G']]){
         const S=P['s'+g],C=P['c'+g],W=P['p'+g],ep=A0['epaule'+s]?P.c.clone().add(A0['epaule'+s].clone().sub(MI).multiplyScalar(K).applyQuaternion(q.torse)):S,eps=S.clone().sub(ep).add(V(0,0,1e-4)),b=C.clone().sub(S),a=W.clone().sub(C),qb=suit('bras'+s,b,q.torse),qa=suit('avant_bras'+s,a,qb);
         if(A0['epaule'+s])placer('epaule'+s,ep,suit('epaule'+s,eps,q.torse),eps.length());placer('bras'+s,S,qb,b.length());placer('avant_bras'+s,C,qa,a.length());

@@ -1,6 +1,6 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=48';
+import {chargerModele} from './modele.js?v=49';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -15,9 +15,13 @@ export async function creerAvatar(cv){
   const tapis=decor(new T.BoxGeometry(COIN*2+1,.3,COIN*2+1),new T.MeshStandardMaterial({color:'#5f78a8',roughness:.95}),0,SOL-.15,0);tapis.receiveShadow=true;
   const rond=decor(new T.RingGeometry(2.1,2.2,64),new T.MeshBasicMaterial({color:'#c9d6f2',transparent:true,opacity:.5}),0,SOL+.012,0);rond.rotation.x=-Math.PI/2;
   for(const x of[-1,1])for(const z of[-1,1])decor(new T.CylinderGeometry(.13,.13,3.1,16),new T.MeshStandardMaterial({color:x*z>0?'#d6334c':'#2e6fd0',roughness:.45}),x*COIN,SOL+1.5,z*COIN);
-  const cotesRing={gauche:[]};
+  const cotesRing={gauche:[],arriere:[]};
   [['#e8edf8',2.75],['#d6334c',2.05],['#e8edf8',1.35]].forEach(([c,y])=>{const m=new T.MeshStandardMaterial({color:c,roughness:.5}),g=new T.CylinderGeometry(.045,.045,COIN*2,10);
-    decor(g,m,0,SOL+y,-COIN).rotation.z=Math.PI/2;for(const x of[-1,1]){const o=decor(g,m,x*COIN,SOL+y,0);o.rotation.x=Math.PI/2;if(x<0)cotesRing.gauche.push(o)}});
+    {const o=decor(g,m,0,SOL+y,-COIN);o.rotation.z=Math.PI/2;cotesRing.arriere.push(o)}for(const x of[-1,1]){const o=decor(g,m,x*COIN,SOL+y,0);o.rotation.x=Math.PI/2;if(x<0)cotesRing.gauche.push(o)}});
+  // Cordes du fond et éclairage de face, seulement pour la vue à la 3e personne
+  const cordes3=[['#e8edf8',2.75],['#d6334c',2.05],['#e8edf8',1.35]].map(([c,y])=>{const o=decor(new T.CylinderGeometry(.045,.045,COIN*2,10),new T.MeshStandardMaterial({color:c,roughness:.5}),0,SOL+y,COIN);o.rotation.z=Math.PI/2;o.visible=false;return o});
+  const lampe3=new T.DirectionalLight('#ffffff',2.1);lampe3.position.set(2.5,5,-6);lampe3.visible=false;sc.add(lampe3);
+  const public3=new T.Group();public3.visible=false;sc.add(public3);{const g=new T.SphereGeometry(.42,10,8),m=['#39406f','#2f355f','#444c82'].map(c=>new T.MeshBasicMaterial({color:c,fog:false}));for(let k=0;k<3;k++)for(let i=-13;i<=13;i++){const o=new T.Mesh(g,m[(i+k+30)%3]);o.position.set(i*1.02+(k%2)*.5,SOL+.4+k*.85,9+k*1.3);o.userData.y=o.position.y;public3.add(o)}}
   const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.55,...o}),PEAU=mat('#e2a77f'),TENUE=mat('#1f8f86'),SHORT=mat('#22324d'),BOTTE=mat('#f4f6fa');
   const simple=new T.Group();sc.add(simple);const ajoute=m=>{m.castShadow=true;simple.add(m);return m},boule=(R,m)=>ajoute(new T.Mesh(new T.SphereGeometry(R,28,20),m));
   const os=(R,R2,m)=>{const o=ajoute(new T.Mesh(new T.CylinderGeometry(R2,R,1,20),m));o.userData.a=boule(R,m);o.userData.b=boule(R2,m);return o};
@@ -25,7 +29,7 @@ export async function creerAvatar(cv){
   const tronc=os(.36,.46,TENUE),bassin=boule(.38,SHORT),tete=boule(.38,PEAU),cou=os(.15,.15,PEAU),bandeau=ajoute(new T.Mesh(new T.TorusGeometry(.365,.055,12,36),mat('#ffd23f')));
   const yeux=[-1,1].map(()=>boule(.055,mat('#1b2a41',{roughness:.2}))),nez=boule(.06,PEAU);
   const B={};for(const c of['G','D'])B[c]={epaule:boule(.21,TENUE),haut:os(.16,.13,PEAU),avant:os(.13,.11,PEAU),gant:boule(.27,mat(c==='G'?'#2e9be6':'#ee4266')),pouce:boule(.12,mat(c==='G'?'#2e9be6':'#ee4266')),cuisse:os(.2,.16,SHORT),tibia:os(.15,.11,PEAU),pied:boule(.17,BOTTE)};
-  const cam=new T.PerspectiveCamera(32,1,.1,50),cote=new T.PerspectiveCamera(32,1,.1,50);let az=0,el=.08,drag=null,lisse=null,eclat={G:null,D:null};
+  const cam=new T.PerspectiveCamera(32,1,.1,50),cote=new T.PerspectiveCamera(32,1,.1,50),cam3=new T.PerspectiveCamera(40,1,.1,60);let adv=null,secousse=0,az=0,el=.08,drag=null,lisse=null,eclat={G:null,D:null};
   cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});
   cv.addEventListener('pointermove',e=>{if(!drag)return;az-=(e.clientX-drag[0])*.008;el=borne(el+(e.clientY-drag[1])*.006,-.2,1.2);drag=[e.clientX,e.clientY]});
   for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>{drag=null});
@@ -49,7 +53,7 @@ export async function creerAvatar(cv){
   return{
     // p : pose ; asp : largeur/hauteur ; av : avancée des poings (0 à 1, ou null) ; ref : position de départ
     // longueurs des bras mesurées bras en croix, en largeurs d'épaules
-    mesures:null,mocap:null,guide:null,decale:0,elan:.75,
+    mesures:null,mocap:null,guide:null,vue3:false,decale:0,elan:.75,
     // vrai : comme si on regardait quelqu'un d'autre (sa gauche est à droite de l'écran) ; faux : miroir
     inverse:false,
     orient:{G:null,D:null},
@@ -135,6 +139,14 @@ export async function creerAvatar(cv){
       }else if(suivi){avancer(dt);this.placer()}
       const guide=!fixe&&suivi&&this.guide?this.guide:null;
       const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const n=r.getSize(new T.Vector2());if(n.x!==w||n.y!==h)r.setSize(w,h,false);
+      const v3=this.vue3;for(const o of cordes3)o.visible=v3;for(const o of cotesRing.arriere)o.visible=!v3;lampe3.visible=public3.visible=v3;if(adv)adv.groupe.visible=v3;
+      if(v3){
+        for(const k of['G','D'])fant[k].visible=false;for(const o of cotesRing.gauche)o.visible=true;
+        secousse*=Math.exp(-dt/.09);const t=performance.now()/1000,tr=secousse*.09;for(const o of public3.children)o.position.y=o.userData.y+Math.sin(t*4+o.position.x*1.7)*.05;
+        // derrière l'épaule droite du joueur ; sur un écran étroit, la caméra recule
+        const a=w/h,rec=a<1.3?(1.3-a)*4:0;cam3.aspect=a;cam3.position.set(-3.45+Math.sin(t*61)*tr,1.05+Math.sin(t*73)*tr,-4.9-rec);cam3.lookAt(.1,-1.05,1.55);cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
+        r.setScissorTest(false);r.shadowMap.needsUpdate=true;r.setViewport(0,0,w,h);r.render(sc,cam3);return;
+      }
       const R=8.8,m=w/2|0;cam.aspect=cote.aspect=m/h;cam.position.set(Math.sin(az)*Math.cos(el)*R,-1+Math.sin(el)*R,Math.cos(az)*Math.cos(el)*R);cam.lookAt(0,-1.2,.2);cote.position.set(-R,-.7,.5);cote.lookAt(0,-1.2,.5);
       if(this.decale)cam.setViewOffset(m,h,-this.decale,0,m,h);else cam.clearViewOffset();r.setScissorTest(true);r.shadowMap.needsUpdate=true;for(const[c,x]of[[cam,0],[guide?cam:cote,m]]){
         // Copier un coup : le modèle à droite, vu de face lui aussi
@@ -144,6 +156,29 @@ export async function creerAvatar(cv){
     // Modèle 3D : celui du jeu, ou un fichier .glb du joueur. S'il ne se charge pas, le personnage simple reste.
     async charger(source){const m=await chargerModele(T,source);if(modele)sc.remove(modele.groupe);modele=m;sc.add(m.groupe);simple.visible=false},
     get aModele(){return!!modele},
+    // ---------- combat à la 3e personne ----------
+    async preparerAdversaire(source){if(adv)return;adv=await chargerModele(T,source);sc.add(adv.groupe);adv.groupe.visible=false},
+    get adversairePret(){return!!adv},
+    secouer(f=1){secousse=Math.min(2,secousse+f)},
+    // P : pose de l'animation, vue de face. touche : 1 au moment du coup, puis 0. ko : 0 debout, 1 au sol. couleur : sa tenue.
+    placerAdversaire(P,{touche=0,cote=1,haut=true,force=3,ko=0,couleur='#2EC4B6'}={}){
+      if(!adv)return;pencher(P,ANIM);
+      const ZA=2.8,k=touche*touche*(3-2*touche)*Math.min(1.7,.55+force*.14),pieds=P.aG.clone().add(P.aD).multiplyScalar(.5);
+      for(const n in P){
+        const p=P[n],bas=/^[gao][GD]$/.test(n),bs=n==='bassin'||/^h[GD]$/.test(n),te=/^(tete|crane|cou)$/.test(n);
+        if(!bas&&k>0){if(haut){p.x-=cote*k*(te?.34:bs?.02:.14);p.z-=k*(te?.42:bs?.05:.2);if(te)p.y-=k*.05}else{p.z+=k*(bs?-.3:.12);p.y-=k*(bs?.06:.26)}}
+        // K.-O. : il bascule en arrière autour de ses pieds
+        if(ko>0){const a=ko*1.5,y=p.y-SOL,z=p.z-pieds.z;p.y=SOL+Math.max(bas?.1:.12+.26*Math.sin(a),y*Math.cos(a)+z*Math.sin(a)*.2);p.z=pieds.z+z*Math.cos(a)-y*Math.sin(a)*.82}
+        p.x=-p.x;p.z=ZA-p.z;
+      }
+      P.face=-1;adv.poser(P);if(adv.tenue!==couleur){adv.tenue=couleur;adv.teindre('Short',couleur);adv.teindre('Gants','#2a3558')}
+      this.cibles={tete:P.tete.clone().lerp(P.crane,.45),corps:P.c.clone().lerp(P.bassin,.62)};
+    },
+    // Où dessiner une cible à l'écran : cote -1 = main gauche du joueur, à gauche de l'écran
+    viser(cote,type,w,h){
+      if(!this.cibles)return null;const b=type==='uppercut'?this.cibles.tete.clone().add(V(0,-.42,0)):(type.endsWith('corps')?this.cibles.corps:this.cibles.tete).clone();
+      b.x-=cote*(type.startsWith('crochet')?.4:type==='uppercut'?.1:.17);b.z-=.35;b.project(cam3);return{x:(b.x+1)/2*w,y:(1-b.y)/2*h};
+    },
     V,
     // Animation : articulations déjà prêtes, sans passer par la caméra
     montrer(P){fixe=pencher(P,ANIM)},

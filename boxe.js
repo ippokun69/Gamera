@@ -38,7 +38,7 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
     const k=B.cible;if(!k||B.ko>0||k.cote!==cote||k.t<=.12||force<seuil)return false;
     const haut=!k.type.endsWith('corps'),pts=NOTES.touche[1]+Math.min(10,Math.floor((B.serie+1)/3)*2);
     B.poing={cote,type:k.type,t:0};B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;B.notes.touche++;B.score+=pts;B.pv-=force>=7?2:force>=5?1.5:1;B.forceMax=Math.max(B.forceMax,force);
-    B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;dire('Touché !','#fff');B.texte.r=.95;B.texte.pts=`${force.toFixed(1)} g`;
+    B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;B.toucheType=k.type;B.force=force;dire('Touché !','#fff');B.texte.r=.95;B.texte.pts=`${force.toFixed(1)} g`;
     beep(haut?260:180,.09,'square',.05+Math.min(.09,force*.012));B.attente={cote,type:k.type,t:.65};retenir(k,true);B.cible=null;B.pauseCible=.45;
     if(B.pv<=0)gagne();return true;
   };
@@ -55,7 +55,7 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
       const r=noter(k.type,x),N=NOTES[r.n],haut=!k.type.endsWith('corps');
       B.poing={cote,type:k.type,t:0};B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;B.notes[r.n]++;
       const pts=N[1]+Math.min(10,Math.floor(B.serie/3)*2);B.score+=pts;B.pv--;
-      B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;dire(`${N[0]}${r.mot}`,N[2]);B.texte.r=.95;B.texte.pts=`+${pts}`;
+      B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;B.toucheType=k.type;B.force=x.force||3;dire(`${N[0]}${r.mot}`,N[2]);B.texte.r=.95;B.texte.pts=`+${pts}`;
       beep(haut?260:180,.09,'square',.09);setTimeout(()=>beep(r.n==='parfait'?784:haut?520:360,.09,'square',.05),50);
       retenir(k,true);B.cible=null;B.pauseCible=.45;
       if(B.pv<=0)gagne();
@@ -85,8 +85,11 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   // flèche : montre le chemin du poing
   const fleche=(x,y,r,type,s,f)=>{for(const [coul,l] of [['#fff',r*.62],[f,r*.34]]){c.strokeStyle=coul;c.lineWidth=l;c.lineCap='round';c.lineJoin='round';c.beginPath();if(type==='uppercut'){c.moveTo(x,y+r*3.6);c.lineTo(x,y+r*1.5);c.moveTo(x-r*.6,y+r*2.1);c.lineTo(x,y+r*1.5);c.lineTo(x+r*.6,y+r*2.1)}else{c.moveTo(x+s*r*2.1,y+r*2.3);c.quadraticCurveTo(x+s*r*3.4,y,x+s*r*1.5,y);c.moveTo(x+s*r*2.1,y-r*.6);c.lineTo(x+s*r*1.5,y);c.lineTo(x+s*r*2.1,y+r*.6)}c.stroke()}};
 
-  const dessin=(affichage=true)=>{
+  const etoile=(x,y,r,f,n=9)=>{c.fillStyle=f;c.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n,q=i%2?r*.5:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath();c.fill()};
+  // viser3 : donné par la vue à la 3e personne ; on ne dessine alors que les cibles et l'affichage, par-dessus la scène 3D
+  const dessin=(affichage=true,viser3=null)=>{
     const [W,H]=taille(),cx=W/2;
+    if(viser3)c.clearRect(0,0,W,H);else{
     // salle, public, ring
     c.fillStyle='#2B2D5B';c.fillRect(0,0,W,H);
     c.fillStyle='rgba(255,255,255,.07)';for(const x of[.2,.5,.8]){c.beginPath();c.moveTo(W*x-H*.04,0);c.lineTo(W*x+H*.04,0);c.lineTo(W*x+H*.35,H*.7);c.lineTo(W*x-H*.35,H*.7);c.fill()}
@@ -112,18 +115,20 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
     else{for(const s of[-1,1]){rond(tx+s*H*.06,hy-H*.01,H*.034,'#fff');rond(tx+s*H*.055,hy-H*.005,H*.016,ENCRE)}c.strokeStyle=ENCRE;c.lineWidth=H*.012;c.beginPath();c.moveTo(tx-H*.05,hy+H*.075);c.quadraticCurveTo(tx,hy+H*.055,tx+H*.05,hy+H*.075);c.stroke()}
     for(const s of[-1,1])gant(s*H*.25,H*.5+b*2+(s>0?Math.sin(B.t*4+1)*H*.01:0),H*.058,ENCRE,s);
     c.restore();
+    }
+    if(viser3&&B.touche>0&&B.toucheType){const p=viser3(B.toucheCote,B.toucheType,W,H),k=1-B.touche/.3;if(p){c.globalAlpha=1-k*k;etoile(p.x,p.y,H*(.05+.09*k)*Math.min(1.6,.7+(B.force||3)*.1),JAUNE);etoile(p.x,p.y,H*(.03+.05*k),'#fff');c.globalAlpha=1}}
     // cible : bleue pour la main gauche, rouge pour la droite ; l'anneau se referme avec le temps
     if(affichage&&B.cible&&B.ko<=0){
-      const q=B.cible,p=lieu(q.cote,q.type,W,H),[f,ft]=couleurs[q.type],r=H*.066,reste=1-q.t/q.dur;
+      const q=B.cible,p=viser3?viser3(q.cote,q.type,W,H)||lieu(q.cote,q.type,W,H):lieu(q.cote,q.type,W,H),[f,ft]=couleurs[q.type],r=H*(viser3?.046:.066),reste=1-q.t/q.dur;
       rond(p.x,p.y,r*1.14,'#fff');rond(p.x,p.y,r,f);symbole(c,p.x,p.y,r,q.type,q.cote<0?'G':'D');c.textAlign='left';
       c.strokeStyle='#fff';c.lineWidth=H*.012;c.beginPath();c.arc(p.x,p.y,r*(1.25+reste*1.1),0,7);c.stroke();
       if(!q.type.startsWith('direct'))fleche(p.x,p.y,r,q.type,q.cote,f);
       const s=H*.042,t=TITRES[q.type];
-      c.font=`800 ${s}px 'Baloo 2',sans-serif`;c.textBaseline='middle';const w=c.measureText(t).width+s*1.4,x=Math.max(6,Math.min(W-w-6,cx+q.cote*H*.58-w/2)),yt=H*.79;
+      c.font=`800 ${s}px 'Baloo 2',sans-serif`;c.textBaseline='middle';const w=c.measureText(t).width+s*1.4,x=Math.max(6,Math.min(W-w-6,cx+q.cote*H*(viser3?.45:.58)-w/2)),yt=H*(viser3?.9:.79);
       c.fillStyle=f;boite(x,yt-s*.8,w,s*1.6,s*.8);c.fill();c.fillStyle=ft;c.textAlign='center';c.fillText(t,x+w/2,yt+s*.05);c.textAlign='left';
     }
     // gants du joueur
-    for(const s of[-1,1]){
+    if(!viser3)for(const s of[-1,1]){
       let x=cx+s*H*.4,y=H*.93+Math.sin(B.t*3+s)*H*.008,r=H*.1;
       if(B.poing&&B.poing.cote===s){const m=Math.sin(Math.PI*Math.min(1,B.poing.t/.28)),p=lieu(s,B.poing.type,W,H);x+=(p.x-x)*m;y+=(p.y-y)*m;r*=1-m*.35;if(B.poing.type.startsWith('crochet'))x+=s*H*.22*Math.sin(Math.PI*2*Math.min(.5,B.poing.t/.28));if(B.poing.type==='uppercut')y+=H*.12*Math.sin(Math.PI*2*Math.min(.5,B.poing.t/.28))}
       // le gant à utiliser prend la couleur du coup demandé
@@ -140,5 +145,5 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
     if(B.texte){const z=H*(B.ko>0?.13:.075);c.font=`800 ${z}px 'Baloo 2',sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=z*.18;c.lineJoin='round';c.strokeStyle=ENCRE;const y=H*.5-(.7-Math.min(.7,B.texte.r))*H*.08;c.strokeText(B.texte.t,cx,y);c.fillStyle=B.texte.coul;c.fillText(B.texte.t,cx,y);if(B.texte.pts){c.font=`800 ${z*.8}px 'Baloo 2',sans-serif`;c.strokeText(B.texte.pts,cx,y+z*1.1);c.fillText(B.texte.pts,cx,y+z*1.1)}c.textAlign='left'}
     c.textBaseline='top';
   };
-  return{B,reset,coup,geste,impact,qualifier,maj,dessin};
+  return{B,couleurAdversaire:()=>COULEURS[(B.niveau-1)%COULEURS.length],reset,coup,geste,impact,qualifier,maj,dessin};
 }

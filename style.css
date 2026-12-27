@@ -193,3 +193,6 @@ body.sanscam #dbg{visibility:hidden}
 @media (max-width:700px),(max-height:560px){#animListe{width:auto;right:14px;top:48px;flex-direction:row;overflow-x:auto}#perso #animListe button{flex:none}}
 @media (min-height:1000px){#perso button{font-size:17px}#animListe{width:180px}#perso #animListe button{font-size:16px;min-height:44px}.card#menu{zoom:1.15}}
 @media (min-height:1300px){.card#menu{zoom:1.35}#persoBoutons,#animListe,#animBarre,#persoInfo,.pvue,#persoForce{zoom:1.25}}
+
+/* combat à la 3e personne : la scène 3D sous le jeu */
+#persoVue.fond{position:fixed;inset:0;width:100%;height:100%;z-index:0;cursor:default}#persoVue.fond~#game{background:transparent}
