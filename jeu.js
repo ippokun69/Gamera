@@ -1,4 +1,4 @@
-import * as D from './detection.js?v=7';
+import * as D from './detection.js?v=8';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -56,7 +56,7 @@ const update=dt=>{
 };
 
 /* ---------- dessin ---------- */
-const P=d=>{const s=1/(1+Math.max(d,-.1)*7),s0=1/8,t=(s-s0)/(1-s0),hz=H*.34,by=H*1.02;return{y:hz+(by-hz)*t,t}};
+const P=d=>{const s=1/(1+Math.max(d,-.1)*7),s0=1/8,t=(s-s0)/(1-s0),hz=H*.34,by=H*.95;return{y:hz+(by-hz)*t,t}};
 const half=t=>W*.04+Math.min(W,H*1.9)*.42*t;
 const laneX=(l,t)=>W/2+(l-1)*half(t)*2/3;
 
@@ -144,11 +144,17 @@ const say=(a,b='')=>{screen('msg');$('mBig').textContent=a;$('mSub').textContent
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const countdown=async(text,sub,n)=>{for(let i=n;i>0;i--){say(`${text} ${i}`,sub);beep(440,.08,'triangle');await sleep(1000)}};
 
-const play=async()=>{reset();await countdown('Prêt ?',G.input==='cam'?'Reste au centre, debout':(matchMedia('(pointer:coarse)').matches?'Glisse le doigt : gauche, droite, haut, bas':'Flèches pour jouer'),3);beep(880,.2,'triangle');screen('none');G.mode='play'};
+const play=async()=>{reset();await countdown('Prêt ?',G.input==='cam'?'Reste au centre, debout':(matchMedia('(pointer:coarse)').matches?'Glisse le doigt : gauche, droite, haut, bas':'Flèches pour jouer · Échap pour la pause'),3);beep(880,.2,'triangle');screen('none');G.mode='play'};
 const over=()=>{G.mode='over';G.best=Math.max(G.best,Math.floor(G.dist));try{localStorage.setItem('c3c-record',G.best)}catch(e){}$('eT').textContent=Math.floor(G.dist)>=G.best?'Nouveau record !':'Bien couru !';$('eS').textContent=`${Math.floor(G.dist)} m parcourus · ${G.coins} pièces · record : ${G.best} m`;screen('end');$('bRecal').hidden=G.input!=='cam'};
 
 /* ---------- clavier (test) ---------- */
+const pause=()=>{if(G.mode==='play'){G.mode='pausePC';$('pause').hidden=false}else if(G.mode==='pausePC'){G.mode='play';$('pause').hidden=true}};
 addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(k==='f'){$('bFs').click();return}
+  if(k==='d'){$('bDbg').click();return}
+  if(k==='escape'||k==='p'){if(G.mode==='play'||G.mode==='pausePC'){pause();e.preventDefault()}else if(G.mode==='over'){$('bMenu').click()}return}
+  if(k==='enter'){if(G.mode==='menu'&&!menu.hidden){$('bCam').click();e.preventDefault()}else if(G.mode==='over'){$('bAgain').click();e.preventDefault()}return}
   if(G.mode!=='play')return;
   if(e.key==='ArrowLeft')setLane(G.lane-1);
   else if(e.key==='ArrowRight')setLane(G.lane+1);
@@ -157,6 +163,8 @@ addEventListener('keydown',e=>{
   else return;
   e.preventDefault();
 });
+$('bReprendre').addEventListener('click',pause);
+$('bQuitter').addEventListener('click',()=>{$('pause').hidden=true;G.mode='menu';screen('menu')});
 
 /* ---------- glisser du doigt (test sur téléphone) ---------- */
 let doigt=null;
@@ -169,13 +177,15 @@ cv.addEventListener('pointerup',e=>{
   else if(dy<0)jump();else G.crouchT=.7;
 });
 cv.addEventListener('pointercancel',()=>{doigt=null});
-if(matchMedia('(pointer:coarse)').matches)$('bKey').textContent='Tester en glissant le doigt';
+const PC=matchMedia('(pointer:fine)').matches;
+if(!PC)$('bKey').textContent='Tester en glissant le doigt';
+else{$('bKey').textContent='Jouer au clavier';$('bFs').textContent='Plein écran (F)';$('bDbg').textContent='Voir la détection (D)';$('bCam').textContent='Jouer avec la webcam (Entrée)'}
 
 /* ---------- caméra + MediaPipe ---------- */
 const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
-let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,hyPrec=null;
+let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,eyPrec=null;
 
-const lisser=p=>{if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,hx:p.hanches.x,hy:p.hanches.y};return lissage}const a=.8;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.hx+=(p.hanches.x-lissage.hx)*a;lissage.hy+=(p.hanches.y-lissage.hy)*a;return lissage};
+const lisser=p=>{const h=p.hanches;if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,el:p.epaules.l,hy:h?h.y:null};return lissage}const a=.8;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.el+=(p.epaules.l-lissage.el)*a;lissage.hy=h?(lissage.hy==null?h.y:lissage.hy+(h.y-lissage.hy)*a):null;return lissage};
 
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 const dessinerSquelette=p=>{
@@ -185,7 +195,7 @@ const dessinerSquelette=p=>{
   dx.strokeStyle='#7BC950';dx.lineWidth=3;dx.lineCap='round';
   for(const [a,b] of OS){const A=p.points[a],B=p.points[b];if(A.v<.4||B.v<.4)continue;dx.beginPath();dx.moveTo(A.x*dbg.width,A.y*dbg.height);dx.lineTo(B.x*dbg.width,B.y*dbg.height);dx.stroke()}
   dx.fillStyle='#FFD23F';dx.beginPath();dx.arc(p.nez.x*dbg.width,p.nez.y*dbg.height,6,0,7);dx.fill();
-  if(base){dx.strokeStyle='rgba(255,255,255,.5)';dx.lineWidth=1;dx.setLineDash([4,4]);dx.beginPath();dx.moveTo(base.x*dbg.width,0);dx.lineTo(base.x*dbg.width,dbg.height);dx.stroke();dx.setLineDash([])}
+  if(base){dx.strokeStyle='rgba(255,255,255,.5)';dx.lineWidth=1;dx.setLineDash([4,4]);dx.beginPath();dx.moveTo(base.ex*dbg.width,0);dx.lineTo(base.ex*dbg.width,dbg.height);dx.stroke();dx.setLineDash([])}
 };
 
 const tick=()=>{
@@ -195,25 +205,26 @@ const tick=()=>{
   let p=null;try{p=D.lirePose(V)}catch(e){}
   dessinerSquelette(p);
   $('etat').textContent=`IA : ${D.mode||'…'} · caméra : ${V.videoWidth}×${V.videoHeight} · corps : ${p?'vu':'pas vu'} · ${fps} img/s`;
-  if(!p){lissage=null;if(base&&G.mode==='play'){lost+=1/30;if(lost>1){G.mode='pause';say('Je ne te vois plus','Reviens devant la télé, corps entier visible')}}return}
+  if(!p){lissage=null;if(base&&G.mode==='play'){lost+=1/30;if(lost>1){G.mode='pause';say('Je ne te vois plus','Reviens devant l’écran : épaules et tête visibles')}}return}
   lost=0;
   if(G.mode==='pause'){G.mode='play';screen('none')}
   const s=lisser(p);
   if(!base||G.mode!=='play')return;
-  const torse=Math.max(.08,base.hy-base.ey);
-  const off=s.hx-base.x, seuil=Math.max(.06,torse*.35), retour=seuil*.5;
+  // Tout se mesure sur les épaules (toujours visibles), à l'échelle du torse mesuré à la calibration.
+  const torse=base.torse;
+  const off=s.ex-base.ex, seuil=Math.max(.05,torse*.35), retour=seuil*.5;
   if(lane===1){if(off>seuil)lane=2;else if(off<-seuil)lane=0}
   else if(lane===2){if(off<retour)lane=off<-seuil?0:1}
   else{if(off>-retour)lane=off>seuil?2:1}
   setLane(lane);
-  const rise=(base.hy-s.hy)/torse;
-  // Saut : soit les hanches sont déjà montées, soit elles montent vite (détection plus précoce).
-  const vit=hyPrec==null?0:(hyPrec-s.hy)/torse/dtc; hyPrec=s.hy;
+  const rise=(base.ey-s.ey)/torse;
+  // Saut : épaules déjà montées, ou qui montent vite (détection plus précoce).
+  const vit=eyPrec==null?0:(eyPrec-s.ey)/torse/dtc; eyPrec=s.ey;
   const enSaut=rise>.12||(vit>1.6&&rise>.05);
   if(enSaut&&!prevRise)jump();
   prevRise=enSaut;
-  G.crouch=(s.ey-base.ey)/torse>.35;
-  if(Math.abs(off)<retour&&Math.abs(rise)<.06&&!G.crouch){base.ey+=(s.ey-base.ey)*.01;base.hy+=(s.hy-base.hy)*.01}
+  G.crouch=-rise>.35;
+  if(Math.abs(off)<retour&&Math.abs(rise)<.06)base.ey+=(s.ey-base.ey)*.01;
 };
 requestAnimationFrame(tick);
 
@@ -221,12 +232,15 @@ const calibrer=async()=>{
   G.mode='calib';base=null;
   say('Mets-toi au centre','Debout, en face du téléphone, à 2 ou 3 mètres');
   let vu=0;for(let i=0;i<60&&vu<20;i++){await sleep(50);if(lissage)vu++;else vu=0}
-  if(vu<20){say('Je ne te vois pas en entier','Recule un peu et vérifie que tes hanches sont visibles');await sleep(2500);return calibrer()}
+  if(vu<20){say('Je ne te vois pas','Recule un peu : tes épaules et ta tête doivent être bien visibles');await sleep(2500);return calibrer()}
   await countdown('Ne bouge plus','Je mémorise ta position',2);
   let n=0,x=0,ey=0,hy=0;
-  for(let i=0;i<20;i++){await sleep(40);if(lissage){x+=lissage.hx;ey+=lissage.ey;hy+=lissage.hy;n++}}
+  let el=0,nh=0;
+  for(let i=0;i<20;i++){await sleep(40);if(lissage){x+=lissage.ex;ey+=lissage.ey;el+=lissage.el;if(lissage.hy!=null){hy+=lissage.hy;nh++}n++}}
   if(n<10)return calibrer();
-  base={x:x/n,ey:ey/n,hy:hy/n};lane=1;prevRise=false;hyPrec=null;
+  // Hauteur du torse : épaules → hanches si les hanches sont vues, sinon estimée avec la largeur des épaules.
+  const torse=nh>n/2?Math.max(.06,hy/nh-ey/n):Math.max(.06,el/n*1.3);
+  base={ex:x/n,ey:ey/n,torse};lane=1;prevRise=false;eyPrec=null;
 };
 
 const demarrerCamera=async()=>{
@@ -253,7 +267,7 @@ $('bKey').addEventListener('click',()=>{beep(600,.05);G.input='key';play()});
 $('bAgain').addEventListener('click',()=>play());
 $('bRecal').addEventListener('click',async()=>{await calibrer();play()});
 $('bMenu').addEventListener('click',()=>{G.mode='menu';screen('menu')});
-$('bDbg').addEventListener('click',()=>{dbg.hidden=!dbg.hidden;$('bDbg').textContent=dbg.hidden?'Voir la détection':'Cacher la détection'});
+$('bDbg').addEventListener('click',()=>{dbg.hidden=!dbg.hidden;$('bDbg').textContent=(dbg.hidden?'Voir la détection':'Cacher la détection')+(PC?' (D)':'')});
 $('bFs').addEventListener('click',async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){}});
 
 /* ---------- record ---------- */

@@ -35,3 +35,22 @@ h1{margin:0 0 4px;font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:80
 #etat:empty{display:none}
 #tourne{display:none}
 @media (orientation:portrait) and (max-width:900px){#tourne{display:flex;flex-direction:column;justify-content:center;position:fixed;inset:0;background:#5BC0EB;z-index:10;padding:24px}}
+
+/* ---------- ordinateur et grand écran ---------- */
+.pc{display:none}
+@media (pointer:fine){.pc{display:block}span.pc{display:inline}.mobile{display:none}}
+kbd{font:700 14px 'Baloo 2',sans-serif;background:#E4E9F0;border-radius:6px;padding:1px 7px;border-bottom:2px solid #B9C3D1}
+@media (hover:hover){button{transition:transform .1s,filter .1s}button:hover{transform:translateY(-2px);filter:brightness(1.06)}#bar button:hover{background:#fff}}
+@media (min-width:1100px) and (min-height:650px){
+  .card{max-width:980px;padding:36px 44px;border-radius:36px}
+  h1{font-size:60px}
+  body{font-size:20px}
+  .mv{padding:18px}.mv b{font-size:24px}.mv span{font-size:18px}.mv svg{width:72px;height:72px}
+  button{min-height:64px;font-size:24px;padding:10px 30px}
+  .tip{font-size:17px}
+  #bar button{min-height:48px;font-size:17px}
+  #dbg{width:240px;height:180px}
+  #etat{bottom:204px;font-size:15px}
+}
+#pause{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(27,42,65,.45)}
+#pause[hidden]{display:none}

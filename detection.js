@@ -3,7 +3,10 @@
 
 const VERSION = '0.10.14';
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`;
-const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+// Sur ordinateur : modèle « full », plus précis quand les pieds sont hors champ. Sur téléphone : « lite », plus léger.
+const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const MODELE = MOBILE ? 'lite' : 'full';
+const MODEL = `https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${MODELE}/float16/1/pose_landmarker_${MODELE}.task`;
 
 // Le code WebAssembly de MediaPipe appelle parfois une fonction de débogage « dbg » qui n'existe pas
 // dans la version publiée : sans elle, une simple alerte devient une erreur bloquante.
@@ -29,7 +32,7 @@ async function creer(delegate) {
     runningMode: 'VIDEO',
     numPoses: 1,
     minPoseDetectionConfidence: 0.5,
-    minPosePresenceConfidence: 0.5,
+    minPosePresenceConfidence: 0.4,
     minTrackingConfidence: 0.5,
   });
   try {
@@ -71,11 +74,13 @@ export function lirePose(video) {
   const lm = res?.landmarks?.[0];
   if (!lm) return null;
   const eg = pt(lm[11]), ed = pt(lm[12]), hg = pt(lm[23]), hd = pt(lm[24]);
-  if (Math.min(eg.v, ed.v, hg.v, hd.v) < 0.4) return null;
+  // Les épaules suffisent : les pieds, et même les hanches, peuvent sortir du champ.
+  if (Math.min(eg.v, ed.v) < 0.4) return null;
+  const hanchesVues = Math.min(hg.v, hd.v) > 0.5;
   return {
     nez: pt(lm[0]),
-    epaules: { x: (eg.x + ed.x) / 2, y: (eg.y + ed.y) / 2 },
-    hanches: { x: (hg.x + hd.x) / 2, y: (hg.y + hd.y) / 2 },
+    epaules: { x: (eg.x + ed.x) / 2, y: (eg.y + ed.y) / 2, l: Math.hypot(eg.x - ed.x, eg.y - ed.y) },
+    hanches: hanchesVues ? { x: (hg.x + hd.x) / 2, y: (hg.y + hd.y) / 2 } : null,
     points: lm.map(pt),
   };
 }
