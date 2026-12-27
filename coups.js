@@ -3,8 +3,10 @@
 // Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
-// Une couleur par famille, la même dans tout le jeu : directs, crochets, uppercuts. Une flèche vers le bas veut dire « au corps ». [fond, texte]
-export const COULEURS={'direct-tete':['#FFC928','#1B2A41'],'direct-corps':['#FFC928','#1B2A41'],'crochet-tete':['#1E7FE0','#fff'],'crochet-corps':['#1E7FE0','#fff'],uppercut:['#E0317F','#fff']};
+// Une couleur par famille, la même dans tout le jeu : directs rouges, crochets orange, uppercuts jaunes. Au corps : le haut du cercle
+// passe au bleu, pour dire « baisse-toi ». Le bleu seul est réservé aux futures esquives. [fond, texte]
+export const BLEU_BAS='#1E7FE0';
+export const COULEURS={'direct-tete':['#E5343B','#fff'],'direct-corps':['#E5343B','#fff'],'crochet-tete':['#FF8A1F','#1B2A41'],'crochet-corps':['#FF8A1F','#1B2A41'],uppercut:['#FFCB1F','#1B2A41']};
 export const famille=t=>t.split('-')[0];
 const R={vitesse:3,avant:.4,apres:.133,ecart:.2,delai:450,lambda:.1,gamma:1.2,marge:.1,points:9};
 const lon=Math.hypot;
@@ -129,10 +131,23 @@ export function demo(type,k){
   return k<.4?mix(G,V[0],k/.4):mix(V[0],V[1],(k-.4)/.6);
 }
 
-// Signe dessiné dans la pastille d'un coup : flèche vers le bas = au corps, vers le haut = uppercut, sinon la main (G ou D).
+// Pastille complète d'un coup, fond compris. Direct : une flèche en perspective qui part vers l'avant. Crochet : une flèche qui vient
+// du côté et tourne vers l'intérieur. Uppercut : une flèche qui part du bas, du côté de la main, et monte. bras : G ou D.
 export const symbole=(x,X,Y,r,type,bras)=>{
-  x.fillStyle=x.strokeStyle=COULEURS[type][1];
-  if(type.endsWith('corps')||type==='uppercut'){
-    const s=type==='uppercut'?-1:1;x.lineWidth=r*.24;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(X,Y-s*r*.52);x.lineTo(X,Y+s*r*.5);x.moveTo(X-r*.42,Y+s*r*.08);x.lineTo(X,Y+s*r*.5);x.lineTo(X+r*.42,Y+s*r*.08);x.stroke();
-  }else{x.textAlign='center';x.textBaseline='middle';x.font=`800 ${r*1.15}px 'Baloo 2',sans-serif`;x.fillText(bras,X,Y+r*.07)}
+  const[f]=COULEURS[type],s=bras==='D'?-1:1,P=(a,b)=>[X+s*a*r,Y+b*r],fam=famille(type);
+  x.save();
+  if(type.endsWith('corps')){const g=x.createLinearGradient(X,Y-r,X,Y+r);g.addColorStop(0,BLEU_BAS);g.addColorStop(.3,BLEU_BAS);g.addColorStop(.62,f);g.addColorStop(1,f);x.fillStyle=g}else x.fillStyle=f;
+  x.beginPath();x.arc(X,Y,r,0,7);x.fill();
+  x.lineJoin=x.lineCap='round';const trait=(l,c)=>{x.lineWidth=r*l;x.strokeStyle=c},poly=l=>{x.beginPath();l.forEach((p,i)=>x[i?'lineTo':'moveTo'](...P(...p)));x.closePath()},OMBRE='rgba(27,42,65,.55)';
+  if(fam==='direct'){
+    // couchée au sol : large près de nous, étroite au loin, avec une épaisseur
+    const F=[[-.34,.64],[.34,.64],[.13,.02],[.54,.02],[0,-.6],[-.54,.02],[-.13,.02]];
+    x.fillStyle=OMBRE;poly(F.map(([a,b])=>[a,b+.12]));x.fill();
+    const g=x.createLinearGradient(X,Y+r*.66,X,Y-r*.6);g.addColorStop(0,'#fff');g.addColorStop(1,'#FFE3E0');x.fillStyle=g;trait(.05,'#fff');poly(F);x.fill();x.stroke();
+  }else{
+    const chemin=fam==='uppercut'?()=>{x.beginPath();x.moveTo(...P(-.52,.42));x.quadraticCurveTo(...P(.12,.62),...P(.12,-.08))}:()=>{x.beginPath();x.moveTo(...P(-.42,.56));x.bezierCurveTo(...P(-.74,.02),...P(-.42,-.3),...P(.12,-.2))};
+    const tete=fam==='uppercut'?[[.12,-.7],[-.3,-.1],[.54,-.1]]:[[.72,-.12],[.1,-.6],[.04,.24]];
+    const SOMBRE='#4A3A2A';x.lineCap='butt';trait(.42,SOMBRE);chemin();x.stroke();trait(.17,SOMBRE);poly(tete);x.stroke();trait(.28,'#fff');chemin();x.stroke();x.fillStyle='#fff';trait(.05,'#fff');poly(tete);x.fill();x.stroke();
+  }
+  x.restore();
 };

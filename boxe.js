@@ -3,7 +3,7 @@ const BLEU='#2E9BE6',ROUGE='#EE4266',ENCRE='#1B2A41',JAUNE='#FFD23F';
 const COULEURS=['#2EC4B6','#F6A03C','#8E5CE6','#7BC950','#E86FA8'];
 const DUREE=60;
 const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
-const LIEUX={'direct-tete':[.1,.35],'direct-corps':[.12,.64],'crochet-tete':[.19,.37],'crochet-corps':[.21,.62],uppercut:[.06,.475]};
+const LIEUX={'direct-tete':[.2,.35],'direct-corps':[.2,.64],'crochet-tete':[.3,.37],'crochet-corps':[.3,.62],uppercut:[.17,.475]};
 const TITRES={'direct-tete':'DIRECT TÊTE','direct-corps':'DIRECT CORPS','crochet-tete':'CROCHET TÊTE','crochet-corps':'CROCHET CORPS',uppercut:'UPPERCUT'};
 
 export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
@@ -86,8 +86,6 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   const boite=(x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)};
   const gant=(x,y,r,f,sens)=>{rond(x,y,r,f);rond(x-sens*r*.75,y+r*.15,r*.42,f);c.strokeStyle='rgba(0,0,0,.25)';c.lineWidth=r*.1;c.beginPath();c.arc(x-sens*r*.75,y+r*.15,r*.42,sens>0?-1.2:2,sens>0?1.4:4.4);c.stroke();rond(x+sens*r*.3,y-r*.4,r*.18,'rgba(255,255,255,.35)')};
   const lieu=(cote,type,W,H)=>({x:W/2+cote*H*LIEUX[type][0],y:H*LIEUX[type][1]});
-  // flèche : montre le chemin du poing
-  const fleche=(x,y,r,type,s,f)=>{for(const [coul,l] of [['#fff',r*.62],[f,r*.34]]){c.strokeStyle=coul;c.lineWidth=l;c.lineCap='round';c.lineJoin='round';c.beginPath();if(type==='uppercut'){c.moveTo(x,y+r*3.6);c.lineTo(x,y+r*1.5);c.moveTo(x-r*.6,y+r*2.1);c.lineTo(x,y+r*1.5);c.lineTo(x+r*.6,y+r*2.1)}else{c.moveTo(x+s*r*2.1,y+r*2.3);c.quadraticCurveTo(x+s*r*3.4,y,x+s*r*1.5,y);c.moveTo(x+s*r*2.1,y-r*.6);c.lineTo(x+s*r*1.5,y);c.lineTo(x+s*r*2.1,y+r*.6)}c.stroke()}};
 
   const etoile=(x,y,r,f,n=9)=>{c.fillStyle=f;c.beginPath();for(let i=0;i<n*2;i++){const a=i*Math.PI/n,q=i%2?r*.5:r;c.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}c.closePath();c.fill()};
   // viser3 : donné par la vue à la 3e personne ; on ne dessine alors que les cibles et l'affichage, par-dessus la scène 3D
@@ -126,7 +124,6 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
       const q=B.cible,p=viser3?viser3(q.cote,q.type,W,H)||lieu(q.cote,q.type,W,H):lieu(q.cote,q.type,W,H),[f,ft]=couleurs[q.type],r=H*(viser3?.046:.066),reste=1-q.t/q.dur;
       rond(p.x,p.y,r*1.14,'#fff');rond(p.x,p.y,r,f);symbole(c,p.x,p.y,r,q.type,q.cote<0?'G':'D');c.textAlign='left';
       c.strokeStyle='#fff';c.lineWidth=H*.012;c.beginPath();c.arc(p.x,p.y,r*(1.25+reste*1.1),0,7);c.stroke();
-      if(!q.type.startsWith('direct'))fleche(p.x,p.y,r,q.type,q.cote,f);
       const s=H*.042,t=TITRES[q.type];
       c.font=`800 ${s}px 'Baloo 2',sans-serif`;c.textBaseline='middle';const w=c.measureText(t).width+s*1.4,x=Math.max(6,Math.min(W-w-6,cx+q.cote*H*(viser3?.45:.58)-w/2)),yt=H*(viser3?.9:.79);
       c.fillStyle=f;boite(x,yt-s*.8,w,s*1.6,s*.8);c.fill();c.fillStyle=ft;c.textAlign='center';c.fillText(t,x+w/2,yt+s*.05);c.textAlign='left';

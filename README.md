@@ -188,6 +188,12 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 56 : nouveaux symboles des coups
+
+- Une pastille par famille, la même partout : **direct** rouge avec une flèche en perspective vers l'avant, **crochet** orange avec une flèche qui vient du côté, **uppercut** jaune avec une flèche qui part du bas et monte.
+- **Au corps** : même pastille, mais le haut passe au bleu, pour dire « baisse-toi ». Le bleu seul est réservé aux futures esquives.
+- Les coups de la main gauche s'affichent à gauche, ceux de la main droite à droite. En combat, il faut la bonne main pour le coup parfait.
+
 ## Version 55 : notre IA de profondeur
 
 - `profondeur.js` : une petite IA à nous devine la profondeur des bras, ce que la caméra ne voit pas. Entraînée sur des millions de positions de boxe fabriquées et filmées par une caméra virtuelle, avec la longueur mesurée des bras. 0,1 ms par image, sur l'appareil.

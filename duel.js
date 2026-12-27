@@ -1,6 +1,6 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=55';
+import {TYPES,NOMS,famille} from './coups.js?v=56';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',DUREE=90,PV=100;
 const TENUES=['#2EC4B6','#F6A03C','#8E5CE6','#7BC950','#E86FA8'];
 const PUISSANCE={'direct-tete':5,'direct-corps':4.5,'crochet-tete':7.5,'crochet-corps':7,uppercut:9};
@@ -17,7 +17,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     const l=['haute','cotes','basse'].filter(g=>g!==B.garde),peur=g=>.6+B.recus[g]*(.35+B.niveau*.12);let s=l.reduce((a,g)=>a+peur(g),0)*hasard(),g=l[0];for(const x of l){s-=peur(x);if(s<=0){g=x;break}}
     B.garde=g;for(const k in B.recus)B.recus[k]*=.6;B.gardeR=Math.max(.8,2.7-B.niveau*.22)*(.7+hasard()*.7);
   };
-  const ouvrir=()=>{const l=OUVERTURES.filter(t=>t!==(B.der_||''));const type=l[hasard()*l.length|0];B.der_=type;const dur=Math.max(1.5,2.6-B.niveau*.15);B.ouverture={type,t:0,dur};beep(660,.09,'triangle',.06);setTimeout(()=>beep(990,.12,'triangle',.06),80)};
+  const ouvrir=()=>{const l=OUVERTURES.filter(t=>t!==(B.der_||''));const type=l[hasard()*l.length|0],cote=hasard()<.5?-1:1;B.der_=type;const dur=Math.max(1.5,2.6-B.niveau*.15);B.ouverture={type,cote,t:0,dur};beep(660,.09,'triangle',.06);setTimeout(()=>beep(990,.12,'triangle',.06),80)};
   const maj=dt=>{
     B.t+=dt;B.touche=Math.max(0,B.touche-dt);if(B.poing&&(B.poing.t+=dt)>.3)B.poing=null;if(B.texte&&(B.texte.r-=dt)<=0)B.texte=null;
     for(const e of B.effets)e.t+=dt;B.effets=B.effets.filter(e=>e.t<.35);for(const n of B.nombres)n.t+=dt;B.nombres=B.nombres.filter(n=>n.t<.9);
@@ -46,7 +46,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     if(r.quoi==='garde'){
       B.bloques++;B.serie=0;const d=base*.12;B.pv-=d;B.fatigue+=base*.35;effet('#C9D3E4',.6);nombre('Bloqué','#C9D3E4',.7);beep(140,.07,'square',.05);B.touche=.09;B.toucheCote=f.cote;B.toucheHaut=!f.type.endsWith('corps');B.force=1.2;ressentir(f.cote,60,.35);
     }else{
-      const o=B.ouverture,juste=o&&o.type===f.type,moitie=o&&!juste&&famille(o.type)===famille(f.type);let d=base*(juste?2.8:moitie?1.5:1)*(B.sonne>0?1.35:1);
+      const o=B.ouverture,juste=o&&o.type===f.type&&o.cote===f.cote,moitie=o&&!juste&&famille(o.type)===famille(f.type);let d=base*(juste?2.8:moitie?1.5:1)*(B.sonne>0?1.35:1);
       B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;d*=1+Math.min(.4,(B.serie-1)*.05);B.pv-=d;B.fatigue+=d;B.score+=Math.round(d*(juste?2:1));
       B.touche=.3;B.toucheCote=f.cote;B.toucheHaut=r.quoi==='tete';B.toucheType=f.type;B.force=juste?8:2+f.force*.7;
       // il apprend : la garde qui aurait arrêté ce coup devient plus probable
@@ -78,7 +78,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     for(const n of B.nombres){const p=n.p&&oeil&&oeil.point(n.p,W,H);if(!p)continue;const z=H*.05*n.k*(1+.35*Math.exp(-n.t*14)),y=p.y-H*(.05+.11*n.t);c.globalAlpha=Math.min(1,(.9-n.t)*3);c.font=`800 ${z}px 'Baloo 2',sans-serif`;c.lineWidth=z*.2;c.strokeStyle=ENCRE;c.strokeText(n.txt,p.x,y);c.fillStyle=n.coul;c.fillText(n.txt,p.x,y);c.globalAlpha=1}
     if(!affichage)return;
     // l'ouverture : un rond de la couleur du coup, à l'endroit découvert
-    const o=B.ouverture;if(o&&B.ko<=0&&oeil){const p=oeil.zone(o.type,W,H);if(p){const r=H*.05,reste=1-o.t/o.dur,[f]=couleurs[o.type],puls=1+.08*Math.sin(B.t*14);rond(p.x,p.y,r*1.16*puls,'#fff');rond(p.x,p.y,r*puls,f);symbole(c,p.x,p.y,r,o.type,'!');c.strokeStyle='#fff';c.lineWidth=H*.012;c.beginPath();c.arc(p.x,p.y,r*1.5,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,reste));c.stroke()}}
+    const o=B.ouverture;if(o&&B.ko<=0&&oeil){const p=oeil.zone(o.type,W,H);if(p){p.x+=o.cote*H*.2;const r=H*.058,reste=1-o.t/o.dur,puls=1+.08*Math.sin(B.t*14);rond(p.x,p.y,r*1.16*puls,'#fff');symbole(c,p.x,p.y,r*puls,o.type,o.cote<0?'G':'D');c.strokeStyle='#fff';c.lineWidth=H*.012;c.beginPath();c.arc(p.x,p.y,r*1.5,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,reste));c.stroke()}}
     // énergie de l'adversaire : la partie claire montre ce qu'il vient de perdre
     const s=Math.max(18,Math.min(W,H)*.045),lw=Math.min(W*.44,H*.8),ly=H*.05,lh=H*.032,x0=cx-lw/2;c.fillStyle='rgba(20,26,46,.85)';boite(x0-4,ly-4,lw+8,lh+8,lh);c.fill();
     const barre=(v,f)=>{if(v<=.004)return;c.save();boite(x0,ly,lw,lh,lh/2);c.clip();c.fillStyle=f;c.fillRect(x0,ly,lw*v,lh);c.restore()};barre(B.pvMin/B.pvMax,'#fff');barre(B.pv/B.pvMax,B.pv/B.pvMax>.5?'#7BC950':B.pv/B.pvMax>.22?'#F6A03C':'#EE4266');
