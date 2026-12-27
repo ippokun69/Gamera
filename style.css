@@ -209,3 +209,6 @@ body.libre #bar,body.libre #etat{display:none}
 @media (min-height:1000px){#dbg2{zoom:1.1}}
 @media (min-height:1300px){#dbg2{zoom:1.25;top:calc(96px + var(--l)*.75 + 14px)}}
 @media (min-height:1900px){#dbg2{zoom:1.6}}
+
+/* dans « Moi en 3D », la deuxième image se pose au-dessus de la première, en bas à gauche */
+#dbg2.perso{left:14px;right:auto;top:auto;bottom:calc(14px + clamp(150px,19vw,340px)*.75 + 16px);width:clamp(150px,19vw,340px);zoom:1;z-index:9}

@@ -21,7 +21,7 @@ export function creerSeconde(base){
     async ouvrir(id,n_){
       this.fermer();flux=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:id},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false});nom=n_||flux.getVideoTracks()[0].label;v.srcObject=flux;await v.play();
       flux.getVideoTracks()[0].addEventListener('ended',()=>{flux=null});
-      if(!ia){ia=new Worker(new URL('./ia.js?v=73',import.meta.url));ia.onmessage=recu;ia.onerror=()=>{pret=false};ia.postMessage({type:'creer',id:1,mode:'GPU',modele:base.modele('heavy'),bibli:base.bibli,wasm:base.wasm})}
+      if(!ia){ia=new Worker(new URL('./ia.js?v=74',import.meta.url));ia.onmessage=recu;ia.onerror=()=>{pret=false};ia.postMessage({type:'creer',id:1,mode:'GPU',modele:base.modele('heavy'),bibli:base.bibli,wasm:base.wasm})}
       boucle();
     },
     fermer(){flux?.getTracks().forEach(t=>t.stop());flux=null;noter=null;v.srcObject=null},

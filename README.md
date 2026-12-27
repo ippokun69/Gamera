@@ -188,6 +188,13 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 74 : « Moi en 3D » utilise les deux caméras
+
+- Quand une 2e caméra est choisie, ce mode l'ouvre, montre son image et s'en sert pour calculer la vraie profondeur des bras et des épaules.
+- Rien à régler : la place de la 2e caméra se devine pendant que le joueur bouge (5 à 8 secondes), puis s'affine toute seule.
+- Sur deux séances filmées, l'erreur médiane sur la direction des bras passe de 5-12° avec une caméra à 2-4° avec deux.
+- Sans 2e caméra, rien ne change.
+
 ## Version 73 : vraies gardes, bras qui suit le joueur, boxeur réaliste
 
 - **Garde normale** par défaut : elle n'arrête presque rien (il passe 80 % à la tête, 90 % au corps).
