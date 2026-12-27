@@ -7,7 +7,7 @@
 <meta name="description" content="Jeu de course à trois couloirs contrôlé par les mouvements du corps grâce à la caméra et à MediaPipe.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5BC0EB">
 <link rel="icon" href="icons/icone-192.png">
@@ -20,7 +20,7 @@
 <canvas id="dbg" width="160" height="120" hidden aria-label="Squelette détecté par la caméra"></canvas>
 <p id="etat" aria-live="polite"></p>
 <div id="tourne"><div class="big">Tourne le téléphone</div><div class="sub">à l’horizontale, caméra vers toi</div></div>
-<div id="bar"><button id="bDbg" type="button">Voir la détection</button><button id="bFs" type="button">Plein écran</button></div>
+<div id="bar"><button id="bDbg" type="button">Voir la détection</button><button id="bFs" type="button">Plein écran</button><button id="bMaj" type="button">Recharger</button></div>
 
 <div id="ov">
 <div class="card" id="menu">
@@ -34,7 +34,7 @@
 <div class="row"><button class="go" id="bCam" type="button">Jouer avec la caméra</button><button class="alt" id="bKey" type="button">Tester au clavier</button><button class="alt" id="bInstall" type="button" hidden>Installer l’appli</button></div>
 <p class="tip">Pose le téléphone à l’horizontale sous la télé, caméra vers toi, recule de 2 à 3 m dans une pièce bien éclairée, puis diffuse l’écran du téléphone sur la télé. La première fois, autorise la caméra : l’image reste dans le téléphone, rien n’est envoyé. Pour tester sans caméra : glisse le doigt à gauche ou à droite pour changer de couloir, vers le haut pour sauter, vers le bas pour se baisser (ou les flèches du clavier sur ordinateur).</p>
 <p class="tip" id="err" role="alert"></p>
-<p class="tip" style="font-size:13px;margin-top:4px">Version 5</p>
+<p class="tip" style="font-size:13px;margin-top:4px">Version 6</p>
 </div>
 <div id="msg" hidden><div class="big" id="mBig"></div><div class="sub" id="mSub"></div></div>
 <div class="card" id="end" hidden>
@@ -44,6 +44,6 @@
 </div>
 </div>
 
-<script type="module" src="jeu.js?v=5"></script>
+<script type="module" src="jeu.js?v=6"></script>
 </body>
 </html>

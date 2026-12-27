@@ -1,4 +1,4 @@
-import * as D from './detection.js?v=5';
+import * as D from './detection.js?v=6';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -263,3 +263,11 @@ let invite=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;$('bInstall').hidden=false});
 $('bInstall').addEventListener('click',async()=>{if(!invite)return;invite.prompt();try{await invite.userChoice}catch(e){}invite=null;$('bInstall').hidden=true});
 addEventListener('appinstalled',()=>{$('bInstall').hidden=true});
+
+/* ---------- recharger la page (et récupérer la dernière version) ---------- */
+$('bMaj').addEventListener('click',async()=>{
+  $('bMaj').textContent='Chargement…';
+  try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}
+  try{for(const k of await caches.keys())if(k.startsWith('gamera-'))await caches.delete(k)}catch(e){}
+  location.replace(location.pathname+'?maj='+Date.now());
+});
