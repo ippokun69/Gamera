@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=66';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=66';
-import {GARDES,zonesDe,contact} from './zones.js?v=66';
+import {chargerModele} from './modele.js?v=67';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=67';
+import {GARDES,zonesDe,contact} from './zones.js?v=67';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -286,7 +286,7 @@ export async function creerAvatar(cv){
         for(const[k,s]of[['G',Math.sign(P.sG.x-P.sD.x)||-1],['D',Math.sign(P.sD.x-P.sG.x)||1]]){const b=g.de==='tete'?T:C,vise=V(b.x+s*g.x,b.y+g.y,b.z+g.z).sub(P['p'+k]),v=this.garde3[k]=this.garde3[k]?this.garde3[k].lerp(vise,q):vise;
           const av=P['p'+k].clone(),l1=P['s'+k].distanceTo(P['c'+k]),l2=P['c'+k].distanceTo(P['p'+k]);P['p'+k].addScaledVector(v,frappe&&frappe.main===k?1-frappe.libre:1);P['c'+k]=plier(P['s'+k],P['p'+k],l1,l2,P['s'+k].clone().add(V(s*.35,-.8,.1)));if(P['m'+k])P['m'+k].add(P['p'+k]).sub(av)}}
       // il arme son coup : l'épaule et le gant partent en arrière, tout le corps se ramasse. C'est ce qui prévient le joueur.
-      if(frappe&&ko<=0&&frappe.charge>.002){const k=frappe.main,e=frappe.charge,s=Math.sign(P['s'+k].x-P.c.x)||1,cr=frappe.type.startsWith('crochet'),co=frappe.type.endsWith('corps'),B=P.bassin.clone(),an=-s*.42*e,cs=Math.cos(an),sn=Math.sin(an);
+      if(frappe&&ko<=0&&frappe.charge>.002){const k=frappe.main,e=frappe.charge,s=Math.sign(P['s'+k].x-P.c.x)||1,cr=frappe.type.startsWith('crochet'),co=frappe.type.endsWith('corps'),B=P.bassin.clone(),an=-s*(cr?.12:.36)*e,cs=Math.cos(an),sn=Math.sin(an);
         for(const n in P){const p=P[n];if(!p.isVector3||/^[gao][GD]$/.test(n))continue;const ba=n==='bassin'||/^h[GD]$/.test(n);p.y-=(co?.42:.1)*e*(ba?.7:1);if(co&&!ba)p.z+=.22*e;if(ba)continue;const x=p.x-B.x,z=p.z-B.z;p.x=B.x+x*cs+z*sn;p.z=B.z-x*sn+z*cs}
         const d=cr?V(s*.62,-.02,-.34):V(s*.2,co?-.05:-.12,-.5);d.multiplyScalar(e);for(const n of['p','m'])if(P[n+k])P[n+k].add(d);const o=P['s'+k].clone().add(V(s*(cr?.8:.5),cr?.1:-.5,-.5));P['c'+k]=plier(P['s'+k],P['p'+k],BRAS,AVB,o)}
       // il vit sur ses appuis : petit rebond, poids d'une jambe à l'autre

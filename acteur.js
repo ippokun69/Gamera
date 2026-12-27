@@ -1,8 +1,8 @@
 // Le personnage du joueur en combat. Il ne recopie plus les mesures de la caméra, qui tremblent : il joue de vraies animations de
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
-import {IMPACT} from './coach.js?v=66';
-import {creerPostures} from './postures.js?v=66';
+import {IMPACT} from './coach.js?v=67';
+import {creerPostures} from './postures.js?v=67';
 export {IMPACT};
 // Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
 const ESQUIVE={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};
@@ -23,13 +23,14 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
     partir(cote){demi[cote<0?'D':'G']=0},
     frapper({cote,type,vol,r,plein=true},gaucher){
       const id=anims[type][(cote<0)!==gaucher?0:1];fondre(Math.min(.075,vol*.75));const im=IMPACT[id];
-      if(lecteur.clip.id!==id)lecteur.choisir(id);coup={id,k:cote<0?'D':'G',r,vol,im,plein,t:im-vol*VITE,fin:plein?lecteur.duree:Math.min(lecteur.duree,im+.3)};demi[coup.k]=9;
+      if(lecteur.clip.id!==id)lecteur.choisir(id);coup={id,k:cote<0?'D':'G',r,vol,im,plein,pre:/^direct/.test(id)?.15:.21,t:im-(/^direct/.test(id)?.15:.21),fin:plein?lecteur.duree:Math.min(lecteur.duree,im+.3)};demi[coup.k]=9;
     },
     // une esquive reconnue est jouée franchement, même si le mouvement du joueur était petit
     esquiver(quoi,duree=.34){esqBut=ESQUIVE[quoi]||null;esqT=esqBut?duree:0},
     // S : le joueur mesuré (épaules, tête, poings), ou null au clavier
     jouer(dt,S,gaucher,fps=false,posture='tete'){
-      tg+=dt;if(coup){coup.t+=dt*VITE;if(coup.t>=coup.fin-.12){coup=null;fondre(.2)}}
+      tg+=dt;if(coup){coup.t+=dt*(coup.t<coup.im?coup.pre/coup.vol:VITE);// l'élan est montré en entier, mais vite
+        if(coup.t>=coup.fin-.12){coup=null;fondre(.2)}}
       const P=coup?lire(coup.id,coup.t,gaucher):lire('garde',tg,gaucher),L={};
       // coup faible : le geste entier est réduit de moitié, du bassin jusqu'au poing
       if(coup&&!coup.plein){const g=lire('garde',tg,gaucher);for(const n in P)if(g[n])P[n].lerp(g[n],.5)}
@@ -61,7 +62,7 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
       }
       if(coup&&coup.plein&&coup.r&&coup.r.gant){
         // autour de l'impact, le corps avance et le gant rejoint le point de contact ; avant et après, l'animation est intacte
-        const x=(coup.t-coup.im)/VITE,b=x<0?lisse((x+coup.vol)/coup.vol):x<.05?1:1-lisse((x-.05)/.2),k=coup.k,g=coup.r.gant;fente=coup.r.fente*b;
+        const y_=coup.t-coup.im,x=y_<0?y_*coup.vol/coup.pre:y_/VITE,b=x<0?lisse((x+coup.vol)/coup.vol):x<.05?1:1-lisse((x-.05)/.2),k=coup.k,g=coup.r.gant;fente=coup.r.fente*b;
         for(const n of HAUT)if(P[n])P[n].z+=fente;for(const n of BAS)P[n].z+=fente*.82;
         const d=V(g.x,g.y,g.z).sub(P['p'+k]).multiplyScalar(b);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d);
       }

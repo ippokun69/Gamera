@@ -188,6 +188,15 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 67 : le buste travaille dans les coups
+
+- Mesuré sur de vrais gestes filmés à deux caméras : les épaules tournent
+  d'environ 40° dans un direct et 90° dans un crochet. Les animations
+  d'origine partaient déjà de profil, sans élan.
+- La garde est plus de face, crochets et uppercuts prennent leur élan en
+  arrière, et le corps se baisse puis monte dans l'uppercut.
+- En combat, cet élan est joué en entier avant l'impact.
+
 ## Version 66 : la page deux caméras aide à bien les placer
 
 - Chaque image dit si un bras est caché ou si le corps sort du cadre.

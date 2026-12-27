@@ -15,6 +15,7 @@ const P={
 };
 P.teteD=miroir(P.teteG);P.corpsD=miroir(P.corpsG);
 export const NOMS_POSTURE=Object.keys(P);
+const FACE=.33;
 export function creerPostures(V){
   const W=Object.fromEntries(NOMS_POSTURE.map(k=>[k,k==='tete'?1:0]));let fort=1;
   return{
@@ -25,6 +26,9 @@ export function creerPostures(V){
     // Q : la pose à modifier ; plier : retrouve le coude
     appliquer(Q,L,plier,part=.9){
       const f=fort;if(f<.004)return;const b=[0,0,0,0];for(const p in W)for(let i=0;i<4;i++)b[i]+=P[p].buste[i]*W[p]*f;
+      // Garde un peu plus de face que dans l'animation d'origine (18° mesurés sur le joueur, au lieu de 38°) : quand un coup part,
+      // les épaules tournent alors d'environ 40°, comme dans le vrai geste, au lieu de 20°.
+      b[3]+=Math.sign((Q.sG.x-Q.sD.x)*(Q.sG.z-Q.sD.z))*FACE*f;
       const B=Q.bassin.clone(),h=Q.c.y-B.y,cs=Math.cos(b[3]),sn=Math.sin(b[3]);
       for(const n in Q){const p=Q[n];if(!p||!p.isVector3||/^[gao][GD]$/.test(n))continue;if(n==='bassin'||/^h[GD]$/.test(n)){p.x-=b[0]*.18;p.y+=b[1]*.6;continue}
         const e=Math.max(0,Math.min(1.35,(p.y-B.y)/h)),x=p.x-B.x,z=p.z-B.z;p.x=B.x+x*cs+z*sn+b[0]*e;p.z=B.z-x*sn+z*cs+b[2]*e;p.y+=b[1]*(.6+.4*e)}
