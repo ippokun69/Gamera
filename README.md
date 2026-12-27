@@ -188,6 +188,15 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 75 : des adversaires qui te lisent, trois rounds, de vrais sons
+
+- **Trois styles** (`adversaires.js`) : le cogneur, le contreur, le technicien. Chacun a ses coups préférés, son rythme, sa distance, sa force. Réglage « Adversaire », ou surprise à chaque combat.
+- **Il te lit** : le même coup de la même main, trois fois de suite, et il l'esquive puis contre. Un coup nouveau le surprend toujours. Une feinte sur un coup qu'il croit connaître le fait s'ouvrir.
+- **Il vise ce qui est ouvert** : il choisit ses attaques d'après ta garde du moment, et il peut enchaîner deux ou trois coups.
+- **Trois rounds d'une minute**, avec 15 secondes dans le coin : on récupère, et le coach dit la chose la plus utile du round (voix de l'ordinateur). Entrée ou clic pour reprendre tout de suite.
+- **Sons fabriqués par le jeu** (`sons.js`, aucun fichier) : cuir, corps, garde, souffle, cloche, public, cœur quand l'énergie est basse. Réglage « Sons ».
+- « Moi en 3D » : le décalage de temps entre les deux caméras se mesure en direct, et le réglage est plus rapide.
+
 ## Version 74 : « Moi en 3D » utilise les deux caméras
 
 - Quand une 2e caméra est choisie, ce mode l'ouvre, montre son image et s'en sert pour calculer la vraie profondeur des bras et des épaules.

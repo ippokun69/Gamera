@@ -1,4 +1,4 @@
-import {creerProfondeur} from './profondeur.js?v=74';
+import {creerProfondeur} from './profondeur.js?v=75';
 // Avant-bras mesuré par la Joy-Con ET la caméra. La manette, serrée dans la main, tourne avec l'avant-bras : son gyroscope et
 // la pesanteur donnent sa direction dans l'espace. L'image montre cette même direction à plat (gauche-droite, haut-bas).
 // En comparant les deux en continu, on trouve comment la manette est tenue et où est la caméra ; la profondeur s'en déduit.

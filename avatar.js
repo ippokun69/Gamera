@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=74';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=74';
-import {GARDES,zonesDe,contact} from './zones.js?v=74';
+import {chargerModele} from './modele.js?v=75';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=75';
+import {GARDES,zonesDe,contact} from './zones.js?v=75';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -200,7 +200,8 @@ export async function creerAvatar(cv){
     // Un coup est parti : le contact est calculé tout de suite, et l'acteur joue l'animation qui y mène
     frapper3(cote,type,vol,plein=true,al={}){this.coup3={cote,type,r:this.viserCoup(cote,type)};
       // le point visé reste accroché au corps de l'adversaire : s'il bouge pendant le coup, le poing le suit
-      const r=this.coup3.r,Z=this.zones;if(r.gant&&Z&&r.quoi!=='loin'){let i=-1;if(r.quoi==='garde'){let m=9;Z.Z.forEach((z,n)=>{const d=Math.hypot((z.a.x+z.b.x)/2-r.point.x,(z.a.y+z.b.y)/2-r.point.y,(z.a.z+z.b.z)/2-r.point.z);if(z.nom==='garde'&&d<m){m=d;i=n}})}
+      const r=this.coup3.r,Z=this.zones;// (sauf s'il a esquivé : le poing passe là où il était)
+      if(r.gant&&Z&&r.quoi!=='loin'&&!al.vide){let i=-1;if(r.quoi==='garde'){let m=9;Z.Z.forEach((z,n)=>{const d=Math.hypot((z.a.x+z.b.x)/2-r.point.x,(z.a.y+z.b.y)/2-r.point.y,(z.a.z+z.b.z)/2-r.point.z);if(z.nom==='garde'&&d<m){m=d;i=n}})}
         const ancre=()=>{const N=this.zones;if(!N)return null;if(i>=0){const z=N.Z[i];return z&&z.nom==='garde'?z.a:null}return r.quoi==='corps'?N.corps:N.tete},a0=ancre();if(a0){const o={x:r.gant.x-a0.x,y:r.gant.y-a0.y,z:r.gant.z-a0.z};let der=r.gant;r.vivant=()=>{const a=ancre();if(a)der={x:a.x+o.x,y:a.y+o.y,z:a.z+o.z};return der}}}
       if(this.acteur)this.acteur.frapper({cote,type,vol,r:this.coup3.r,plein,amp:al.amp,vit:al.vit},!!this.gaucher)},
     viserCoup(cote,type){const l=this.derniere,k=cote<0?'D':'G';return l&&this.zones&&l['s'+k]?contact(this.zones,type,l['s'+k],l['p'+k],cote):{quoi:type.endsWith('corps')?'corps':'tete',point:null,gant:null,fente:0}},

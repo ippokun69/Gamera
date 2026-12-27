@@ -29,7 +29,7 @@ export function creerFusion(){
     if(best[0]>.7){mes.push(best[1]);if(mes.length>9)mes.shift();const m=med(mes);if(mes.length===1||Math.abs(m-ret)>25&&mes.length>2){if(Math.abs(m-ret)>25){couples=[];T0=[]}ret=m}}
   };
   const affiner=()=>{
-    if(!R0||T0.length<20||couples.length<250)return;const Td=[0,1,2].map(k=>med(T0.map(t=>t[k])));if(!R){R=R0;Tr=Td}
+    if(!R0||T0.length<20||couples.length<160)return;const Td=[0,1,2].map(k=>med(T0.map(t=>t[k])));if(!R){R=R0;Tr=Td}
     const essai=(Ra,Ta)=>{const d=lon(...Ta);let r=Ra,t=Ta.map(v=>v/d),lam=1e-3,co=null;const cout=(r,t)=>{let s=0;for(const c of couples){const e=ecart(r,t,c)/.012;s+=Math.log(1+e*e)}
         // rappel : rester proche de l'estimation par le corps 3D, qui ne se trompe que de quelques degrés
         const D=mm(r,[0,1,2].map(i=>[0,1,2].map(j=>R0[j][i]))),g=Math.acos(borne((D[0][0]+D[1][1]+D[2][2]-1)/2,-1,1));return s/couples.length+Math.max(0,g-.3)**2*8+Math.max(0,1-pt(t,Td)/lon(...Td)-.12)*4};co=cout(r,t);
@@ -57,8 +57,8 @@ export function creerFusion(){
       const d=deux[deux.length-1];if(!d||t-d.t>400)return null;
       const T=Math.min(t,d.t-ret),a=a_(un,T),b=a_(deux,T+ret);if(!a||!b)return null; // les deux vues au même instant réel, il y a un court moment
       if(t-tR>100&&a.W&&b.W){
-        tR=t;const I=CORPS.filter(i=>Math.min(a.P[i][2],b.P[i][2])>.65);
-        if(I.length>=6){const c=X=>[0,1,2].map(k=>I.reduce((s,i)=>s+X[i][k],0)/I.length),ca=c(a.W),cb=c(b.W);for(let k=0;k<9;k++)H[k]*=.997;for(const i of I)for(let u=0;u<3;u++)for(let v=0;v<3;v++)H[u*3+v]+=(a.W[i][u]-ca[u])*(b.W[i][v]-cb[v]);poids++;if(poids%4===0)tourner();
+        tR=t;const I=CORPS.filter(i=>a.W[i]&&b.W[i]&&Math.min(a.P[i][2],b.P[i][2])>.65);
+        if(I.length>=5){const c=X=>[0,1,2].map(k=>I.reduce((s,i)=>s+X[i][k],0)/I.length),ca=c(a.W),cb=c(b.W);for(let k=0;k<9;k++)H[k]*=.997;for(const i of I)for(let u=0;u<3;u++)for(let v=0;v<3;v++)H[u*3+v]+=(a.W[i][u]-ca[u])*(b.W[i][v]-cb[v]);poids++;if(poids%4===0)tourner();
           if(R0){const c1=mv(R0,centre(a)),c2=centre(b);T0.push(c2.map((v,k)=>v-c1[k]));if(T0.length>150)T0.shift()}}
         for(const i of[0,...CORPS])if(Math.min(a.P[i][2],b.P[i][2])>.75){const c={a:rayon(a.P[i],a.asp),b:rayon(b.P[i],b.asp)};if(couples.length<600)couples.push(c);else couples[Math.random()*600|0]=c}
         if(t-tA>(this.prete?(nA<8?3000:12000):1200)){tA=t;affiner();if(this.prete)nA++}
