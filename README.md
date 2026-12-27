@@ -48,3 +48,7 @@ Tout est mesuré sur les épaules, par rapport à la hauteur du torse mesurée �
 - changement de couloir (mode pas) : pas rapide de plus de 0,3 torse
 - saut : épaules qui montent de plus de 0,12 torse, ou qui montent vite (plus de 1,6 torse par seconde)
 - accroupi : épaules qui descendent de plus de 0,35 torse
+
+## Version 16 : monstres à taper et labo de détection
+- **Monstres violets** sur la route : un coup de poing (bras tendu vite vers l'avant) les met K.-O. quand ils arrivent près de toi, dans ton couloir. Au clavier : touche X. Sur téléphone : toucher l'écran.
+- **Labo de détection** (bouton du menu) : squelette en grand et liste des gestes reconnus en direct, avec un compteur pour chacun : couloir gauche/milieu/droite, saut, accroupi, coup de poing gauche/droit, main gauche/droite levée, deux bras en l'air, buste penché à gauche/droite.
