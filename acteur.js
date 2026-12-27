@@ -1,9 +1,9 @@
 // Le personnage du joueur en combat. Il ne recopie plus les mesures de la caméra, qui tremblent : il joue de vraies animations de
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
-import {IMPACT} from './coach.js?v=71';
-import {creerPostures} from './postures.js?v=71';
-import {doser} from './dosage.js?v=71';
+import {IMPACT} from './coach.js?v=72';
+import {creerPostures} from './postures.js?v=72';
+import {doser} from './dosage.js?v=72';
 export {IMPACT};
 // Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
 const ESQUIVE={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};
@@ -11,14 +11,24 @@ const lisse=u=>u<=0?0:u>=1?1:u*u*(3-2*u),borne=(v,a,b)=>Math.max(a,Math.min(b,v)
 const HAUT=['c','cou','tete','crane','sG','sD','cG','cD','pG','pD','mG','mD'],BAS=['bassin','hG','hD'];
 // V : fabrique un point ; plier : trouve le coude ou le genou ; pencher : posture de boxeur ; anims : type → [main gauche, main droite]
 export function creerActeur({V,lecteur,anims,plier,pencher}){
-  let tg=0,coup=null,der=null,photo=null,fu=1,fd=.1,N=null,age=0,av=null,main={G:0,D:0},demi={G:9,D:9},bas=0,trk=V(0,0,0),esq=[0,0,0],esqBut=null,esqT=0;const poses=creerPostures(V);
+  let tg=0,coup=null,der=null,photo=null,fu=1,fd=.1,N=null,age=0,av=null,main={G:0,D:0},demi={G:9,D:9},bas=0,trk=V(0,0,0),trB=V(0,0,0),esq=[0,0,0],esqBut=null,esqT=0;const poses=creerPostures(V);
   const lire=(id,t,g)=>{lecteur.miroir=!g;if(lecteur.clip.id!==id)lecteur.choisir(id);lecteur.t=id==='garde'?t%lecteur.duree:borne(t,0,lecteur.duree-.02);return pencher(lecteur.pose())};
   const copie=P=>{const o={};for(const n in P)if(P[n].clone)o[n]=P[n].clone();return o};
   const fondre=d=>{if(der){photo=copie(der);fu=0;fd=d}};
   const limite=(v,m)=>{const l=v.length();return l>m?v.multiplyScalar(m/l):v};
   const coude=(P,k,l1,l2)=>{P['c'+k]=plier(P['s'+k],P['p'+k],l1,l2,P['c'+k])};
+  // limite souple : v près de zéro, jamais plus que m
+  const mou=(v,m)=>m*Math.tanh(v/m),reste=(v,deja)=>v*deja<=0?v:Math.abs(v)>Math.abs(deja)?v-deja:0;
+  // Un corps crédible, quoi qu'il s'ajoute : les genoux ne plient pas plus bas que l'accroupi, le buste garde sa longueur et ne se
+  // penche pas trop, et il ne traverse pas l'adversaire. poing : la main qui frappe, elle reste où elle est.
+  const tenir=(P,l0,sol,dist,poing)=>{
+    const bouger=(l,v)=>{for(const n of l)if(P[n]&&!(poing&&(n==='p'+poing||n==='m'+poing)))P[n].add(v)};
+    const bas=sol-.6-P.bassin.y;if(bas>0)bouger([...HAUT,...BAS],V(0,bas,0));
+    const d=P.c.clone().sub(P.bassin),h=Math.hypot(d.x,d.z),a=Math.atan2(h,Math.max(.05,d.y)),A=a<.5?a:.5+.35*Math.tanh((a-.5)/.35),k=h>1e-4?Math.sin(A)*l0/h:0,v=V(d.x*k,Math.cos(A)*l0,d.z*k).sub(d);bouger(HAUT,v);
+    if(dist){const x=Math.max(P.c.z-(dist-1.02),Math.max(P.tete.z,P.cou.z)-(dist-.86));if(x>0){const r=V(0,0,-x);bouger(HAUT,r);bouger(BAS,r.multiplyScalar(.8))}}
+  };
   return{
-    get garde(){return der},
+    dist:0,get garde(){return der},
     // r : le contact calculé par zones.js ; vol : temps avant l'impact
     // la Joy-Con sent un départ : le poing file à mi-chemin, sans attendre l'image
     partir(cote){demi[cote<0?'D':'G']=0},
@@ -41,15 +51,16 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
       trk.set(0,0,0);
       // la garde du moment : tête, corps, un côté, ou bras relâchés. Pendant un coup, c'est l'animation du coup qui décide.
       poses.avancer(dt,posture,coup?0:1);poses.appliquer(P,L,plier);
-      let fente=0;
+      let fente=0;const l0=P.c.distanceTo(P.bassin),gd=lire('garde',tg,gaucher).bassin.y;trB.set(0,0,0);
       if(S&&S.c&&S.pG){
         age+=dt;const v=k=>av&&dt>0?S[k].distanceTo(av[k])/dt:0,vG=v('pG'),vD=v('pD');av={pG:S.pG.clone(),pD:S.pD.clone()};
         // sa position de repos, apprise en continu quand il est calme : tout se mesure par rapport à elle
         if(!N){N=copie(S)}else if(age<1.5||Math.max(vG,vD)<1.2){const q=1-Math.exp(-dt/(age<1.5?.25:4));for(const n of['c','nez','bassin','pG','pD'])N[n].lerp(S[n],q)}
         // même pendant un coup, le corps du joueur commande : penché, baissé ou avancé, il frappe depuis là où il est
-        const e=coup?.85:1,dc=S.c.clone().sub(N.c),db=S.bassin.clone().sub(N.bassin);
-        dc.set(borne(dc.x,-1,1),borne(dc.y,-1,.25),borne(dc.z,-1.1,.7)).multiplyScalar(e);db.set(borne(db.x,-.8,.8),borne(db.y,-1,.15),borne(db.z,-.6,.4)).multiplyScalar(e);
-        trk.copy(dc);for(const n of HAUT)if(P[n])P[n].add(dc);for(const n of BAS)P[n].add(db);
+        const e=coup?.75:1,dc=S.c.clone().sub(N.c),db=S.bassin.clone().sub(N.bassin);
+        // limites souples : un petit mouvement passe tel quel, un très grand ne plie jamais le personnage en deux
+        dc.set(mou(dc.x,.7),mou(dc.y,dc.y<0?.8:.2),mou(dc.z,dc.z<0?.8:.4)).multiplyScalar(e);db.set(mou(db.x,.45),mou(db.y,db.y<0?.5:.12),mou(db.z,.3)).multiplyScalar(e);
+        trk.copy(dc);trB.copy(db);for(const n of HAUT)if(P[n])P[n].add(dc);for(const n of BAS)P[n].add(db);
         const t=limite(S.nez.clone().sub(S.c).sub(N.nez).add(N.c),.28);P.tete.addScaledVector(t,.7);P.crane.addScaledVector(t,.8);
         // ses mains déplacent la garde ; mais dès qu'une main part vite, c'est l'animation du coup qui la montrera
         for(const[k,vi]of[['G',vG],['D',vD]]){const but=coup?0:vi>3?.03:.22;main[k]+=(but-main[k])*(1-Math.exp(-dt/(but<main[k]?.035:.22)));
@@ -57,7 +68,9 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
       }
       // l'esquive : le buste part, les pieds restent, les genoux plient
       esqT-=dt;const b_=esqT>0&&esqBut?esqBut:[0,0,0],q_=1-Math.exp(-dt/(esqT>0?.06:.13));for(let i=0;i<3;i++)esq[i]+=(b_[i]-esq[i])*q_;
-      if(Math.abs(esq[0])+Math.abs(esq[1])+Math.abs(esq[2])>.004){const o=V(...esq);for(const n of HAUT)if(P[n])P[n].addScaledVector(o,S&&S.c?.7:1);for(const n of BAS)P[n].add(V(esq[0]*.35,esq[1]*.62,esq[2]*.4));for(const n of['tete','crane'])P[n].x+=esq[0]*.22}
+      if(Math.abs(esq[0])+Math.abs(esq[1])+Math.abs(esq[2])>.004){
+        // le joueur s'est déjà baissé ou penché pour de vrai : l'esquive ne fait que compléter, elle ne s'ajoute pas
+        const o=V(reste(esq[0],trk.x),reste(esq[1],trk.y),reste(esq[2],trk.z)),u=V(reste(esq[0]*.35,trB.x),reste(esq[1]*.62,trB.y),reste(esq[2]*.4,trB.z));for(const n of HAUT)if(P[n])P[n].add(o);for(const n of BAS)P[n].add(u);trk.add(o);for(const n of['tete','crane'])P[n].x+=esq[0]*.22}
       // en vue FPS, les deux gants se tiennent devant le joueur, un de chaque côté, sans cacher l'adversaire
       bas+=((fps?1:0)-bas)*(1-Math.exp(-dt/.09));
       for(const k of['G','D']){
@@ -76,6 +89,7 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
         for(const n of HAUT)if(P[n])P[n].add(V(dx*b,dy*b,fente));for(const n of BAS)P[n].add(V(dx*.45*b,dy*.62*b,fente*.82));
         const d=V(G.x,G.y,G.z).sub(P['p'+k]).multiplyScalar(b);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d);
       }
+      tenir(P,l0,gd,this.dist,coup&&coup.plein&&coup.r?coup.k:null);
       for(const k of['G','D'])coude(P,k,L[k][0],L[k][1]);
       if(fu<1){fu=Math.min(1,fu+dt/fd);const q=lisse(fu);for(const n in photo)if(P[n]&&P[n].lerpVectors)P[n].lerpVectors(photo[n],P[n],q);for(const k of['G','D'])coude(P,k,L[k][0],L[k][1])}
       // en FPS, un gant ne passe jamais juste devant l'œil : il est repoussé vers le bas et vers l'avant

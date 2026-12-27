@@ -1,7 +1,7 @@
 // Le ring vu d'en haut : où sont le joueur et l'adversaire, comment ils se déplacent, et la caméra qui les suit.
 // Unités : 1 = environ 45 cm. Les deux boxeurs se font toujours face. Rien ici ne dépend de la 3D : on peut le tester seul.
 export const ECHELLE=1.45,BORD=5.1,PORTEE=2.95;
-const VITESSE=3,PRES=1.86,GARDE=2.42,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),lon=Math.hypot,doux=u=>{u=borne(u,0,1);return u*u*u*(u*(u*6-15)+10)};
+const VITESSE=3,PRES=1.98,GARDE=2.42,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),lon=Math.hypot,doux=u=>{u=borne(u,0,1);return u*u*u*(u*(u*6-15)+10)};
 // Ressort sans rebond : rejoint la valeur voulue en douceur, vitesse comprise. C'est lui qui rend la caméra fluide.
 const ressort=(v=0)=>({v,d:0,vers(b,tau,dt){const w=2/tau,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=this.v-b,t=(this.d+w*c)*dt;this.d=(this.d-w*t)*e;this.v=b+(c+t)*e;return this.v},poser(b){this.v=b;this.d=0}});
 export function creerRing(hasard=Math.random){

@@ -5,7 +5,7 @@ export const GANT=.24,BRAS_MAX=1.17,FENTE=1;
 // Chaque coup a sa distance : le direct va loin, le crochet se donne à mi-distance, l'uppercut de près.
 export const ALLONGE={direct:1.3,crochet:1.25,uppercut:1.1};
 // Trop près, le bras n'a plus la place de se tendre : le direct perd le plus, le crochet un peu, l'uppercut est fait pour ça.
-const PLACE={direct:[1.86,.5,2.38],crochet:[1.86,.8,2.1],uppercut:[1.86,1,1.9]};
+const PLACE={direct:[1.98,.5,2.42],crochet:[1.98,.8,2.2],uppercut:[1.98,1,2]};
 export const place=(type,dist)=>{const[a,m,b]=PLACE[type.split('-')[0]];return Math.max(m,Math.min(1,m+(1-m)*(dist-a)/(b-a)))};
 const moins=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z}),plus=(a,b,k=1)=>({x:a.x+b.x*k,y:a.y+b.y*k,z:a.z+b.z*k}),lon=v=>Math.hypot(v.x,v.y,v.z),mix=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u});
 // Point le plus proche sur un segment

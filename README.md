@@ -188,6 +188,13 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 72 : corps crédible, deux caméras à l'écran, son propre boxeur
+
+- **Corps** : le mouvement du joueur, l'esquive et l'animation ne s'additionnent plus. Le personnage ne s'assied plus par terre, ne se plie plus en deux et ne traverse plus l'adversaire.
+- **Deux caméras** : quand la deuxième est là, son image s'affiche sous la première, et dans le film. Le jeu l'attend avant de commencer, au lieu de se figer au début du combat.
+- **Mon boxeur .glb** : un modèle 3D choisi par le joueur sert aussi dans les combats. Il reste dans son navigateur.
+- **Direct gauche au corps (filmé)** : épaule tournée, poing au centre, main droite au menton, retour plus rapide.
+
 ## Version 71 : vitesse, amplitude et blocages partiels
 
 - **Vitesse du vrai geste** : un coup lent est lent dans le jeu, un coup vif est vif, entre certaines limites. Il fait aussi moins, ou plus, de dégâts.

@@ -203,3 +203,9 @@ body.sanscam #dbg{visibility:hidden}
 body.libre #bar,body.libre #etat{display:none}
 
 #dosage{position:absolute;right:14px;bottom:78px;z-index:1;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:rgba(20,26,46,.78);color:#fff;border-radius:14px;padding:8px 14px;font-weight:700}#dosage[hidden]{display:none}#dosage label{display:flex;gap:8px;align-items:center}#dosage input{width:clamp(90px,14vw,190px);accent-color:#FFD23F}#dosage b{min-width:52px}
+
+/* deuxième caméra, juste sous la première, avec les mêmes agrandissements */
+#dbg2{--l:clamp(150px,20vw,320px);position:fixed;right:12px;top:calc(84px + var(--l)*.75 + 14px);width:var(--l);height:auto;border-radius:12px;background:#1B2A41;border:3px solid #8FD3FF;z-index:5}#dbg2[hidden]{display:none}body.sanscam #dbg2{visibility:hidden}
+@media (min-height:1000px){#dbg2{zoom:1.1}}
+@media (min-height:1300px){#dbg2{zoom:1.25;top:calc(96px + var(--l)*.75 + 14px)}}
+@media (min-height:1900px){#dbg2{zoom:1.6}}
