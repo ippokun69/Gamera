@@ -46,7 +46,7 @@ const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
   return{
     groupe,
     // tenue : change la couleur des matières dont le nom contient ce mot
-    teindre(mot,couleur){for(const p of peaux)if(p.material&&p.material.name&&p.material.name.includes(mot)){if(!p.userData.propre){p.material=p.material.clone();p.userData.propre=1;for(const g of['G','D'])for(const x of gants[g])if(x.p===p)x.m=p.material}p.material.color.set(couleur);for(const g of['G','D'])for(const x of gants[g])if(x.m===p.material)x.c.set(couleur)}},
+    teindre(mot,couleur){for(const p of peaux)if(p.material&&p.material.name&&(mot.test?mot.test(p.material.name):p.material.name.includes(mot))){if(!p.userData.propre){p.material=p.material.clone();p.userData.propre=1;for(const g of['G','D'])for(const x of gants[g])if(x.p===p)x.m=p.material}p.material.color.set(couleur);for(const g of['G','D'])for(const x of gants[g])if(x.m===p.material)x.c.set(couleur)}},
     // P : articulations {c, bassin, tete, sG…oD}, D (main droite) du côté des x positifs ; rotTete et pouces sont facultatifs
     poser(P){
       const lat=P.sD.clone().sub(P.sG),hl=P.hD.clone().sub(P.hG),axe=P.c.clone().sub(P.bassin),q={},rel=(a,b)=>A0[b].clone().sub(A0[a]).multiplyScalar(K);

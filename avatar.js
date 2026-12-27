@@ -1,7 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=53';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=53';
+import {chargerModele} from './modele.js?v=54';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=54';
+import {GARDES,zonesDe,contact,surChemin,FENTE} from './zones.js?v=54';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -65,7 +66,7 @@ export async function creerAvatar(cv){
   return{
     // p : pose ; asp : largeur/hauteur ; av : avancée des poings (0 à 1, ou null) ; ref : position de départ
     // longueurs des bras mesurées bras en croix, en largeurs d'épaules
-    mesures:null,mocap:null,guide:null,vue3:false,vueCoach:false,ring:null,finKo:0,pas:null,decale:0,elan:.75,
+    mesures:null,mocap:null,guide:null,vue3:false,vueCoach:false,coup3:null,zones:null,garde3:null,ring:null,finKo:0,pas:null,decale:0,elan:.75,
     // vrai : comme si on regardait quelqu'un d'autre (sa gauche est à droite de l'écran) ; faux : miroir
     inverse:false,
     orient:{G:null,D:null},
@@ -129,7 +130,7 @@ export async function creerAvatar(cv){
     placer(){
       const os3={};
       const{jambes,oy}=suivi;
-      const s=lisse,avant=V(Math.sin(-angle)*.0,0,1);
+      const s=this.porter(lisse),avant=V(Math.sin(-angle)*.0,0,1);
       place(tronc,s.bassin.clone().add(V(0,.25,0)),s.c.clone().add(V(0,-.28,0)));bassin.position.copy(s.bassin);
       const t=V(s.c.x+(s.nez.x-s.c.x)*.75,s.c.y+borne((s.nez.y-s.c.y)*.9,.45,.85)+.02,s.c.z+.15);tete.position.copy(t);place(cou,s.c.clone().add(V(0,-.05,0)),t);
       const rg=new T.Euler(-tourne[1],tourne[0]*(this.inverse?-1:1),0,'YXZ'),face=(x,y,z)=>V(x,y,z).applyEuler(rg).add(t);bandeau.position.copy(face(0,.13,0));bandeau.rotation.set(Math.PI/2-.12-tourne[1],0,-tourne[0]);yeux.forEach((y,i)=>y.position.copy(face((i?1:-1)*.14,-.02,.35)));nez.position.copy(face(0,-.1,.38));
@@ -152,6 +153,26 @@ export async function creerAvatar(cv){
         os3.c=s.c;os3.bassin=s.bassin;os3.tete=t;os3.rotTete=new T.Quaternion().setFromEuler(rg);modele.poser(os3);
         for(const k of['G','D']){const f=eclat[k],on=f&&mt-f.t<700;modele.gant(k,on?f.c:(k==='G'?'#2e9be6':'#ee4266'),on?.5*(1-(mt-f.t)/700):0)}
       }
+    },
+    // Un coup est parti : pendant un instant, le poing affiché quitte la mesure et va jusqu'au point de contact, avec un pas en avant.
+    // Puis il rend la main au vrai mouvement du joueur, sans à-coup.
+    frapper3(cote,type,vol){this.coup3={cote,type,vol,t0:performance.now()/1000,r:null}},
+    cle(cote){return(cote<0)===!!this.inverse?'D':'G'},
+    contact3(cote,type){
+      const l=this.derniere,k=this.cle(cote);if(!l||!this.zones||!l['s'+k])return{quoi:type.endsWith('corps')?'corps':'tete',point:null};
+      const r=contact(this.zones,type,l['s'+k],l['p'+k],cote);if(this.coup3&&this.coup3.cote===cote)this.coup3.r=r;return r;
+    },
+    porter(l){
+      this.derniere=l;const x=this.coup3;if(!x)return l;const t=performance.now()/1000-x.t0,k=this.cle(x.cote);
+      if(t>x.vol+.34||!this.zones||!l['s'+k]){this.coup3=null;return l}
+      if(!x.r)x.r=contact(this.zones,x.type,l['s'+k],l['p'+k],x.cote);
+      const u=borne(t/x.vol,0,1),w=t<x.vol+.05?1:borne(1-(t-x.vol-.05)/.27,0,1),e=u*u*(3-2*u),a=w*w*(3-2*w),f=x.r.fente*a*e,o={};
+      for(const n in l){o[n]=l[n].clone();if(!/^[ga][GD]$/.test(n))o[n].z+=f*(n==='bassin'||/^h/.test(n)?.8:1)}
+      // l'épaule qui frappe avance, l'autre recule
+      const au=k==='G'?'D':'G';{const S=o['s'+k],R=o['s'+au],z=Math.max(S.z-f,.2)+.08+f-S.z;S.z+=z*a*e;S.x*=1-.25*a*e;R.z-=.2*a*e}
+      const p=surChemin(o['p'+k],x.r.j,e*x.r.u);o['p'+k].lerp(V(p.x,p.y,p.z),a*Math.min(1,e*1.6));
+      const g=o['s'+k].x<o['c'].x?-1:1;if(!x.type.startsWith('direct')&&x.type!=='uppercut')o['c'+k].lerp(o['s'+k].clone().add(V(g*.62,.02,.28)),a*e);
+      return o;
     },
     inverser(on){this.inverse=on;lisse=null;vus=null;suivi=null},
     frappe(c,couleur){eclat[this.inverse?(c==='G'?'D':'G'):c]={t:performance.now(),c:couleur}},
@@ -190,16 +211,21 @@ export async function creerAvatar(cv){
     async charger(source){const m=await chargerModele(T,source);if(modele)sc.remove(modele.groupe);modele=m;sc.add(m.groupe);simple.visible=false},
     get aModele(){return!!modele},
     // ---------- combat à la 3e personne ----------
-    async preparerAdversaire(source){if(adv)return;adv=await chargerModele(T,source);sc.add(adv.groupe);adv.groupe.visible=false},
+    async preparerAdversaire(source){if(adv&&adv.source===source)return;const n=await chargerModele(T,source);if(adv)sc.remove(adv.groupe);adv=n;adv.source=source;sc.add(adv.groupe);adv.groupe.visible=false},
     get adversairePret(){return!!adv},
     secouer(f=1){if(cine)cine.choc(f)},
     // Donne le ring au personnage : ses pieds se plantent au sol, et la caméra suit
     entrer(ring){this.ring=ring;this.finKo=0;cine=creerCamera(ring);appuisJ=creerAppuis(ring);appuisA=creerAppuis(ring);cine.debut()},
-    sortir(){this.ring=null;this.pas=null;this.finKo=0},
-    nouvelAdversaire(){if(appuisA)appuisA.vider()},
+    sortir(){this.coup3=this.zones=this.garde3=this.derniere=null;this.ring=null;this.pas=null;this.finKo=0},
+    nouvelAdversaire(){this.garde3=null;if(appuisA)appuisA.vider()},
     // P : pose de l'animation, vue de face. touche : 1 au moment du coup, puis 0. ko : 0 debout, 1 au sol. couleur : sa tenue.
-    placerAdversaire(P,{touche=0,cote=1,haut=true,force=3,ko=0,couleur='#2EC4B6',dt=0}={}){
+    placerAdversaire(P,{touche=0,cote=1,haut=true,force=3,ko=0,couleur='#2EC4B6',dt=0,garde=null}={}){
       if(!adv)return;pencher(P,ANIM);
+      // sa garde du moment : les poignets vont là où elle le demande, les coudes suivent
+      if(garde&&ko<=0){const g=GARDES[garde],q=1-Math.exp(-dt/.085);if(!this.garde3)this.garde3={G:null,D:null};
+        const T=P.tete.clone().lerp(P.crane,.45),C=P.c.clone().lerp(P.bassin,.55);
+        for(const[k,s]of[['G',Math.sign(P.sG.x-P.sD.x)||-1],['D',Math.sign(P.sD.x-P.sG.x)||1]]){const b=g.de==='tete'?T:C,vise=V(b.x+s*g.x,b.y+g.y,b.z+g.z).sub(P['p'+k]),v=this.garde3[k]=this.garde3[k]?this.garde3[k].lerp(vise,q):vise;
+          const av=P['p'+k].clone(),l1=P['s'+k].distanceTo(P['c'+k]),l2=P['c'+k].distanceTo(P['p'+k]);P['p'+k].add(v);P['c'+k]=plier(P['s'+k],P['p'+k],l1,l2,P['s'+k].clone().add(V(s*.35,-.8,.1)));if(P['m'+k])P['m'+k].add(P['p'+k]).sub(av)}}
       const ZA=this.ring?this.ring.dist:2.8,k=touche*touche*(3-2*touche)*Math.min(1.7,.55+force*.14),pieds=P.aG.clone().add(P.aD).multiplyScalar(.5);
       for(const n in P){
         const p=P[n],bas=/^[gao][GD]$/.test(n),bs=n==='bassin'||/^h[GD]$/.test(n),te=/^(tete|crane|cou)$/.test(n);
@@ -209,7 +235,8 @@ export async function creerAvatar(cv){
         p.x=-p.x;p.z=ZA-p.z;
       }
       if(this.ring&&ko<=0){const d=appuisA.maj(dt,{G:[P.aG.x,P.aG.z],D:[P.aD.x,P.aD.z]});for(const c of['G','D']){const h=P['h'+c],g=P['g'+c],a=P['a'+c],l1=h.distanceTo(g),l2=g.distanceTo(a),v=V(...d[c]);a.add(v);P['o'+c].add(v);P['g'+c]=plier(h,a,l1,l2,g.add(V(0,0,-.4)))}}
-      P.face=-1;adv.poser(P);if(adv.tenue!==couleur){adv.tenue=couleur;adv.teindre('Short',couleur);adv.teindre('Gants','#2a3558')}
+      P.face=-1;adv.poser(P);if(adv.tenue!==couleur){adv.tenue=couleur;adv.teindre('Short',couleur);adv.teindre(/^(Gant|Pouce)/,'#2a3558')}
+      this.zones=ko<=0?zonesDe(P):null;
       this.cibles={tete:P.tete.clone().lerp(P.crane,.45),corps:P.c.clone().lerp(P.bassin,.62)};
     },
     // Où dessiner une cible à l'écran : cote -1 = main gauche du joueur, à gauche de l'écran
@@ -217,9 +244,11 @@ export async function creerAvatar(cv){
       if(!this.cibles)return null;const b=type==='uppercut'?this.cibles.tete.clone().add(V(0,-.42,0)):(type.endsWith('corps')?this.cibles.corps:this.cibles.tete).clone();
       b.x-=cote*(type.startsWith('crochet')?.4:type==='uppercut'?.1:.17);b.z-=.35;b.project(cam3);return{x:(b.x+1)/2*w,y:(1-b.y)/2*h};
     },
+    // un point de la scène, à l'écran
+    ecran(p,w,h){const b=V(p.x,p.y,p.z).project(cam3);return{x:(b.x+1)/2*w,y:(1-b.y)/2*h}},
     V,
     // Animation : articulations déjà prêtes, sans passer par la caméra
-    montrer(P){fixe=pencher(P,ANIM)},
+    montrer(P){P=pencher(P,ANIM);fixe=this.vue3?this.porter(P):P},
     remise(){fixe=null;penche=GARDE;torse0=null;court=1;tete0=.29;incline=0;tailles=null;recule=0;lisse=null;suivi=null;vus=null;larg=null;angle=0;regard=[0,0];tourne=[0,0];az=0;el=.08}
   };
 }

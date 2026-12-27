@@ -188,6 +188,17 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 54 : le combat en temps réel
+
+- Fini la suite de coups demandés : en combat 3D, on frappe quand on veut, où on veut (`duel.js`).
+- **Zones de contact** (`zones.js`) : le gant suit un vrai chemin en 3D ; le premier obstacle décide. Gants et avant-bras bloquent, la tête et le corps encaissent.
+- L'adversaire change de garde (haute, aux tempes, basse) et s'adapte aux coups qui le touchent.
+- **Ouvertures** : par moments il se découvre, un rond montre le bon coup. Le bon coup fait 2,8 fois plus de dégâts et le sonne.
+- Le coup part avec un vrai pas en avant et une rotation du buste, jusqu'au point de contact.
+- La Joy-Con donne la force ; l'image dit quel coup. Sans séance apprise, faire d'abord une séance ou jouer à Rythme.
+- Deux boxeurs au choix dans les réglages (détaillé ou classique) ; l'adversaire prend l'autre.
+- La page se met à jour toute seule quand une nouvelle version sort, seulement au menu.
+
 ## Version 53 : mouvements plus fluides
 
 - Nouveau lissage du personnage : un ressort sans rebond remplace l'ancien filtre. Mesuré sur une vraie séance de 50 coups : à-coups divisés par 3 pour les poings et par 5 pour le corps, pour environ 17 ms de retard en plus sur les poings.
