@@ -1,7 +1,7 @@
-import * as D from './detection.js?v=21';
-import {creerBoxe} from './boxe.js?v=21';
-import {BASE} from './base-coups.js?v=21';
-import {creerCoups,definirBase,fabriquer,noter,demo,exemple,trier,TYPES,NOMS} from './coups.js?v=21';
+import * as D from './detection.js?v=22';
+import {creerBoxe} from './boxe.js?v=22';
+import {BASE} from './base-coups.js?v=22';
+import {creerCoups,definirBase,fabriquer,noter,demo,exemple,trier,TYPES,NOMS} from './coups.js?v=22';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -296,9 +296,11 @@ const mainDe=b=>b==='G'?'gauche':'droite';
 // Sensibilité : multiplie la vitesse et l'ampleur minimales d'un coup.
 const SENSI={faible:1.3,normale:1,forte:.75};
 let sensi='normale';try{const s=localStorage.getItem('c3c-sensi');if(SENSI[s])sensi=s}catch(e){}
+const derniersCoups=[];
+const retenir=(txt,ok)=>{derniersCoups.unshift({txt,ok,t:performance.now()});derniersCoups.length=Math.min(3,derniersCoups.length)};
 const coups=creerCoups({profil:()=>profilCoups,sensibilite:()=>SENSI[sensi],
-  surCoup:x=>{coupsVus.push(x);if(G.mode==='labo')noterJournal(`<b>${NOMS[x.type]}, main ${mainDe(x.bras)}</b> · sûr à ${x.sur} % · vitesse ${x.pic.toFixed(1)}`)},
-  surRejet:x=>{if(G.mode==='labo')noterJournal(`Ignoré, main ${mainDe(x.bras)} : ${x.raison} · vitesse ${x.pic.toFixed(1)} · ampleur ${x.ampleur.toFixed(2)}`)}});
+  surCoup:x=>{coupsVus.push(x);retenir(`${NOMS[x.type]}, ${mainDe(x.bras)}`,true);if(G.mode==='labo')noterJournal(`<b>${NOMS[x.type]}, main ${mainDe(x.bras)}</b> · sûr à ${x.sur} % · vitesse ${x.pic.toFixed(1)}`)},
+  surRejet:x=>{retenir(`Ignoré (${mainDe(x.bras)}) : ${x.raison}`,false);if(G.mode==='labo')noterJournal(`Ignoré, main ${mainDe(x.bras)} : ${x.raison} · vitesse ${x.pic.toFixed(1)} · ampleur ${x.ampleur.toFixed(2)}`)}});
 let dernierePose=null;
 // Mode enfant : gestes parasites filtrés, centre fixe, et le jeu ralentit si le joueur s'éloigne trop sur le côté.
 let enfant=false;try{enfant=localStorage.getItem('c3c-joueur')==='enfant'}catch(e){}
@@ -334,6 +336,9 @@ majVoirCam();if(voirCam)montrerVue(true);
 const dessinerSquelette=p=>{
   if(dbg.hidden)return;
   fondCamera(dx,dbg);
+  // Derniers coups vus (vert) ou ignorés (gris), avec la raison.
+  const nw=performance.now();
+  requestAnimationFrame(()=>{let y=dbg.height-8;dx.font="700 15px 'Baloo 2',sans-serif";dx.textBaseline='alphabetic';for(const e of derniersCoups){if(nw-e.t>4000)continue;const w=dx.measureText(e.txt).width+12;dx.fillStyle=e.ok?'rgba(60,150,50,.92)':'rgba(27,42,65,.85)';dx.fillRect(4,y-16,Math.min(w,dbg.width-8),21);dx.fillStyle='#fff';dx.fillText(e.txt,10,y,dbg.width-20);y-=24}});
   if(!p)return;
   dx.strokeStyle='#7BC950';dx.lineWidth=3;dx.lineCap='round';
   for(const [a,b] of OS){const A=p.points[a],B=p.points[b];if(A.v<.4||B.v<.4)continue;dx.beginPath();dx.moveTo(A.x*dbg.width,A.y*dbg.height);dx.lineTo(B.x*dbg.width,B.y*dbg.height);dx.stroke()}
