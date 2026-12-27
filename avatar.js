@@ -1,6 +1,6 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=50';
+import {chargerModele} from './modele.js?v=51';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -53,7 +53,7 @@ export async function creerAvatar(cv){
   return{
     // p : pose ; asp : largeur/hauteur ; av : avancée des poings (0 à 1, ou null) ; ref : position de départ
     // longueurs des bras mesurées bras en croix, en largeurs d'épaules
-    mesures:null,mocap:null,guide:null,vue3:false,decale:0,elan:.75,
+    mesures:null,mocap:null,guide:null,vue3:false,vueCoach:false,decale:0,elan:.75,
     // vrai : comme si on regardait quelqu'un d'autre (sa gauche est à droite de l'écran) ; faux : miroir
     inverse:false,
     orient:{G:null,D:null},
@@ -145,18 +145,24 @@ export async function creerAvatar(cv){
     dessiner(dt=.016){
       if(fixe){
         for(const c of['G','D'])fant[c].visible=false;
-        if(modele){modele.poser(fixe);modele.gant('G','#2e9be6');modele.gant('D','#ee4266')}else this.simplifier(fixe);
+        const g=this.gantsCoach;if(modele){modele.poser(fixe);modele.gant('G',g?g.G:'#2e9be6',g&&g.vif==='G'?.35:0);modele.gant('D',g?g.D:'#ee4266',g&&g.vif==='D'?.35:0)}else this.simplifier(fixe);
       }else if(suivi){avancer(dt);this.placer()}
       const guide=!fixe&&suivi&&this.guide?this.guide:null;
       const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const n=r.getSize(new T.Vector2());if(n.x!==w||n.y!==h)r.setSize(w,h,false);
       const v3=this.vue3;for(const o of cordes3)o.visible=v3;for(const o of cotesRing.arriere)o.visible=!v3;lampe3.visible=public3.visible=v3;if(adv)adv.groupe.visible=v3;
-      if(v3){
+      if(v3){public3.rotation.y=0;
         for(const k of['G','D'])fant[k].visible=false;for(const o of cotesRing.gauche)o.visible=true;
         secousse*=Math.exp(-dt/.09);const t=performance.now()/1000,tr=secousse*.09;for(const o of public3.children)o.position.y=o.userData.y+Math.sin(t*4+o.position.x*1.7)*.05;
         // derrière l'épaule droite du joueur ; sur un écran étroit, la caméra recule
         const a=w/h,rec=a<1.3?(1.3-a)*4:0;cam3.aspect=a;cam3.position.set(-3.45+Math.sin(t*61)*tr,1.05+Math.sin(t*73)*tr,-4.9-rec);cam3.lookAt(.1,-1.05,1.55);cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
         r.setScissorTest(false);r.shadowMap.needsUpdate=true;r.setViewport(0,0,w,h);r.render(sc,cam3);return;
       }
+      // le coach, seul, de face : on le voit des pieds à la tête, avec le public derrière lui
+      if(this.vueCoach){
+        for(const o of cotesRing.gauche)o.visible=true;public3.visible=true;public3.rotation.y=Math.PI;const t=performance.now()/1000;for(const o of public3.children)o.position.y=o.userData.y+Math.sin(t*4+o.position.x*1.7)*.05;
+        cam3.aspect=w/h;cam3.position.set(-1.7,.25,8);cam3.lookAt(0,-.95,0);cam3.updateProjectionMatrix();r.setScissorTest(false);r.shadowMap.needsUpdate=true;r.setViewport(0,0,w,h);r.render(sc,cam3);return;
+      }
+      public3.rotation.y=0;
       const R=8.8,m=w/2|0;cam.aspect=cote.aspect=m/h;cam.position.set(Math.sin(az)*Math.cos(el)*R,-1+Math.sin(el)*R,Math.cos(az)*Math.cos(el)*R);cam.lookAt(0,-1.2,.2);cote.position.set(-R,-.7,.5);cote.lookAt(0,-1.2,.5);
       if(this.decale)cam.setViewOffset(m,h,-this.decale,0,m,h);else cam.clearViewOffset();r.setScissorTest(true);r.shadowMap.needsUpdate=true;for(const[c,x]of[[cam,0],[guide?cam:cote,m]]){
         // Copier un coup : le modèle à droite, vu de face lui aussi

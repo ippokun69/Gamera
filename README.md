@@ -188,6 +188,14 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 51 : mode Rythme
+
+- Nouveau mode **Rythme** : une ligne en haut, des cercles qui montent en musique, et il faut frapper quand le cercle touche la ligne. Jaune pour les directs, bleu pour les crochets, rose pour les uppercuts, flèche vers le bas pour les coups au corps.
+- La musique est originale, générée par le jeu (116 battements par minute).
+- Le jeu apprend le petit retard de chaque joueur et se cale dessus.
+- Un coach en 3D, en face comme dans un miroir, montre chaque coup : son poing arrive quand le cercle touche la ligne, et son gant prend la couleur du cercle. Il suit la musique, pas le joueur (`coach.js`). Pendant l'introduction, il montre le premier enchaînement.
+- Deux nouvelles animations de coups au corps (direct gauche, crochet droit).
+
 ## Version 50 : reculer le buste, couleurs simplifiées
 - Reculer : quand le joueur se penche en arrière, son nez passe au-dessus de ses oreilles à l'image. Mesuré sur six autres enregistrements : 0 à 0,1 % de fausses détections. Esquive rapide : le haut du corps rapetisse d'un coup, le personnage s'éloigne.
 - Corrigé : après un passage de profil, le jeu perdait la taille du joueur et le personnage restait penché en avant.
