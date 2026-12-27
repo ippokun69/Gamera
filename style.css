@@ -153,6 +153,43 @@ body.sanscam #dbg{visibility:hidden}
 #bJoy[aria-pressed=true]{background:#DDF3D2}
 
 #chargerEtat{white-space:pre-line}
-/* La dernière ligne du menu reste au-dessus de la barre du bas. */
-@media (min-width:900px){#menu{padding-bottom:96px}}
-@media (min-width:900px) and (max-height:999px){#menu{padding-bottom:64px}}
+
+/* ---------- version 36 : interface de test, compacte ---------- */
+.card#menu{max-width:520px;padding:18px;border-radius:24px;box-shadow:0 18px 50px rgba(15,22,40,.35)}
+#menu button,#perso button,#menu summary{min-height:44px;font-size:16px;line-height:1.2;padding:8px 14px;border-radius:12px;font-weight:700}
+#menu .tete{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+#menu .choix{flex:1;margin:0;padding:4px;border-radius:14px}#menu .choix button{min-height:40px;border-radius:10px}
+#menu .rond{width:44px;flex:none;padding:0;border-radius:50%;background:#E4E9F0;color:var(--ink);font-size:20px}#menu .rond[aria-expanded=true]{background:var(--ink);color:#fff}
+#menu .go{display:block;width:100%;min-height:60px;font-size:24px;border-radius:16px}
+#menu .tip{font-size:15px;margin:10px 2px 0}#menu .tip:empty{display:none}
+#menu .outils{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;margin-top:12px}
+#menu .outils button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;font-size:14px;background:#EEF2F8;color:var(--ink)}
+#menu .outils button[hidden]{display:none}
+.outils svg,#bar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#menu .outils button[aria-pressed=true]{background:#DDF3D2}
+#menu .plus{margin-top:10px}#menu summary{cursor:pointer;color:#41506A;padding:10px 4px;min-height:0;font-size:15px}
+#menu summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#menu .puces{display:flex;flex-wrap:wrap;gap:6px}#menu .puces button{min-height:40px;font-size:14px;padding:6px 12px;background:#EEF2F8;color:var(--ink)}
+#menu .moves{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}#menu .mv{padding:8px;display:flex;align-items:center;gap:8px;text-align:left}#menu .mv svg{width:36px;height:36px;margin:0;flex:none}#menu .mv b{font-size:15px}#menu .mv span{font-size:13px}
+#aide{border-top:1px solid #DDE4EC;margin-top:8px}#aide[hidden]{display:none}#aide .tip{font-size:14px}
+.version{margin:10px 2px 0;font-size:13px;color:#5A6884;text-align:right}
+#bar button{width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
+#bar button.tourne svg{animation:tourne 1s linear infinite}@keyframes tourne{to{transform:rotate(360deg)}}
+/* sur un écran assez large, le menu et la barre ne se touchent jamais ; sinon on garde la place de la barre */
+@media (max-width:760px){#menu{padding-bottom:72px!important}}
+/* personnage 3D */
+#perso{background:#141a2e;color:#fff}#perso::after{background:rgba(255,255,255,.18);width:1px;margin:0}
+.pvue{top:14px;font-size:14px;font-weight:700;padding:2px 12px;background:rgba(10,14,28,.6)}
+#perso button{background:rgba(255,255,255,.14);color:#fff;font-size:15px;padding:8px 14px;backdrop-filter:blur(6px)}#perso button:hover{background:rgba(255,255,255,.24)}
+#perso button.go{background:var(--red)}#perso button[aria-pressed=true]{background:#FFD23F;color:var(--ink)}
+#persoBoutons{gap:6px;max-width:none}
+#persoInfo{color:#fff;background:rgba(10,14,28,.6);font-size:14px;text-align:left;max-width:none;padding:6px 12px;line-height:1.5}
+#persoInfo i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#ee4266}#persoInfo i.bon{background:#7BC950}#persoInfo i.moyen{background:#FFD23F}
+#persoCam{border:1px solid rgba(255,255,255,.35)}#persoForce{font-size:16px;top:52px}#persoBilan{color:var(--ink)}
+#animListe{position:absolute;left:14px;top:14px;z-index:2;display:flex;flex-direction:column;gap:6px;width:150px}#animListe[hidden],#animBarre[hidden]{display:none}
+#perso #animListe button{text-align:left;min-height:38px;font-size:14px;padding:6px 12px}
+#animBarre{position:absolute;left:14px;bottom:14px;z-index:2;display:flex;gap:6px;align-items:center}#animBarre input{width:clamp(120px,22vw,340px);accent-color:#FFD23F}
+#animBarre #aLire{width:48px;padding:0}
+@media (max-width:700px),(max-height:560px){#animListe{width:auto;right:14px;top:48px;flex-direction:row;overflow-x:auto}#perso #animListe button{flex:none}}
+@media (min-height:1000px){#perso button{font-size:17px}#animListe{width:180px}#perso #animListe button{font-size:16px;min-height:44px}.card#menu{zoom:1.15}}
+@media (min-height:1300px){.card#menu{zoom:1.35}#persoBoutons,#animListe,#animBarre,#persoInfo,.pvue,#persoForce{zoom:1.25}}

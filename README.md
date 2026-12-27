@@ -128,3 +128,8 @@ Dès que les deux manettes sont connectées, le jeu mesure pendant 5 secondes le
 ## Version 35 : l'aimant boxeur
 `aimant.js` compare chaque bras, 30 fois par seconde, à 2 094 poses de vrais boxeurs (`poses-boxe.js`) et l'attire vers les 16 plus proches. L'aimant se relâche bras tendu, et ne touche pas un geste qui ne ressemble à rien de connu. Vérifié sur des boxeurs absents de la bibliothèque, avec une image simulée : erreur sur la position 3D du poing 0,149 longueur de bras sans aimant, 0,123 à 50 %, 0,111 à 100 %. Dans « Personnage 3D », le bouton règle la force et les petites boules blanches montrent les poings mesurés avant correction.
 Combat : un petit mouvement ne valide plus un coup. Il faut une main rapide qui va loin, ou un peu moins si la Joy-Con sent une vraie frappe. Sur deux séances réelles : environ 4 % des petits gestes acceptés au lieu de 10 à 12 %, et 43 à 44 coups demandés sur 50 validés (48 à 49 avant).
+
+## Version 36 : interface de test, animations et modèle 3D
+- Menu compact : l'essentiel en boutons, le reste dans « Réglages », les explications derrière « ? ».
+- **Animations** (`animations.js`, `animations-boxe.js`) : dix vraies séquences de boxe, avec ralenti, pause, curseur et miroir.
+- **Modèle 3D** (`modele.js`, `modele/boxeur.glb`) : il suit le joueur ou une animation. Pour le remplacer, garder les mêmes noms d'os que dans `modele/boxeur.blend`, exporter en `.glb`, puis utiliser le bouton « Modèle .glb » ou remplacer le fichier.

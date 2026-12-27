@@ -25,8 +25,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## Poses de boxe 3D (`poses-boxe.js`)
+## Poses et animations de boxe 3D (`poses-boxe.js`, `animations-boxe.js`, animations de `modele/`)
 
-Poses tirées des captures de boxe de la CMU Graphics Lab Motion Capture Database (http://mocap.cs.cmu.edu), sujets 13, 14, 15 et 17, d'après la conversion BVH de Bruce Hahne. Données libres d'usage pour la recherche et les projets commerciaux ; elles ne peuvent pas être revendues telles quelles.
+Poses et séquences tirées des captures de boxe de la CMU Graphics Lab Motion Capture Database (http://mocap.cs.cmu.edu), sujets 13, 14, 15 et 17, d'après la conversion BVH de Bruce Hahne. Données libres d'usage pour la recherche et les projets commerciaux ; elles ne peuvent pas être revendues telles quelles.
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.

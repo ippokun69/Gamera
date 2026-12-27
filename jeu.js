@@ -1,10 +1,10 @@
-import * as D from './detection.js?v=35';
-import {creerBoxe} from './boxe.js?v=35';
-import {creerJoycons,possible as joyconPossible} from './joycon.js?v=35';
-import {creerMocap} from './bras.js?v=35';
-import {creerAimant} from './aimant.js?v=35';
-import {BASE} from './base-coups.js?v=35';
-import {creerCoups,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=35';
+import * as D from './detection.js?v=36';
+import {creerBoxe} from './boxe.js?v=36';
+import {creerJoycons,possible as joyconPossible} from './joycon.js?v=36';
+import {creerMocap} from './bras.js?v=36';
+import {creerAimant} from './aimant.js?v=36';
+import {BASE} from './base-coups.js?v=36';
+import {creerCoups,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=36';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -248,7 +248,7 @@ const draw=()=>{
 const boxe=creerBoxe({c,couleurs:COULEURS,symbole,taille:()=>[W,H],beep,fin:()=>over()});
 G.jeu='course';try{if(localStorage.getItem('c3c-jeu')==='boxe')G.jeu='boxe'}catch(e){}
 let last=performance.now();
-const loop=now=>{requestAnimationFrame(loop);if(now-last<11)return;const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);if(G.mode!=='perso')draw();document.body.classList.toggle('sanscam',!camOn);document.body.classList.toggle('joue',G.mode==='play'||G.mode==='pause')};
+const loop=now=>{requestAnimationFrame(loop);if(now-last<11)return;const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);if(G.mode!=='perso'&&G.mode!=='anim')draw();document.body.classList.toggle('sanscam',!camOn);document.body.classList.toggle('joue',G.mode==='play'||G.mode==='pause')};
 requestAnimationFrame(loop);
 
 /* ---------- écrans ---------- */
@@ -279,7 +279,7 @@ addEventListener('keydown',e=>{
   if(k==='d'){$('bDbg').click();return}
   if(k==='v'){$('bVoirCam').click();return}
   if(k==='escape'&&G.mode==='labo'){$('bLaboFin').click();return}
-  if(k==='escape'&&G.mode==='perso'){$('bPersoFin').click();return}
+  if(k==='escape'&&(G.mode==='perso'||G.mode==='anim')){$('bPersoFin').click();return}
   if(k==='escape'&&(G.mode==='apprend'||G.mode==='seance')){$('bAppFin').click();return}
   if(k==='escape'||k==='p'){if(G.mode==='play'||G.mode==='pausePC'){pause();e.preventDefault()}else if(G.mode==='over'){$('bMenu').click()}return}
   if(k==='enter'){if(G.mode==='menu'&&!menu.hidden){$('bCam').click();e.preventDefault()}else if(G.mode==='over'){$('bAgain').click();e.preventDefault()}return}
@@ -310,8 +310,9 @@ cv.addEventListener('pointerup',e=>{
 });
 cv.addEventListener('pointercancel',()=>{doigt=null});
 const PC=matchMedia('(pointer:fine)').matches;
-if(!PC)$('bKey').textContent='Tester en glissant le doigt';
-else{$('bKey').textContent='Jouer au clavier';$('bFs').textContent='Plein écran (F)';$('bDbg').textContent='Voir la détection (D)';$('bCam').textContent='Jouer avec la webcam (Entrée)'}
+if(!PC)$('bKey').textContent='Tester au doigt';
+else{$('bKey').textContent='Jouer au clavier';$('bCam').title='Entrée'}
+$('bAide').addEventListener('click',()=>{const o=$('aide').hidden;$('aide').hidden=!o;$('bAide').setAttribute('aria-expanded',o)});
 
 /* ---------- caméra + MediaPipe ---------- */
 const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
@@ -359,7 +360,7 @@ const joy=creerJoycons({
   surEtat:()=>{majJoy();if(['G','D'].some(c=>joy.M[c]&&joy.M[c].pret))setTimeout(()=>verifierSignal(false),300)}
 });
 const majJoy=()=>{
-  const n=c=>joy.M[c]&&joy.M[c].pret,l=['G','D'].filter(n);$('bJoy').textContent=l.length===2?'Joy-Con connectées':l.length?`Joy-Con : il manque la ${n('G')?'droite':'gauche'}`:'Connecter mes Joy-Con';
+  const n=c=>joy.M[c]&&joy.M[c].pret,l=['G','D'].filter(n);$('bJoy').lastChild.textContent=l.length===2?'Joy-Con ✓':l.length?`Joy-Con : + ${n('G')?'droite':'gauche'}`:'Joy-Con';
   $('bJoy').setAttribute('aria-pressed',l.length===2);
 };
 const coups=creerCoups({profil:()=>profilCoups,sensibilite:()=>SENSI[sensi],meneur:()=>gaucher?'D':'G',
@@ -625,7 +626,7 @@ addEventListener('appinstalled',()=>{$('bInstall').hidden=true});
 
 /* ---------- recharger la page (et récupérer la dernière version) ---------- */
 $('bMaj').addEventListener('click',async()=>{
-  $('bMaj').textContent='Chargement…';
+  $('bMaj').classList.add('tourne');$('bMaj').disabled=true;
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}
   try{for(const k of await caches.keys())if(k.startsWith('gamera-'))await caches.delete(k)}catch(e){}
   location.replace(location.pathname+'?maj='+Date.now());
@@ -642,8 +643,8 @@ $('bVies').addEventListener('click',()=>{viesIllimitees=!viesIllimitees;try{loca
 majVies();
 
 /* ---------- couloirs : position fixe ou pas ---------- */
-const majJoueur=()=>{$('bCouloir').hidden=G.jeu==='boxe';$('bVies').hidden=G.jeu==='boxe';lireProfil();$('bSeance').textContent=profilCoups?'Refaire une séance':'Séance d’apprentissage';$('sansProfil').hidden=!!profilCoups||G.jeu!=='boxe';majSensi()};
-const majSensi=()=>{for(const b of document.querySelectorAll('.bSensi'))b.textContent='Sensibilité des coups : '+sensi};
+const majJoueur=()=>{$('bCouloir').hidden=G.jeu==='boxe';$('bVies').hidden=G.jeu==='boxe';lireProfil();$('sansProfil').hidden=!!profilCoups||G.jeu!=='boxe';majSensi()};
+const majSensi=()=>{for(const b of document.querySelectorAll('.bSensi'))b.textContent='Sensibilité : '+sensi};
 for(const b of document.querySelectorAll('.bSensi'))b.addEventListener('click',()=>{const n=Object.keys(SENSI);sensi=n[(n.indexOf(sensi)+1)%n.length];try{localStorage.setItem('c3c-sensi',sensi)}catch(e){}majSensi()});
 majJoueur();
 const majCouloir=()=>{$('bCouloir').textContent=modeCouloir==='pas'?'Couloirs : par pas':'Couloirs : par position'};
@@ -835,7 +836,7 @@ const analyserSeance=s=>{
   $('appSous').textContent=`${bons} coups bien reconnus sur ${s.essais.length} · ${vus} vus · ${trop} en trop`;
   $('seaBilan').innerHTML=Object.values(res).map(o=>`<li class="${o.ok===o.n?'on':''}"><span>${NOMS[o.type]}, ${mainDe(o.bras)}</span><b>${o.ok}/${o.n}</b><em>${Object.entries(o.autres).map(([m,n])=>`${n} × ${m}`).join(', ')}</em></li>`).join('');
   $('bSeaApprendre').disabled=!ex.some(e=>e.type!=='rien');$('bSeaApprendre').textContent='Améliorer mon profil';
-  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:35,date:new Date().toISOString(),sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],aimant:aimant.force,ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},images:s.images};
+  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:36,date:new Date().toISOString(),sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],aimant:aimant.force,ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},images:s.images};
 };
 $('bSeance').addEventListener('click',()=>{beep(600,.05);faireSeance()});
 $('bSeaFichier').addEventListener('click',()=>{if(seance&&seance.fichier)telecharger(`gamera-seance-${seance.fichier.date.slice(0,16).replace(/[:T]/g,'-')}.json`,seance.fichier)});
@@ -852,20 +853,53 @@ const montrerCoup=x=>{
 };
 const etatPerso=()=>{
   if(performance.now()-(etatPerso.t||0)<500)return;etatPerso.t=performance.now();
-  const etat=c=>{if(!joy.M[c])return null;const n=joy.cadence(c),r=mocap.res[c],q=n>=50?'bon':n>=20?'moyen':'faible';return`${mainDe(c)} ${Math.round(n)}/s, signal ${q}, profondeur ${r&&r.part>.05?`Joy-Con ${Math.round(r.part*100)} %`:'par l’image'}`},l=['G','D'].map(etat).filter(Boolean);
-  $('persoInfo').textContent=l.length?`Joy-Con ${l.join(' · ')}. Bon signal : 67/s.`:'Profondeur mesurée par l’image. Connecte tes Joy-Con pour l’améliorer.';
+  const etat=c=>{if(!joy.M[c])return null;const n=joy.cadence(c),r=mocap.res[c];return`<i class="${n>=45?'bon':n>=20?'moyen':'faible'}"></i>${c==='G'?'Gauche':'Droite'} ${Math.round(n)}/s${r&&r.part>.05?'':' · image seule'}`},l=['G','D'].map(etat).filter(Boolean);
+  $('persoInfo').innerHTML=l.length?l.join('<br>'):'Profondeur : image seule';
 };
 const pcam=$('persoCam'),pcx=pcam.getContext('2d');
 // Force de l'aimant : 0, 25, 50, 75 ou 100 %, à essayer en direct.
-const majAimant=()=>{$('bAimant').textContent=aimant.force?`Aimant boxeur : ${Math.round(aimant.force*100)} %`:'Aimant boxeur : non'};
+const majAimant=()=>{$('bAimant').textContent=aimant.force?`Aimant ${Math.round(aimant.force*100)} %`:'Aimant : non'};
 $('bAimant').addEventListener('click',()=>{aimant.force=aimant.force>=1?0:Math.round(aimant.force*4+1)/4;try{localStorage.setItem('c3c-aimant',aimant.force)}catch(e){}beep(400+aimant.force*400,.06,'triangle',.05);majAimant()});majAimant();
 let tPerso=0;const bouclePerso=()=>{if(G.mode!=='perso')return;requestAnimationFrame(bouclePerso);const n=performance.now();if(n-tPerso<14)return;avatar.dessiner(Math.min(.1,(n-tPerso)/1000));tPerso=n};
+// Personnage 3D : le modèle du jeu, ou le fichier .glb choisi par le joueur (gardé seulement dans cette page).
+const preparerAvatar=async()=>{
+  if(avatar)return true;say('Chargement…','Préparation du personnage 3D');
+  try{avatar=await (await import('./avatar.js?v=36')).creerAvatar($('persoVue'))}
+  catch(e){screen('menu');$('err').textContent='Le personnage 3D n’a pas pu se charger. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return false}
+  try{await avatar.charger('./modele/boxeur.glb?v=36')}catch(e){console.warn('[modèle 3D]',e)}
+  return true;
+};
+$('bModele').addEventListener('click',()=>$('fModele').click());
+$('fModele').addEventListener('change',async()=>{
+  const f=$('fModele').files[0];$('fModele').value='';if(!f||!avatar)return;
+  try{await avatar.charger(await f.arrayBuffer());consignePerso('Modèle chargé','go')}catch(e){consignePerso(`Modèle refusé : ${e.message}. Envoie-le à Claude pour qu’il ajoute le squelette.`,'attente')}
+  setTimeout(()=>consignePerso(''),5000);
+});
+let lecteur=null;
+const ecran3D=mode=>{const a=mode==='anim';screen('none');$('perso').hidden=false;$('perso').classList.toggle('anim',a);for(const n of ['animListe','animBarre'])$(n).hidden=!a;for(const n of ['persoCam','persoInfo','bAimant','bPersoTest'])$(n).hidden=a;$('persoForce').textContent='';avatar.decale=a&&innerWidth>900?70:0;G.mode=mode};
+$('bAnim').addEventListener('click',async()=>{
+  beep(600,.05);if(!(await preparerAvatar()))return;
+  if(!lecteur){
+    const m=await import('./animations.js?v=36');lecteur=m.creerLecteur(avatar.V);
+    for(const c of m.CLIPS){const b=document.createElement('button');b.type='button';b.textContent=c.nom;b.dataset.id=c.id;b.addEventListener('click',()=>{lecteur.choisir(c.id);lecteur.joue=true;majLecteur()});$('animListe').append(b)}
+  }
+  avatar.remise();ecran3D('anim');majLecteur();boucleAnim();
+});
+const majLecteur=()=>{
+  for(const b of $('animListe').children)b.setAttribute('aria-pressed',b.dataset.id===lecteur.clip.id);
+  $('aLire').textContent=lecteur.joue?'❚❚':'▶';$('aLire').setAttribute('aria-label',lecteur.joue?'Pause':'Lecture');$('aVitesse').textContent='×'+String(lecteur.vitesse).replace('.',',');$('aMiroir').setAttribute('aria-pressed',lecteur.miroir);
+};
+$('aLire').addEventListener('click',()=>{lecteur.joue=!lecteur.joue;majLecteur()});
+$('aVitesse').addEventListener('click',()=>{lecteur.vitesse={1:.5,.5:.25,.25:1}[lecteur.vitesse];majLecteur()});
+$('aMiroir').addEventListener('click',()=>{lecteur.miroir=!lecteur.miroir;majLecteur()});
+$('aTemps').addEventListener('input',()=>{lecteur.joue=false;lecteur.t=$('aTemps').value/1000*lecteur.duree*.999;majLecteur()});
+let tAnim=0;const boucleAnim=()=>{if(G.mode!=='anim')return;requestAnimationFrame(boucleAnim);const n=performance.now();if(n-tAnim<14)return;lecteur.avancer(Math.min(.1,(n-tAnim)/1000));tAnim=n;if(lecteur.joue)$('aTemps').value=lecteur.t/lecteur.duree*1000;avatar.montrer(lecteur.pose());avatar.dessiner()};
 $('bPerso').addEventListener('click',async()=>{
   beep(600,.05);if(!(await demarrerCamera()))return;
-  if(!avatar){say('Chargement…','Préparation du personnage 3D');try{avatar=await (await import('./avatar.js?v=35')).creerAvatar($('persoVue'))}catch(e){screen('menu');$('err').textContent='Le personnage 3D n’a pas pu se charger. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return}}
+  if(!(await preparerAvatar()))return;
   G.input='cam';garderEcranAllume();avatar.remise();avatar.gaucher=gaucher;await calibrer('perso');
   etatPerso.t=0;
-  screen('none');$('perso').hidden=false;G.mode='perso';bouclePerso();
+  ecran3D('perso');bouclePerso();
 });
 // Test des gants : positions connues demandées une par une, pour vérifier l'avancée mesurée.
 const ETAPES=[
@@ -897,7 +931,7 @@ $('bPersoTest').addEventListener('click',async()=>{
   const vu=c=>{const l=mes.map(m=>m[c]);return l.length?Math.round(100*l.filter(v=>v!=null).length/l.length):0};
   $('persoBilan').innerHTML=`<table><tr><th>Position</th><th>Gauche</th><th>Droite</th></tr>${lignes.map(([n,[g,d],f])=>`<tr><td>${n}</td><td>${pc_(val([g],'G',f))}</td><td>${pc_(val([d],'D',f))}</td></tr>`).join('')}<tr><td>Poing mesuré pendant le test</td><td>${vu('G')} %</td><td>${vu('D')} %</td></tr></table>`;
   $('persoBilan').hidden=false;$('bPersoTest').hidden=false;$('bPersoTest').textContent='Refaire le test';$('bPersoFichier').hidden=false;
-  fichierGants={format:'gamera-gants-1',version:35,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+(V.videoWidth/Math.max(1,V.videoHeight)).toFixed(3),aimant:aimant.force,ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},etapes,mesures:mes.map(m=>({id:m.id,G:m.G==null?null:+m.G.toFixed(2),D:m.D==null?null:+m.D.toFixed(2)})),vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],images:s.images};
+  fichierGants={format:'gamera-gants-1',version:36,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+(V.videoWidth/Math.max(1,V.videoHeight)).toFixed(3),aimant:aimant.force,ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},etapes,mesures:mes.map(m=>({id:m.id,G:m.G==null?null:+m.G.toFixed(2),D:m.D==null?null:+m.D.toFixed(2)})),vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],images:s.images};
   seance=null;
 });
 $('bPersoFichier').addEventListener('click',()=>{if(fichierGants)telecharger(`gamera-gants-${fichierGants.date.slice(0,16).replace(/[:T]/g,'-')}.json`,fichierGants)});
@@ -925,7 +959,7 @@ const verifierSignal=async(attente=true)=>{
   const r=l.map(c=>({c,...direBilan(c,joy.bilan(c,t0))})),pire=Math.min(...r.map(x=>x.note));
   if(!attente&&pire>=2)return;
   const manque=l.length<2?`\nIl manque la ${l[0]==='G'?'droite':'gauche'} : clique encore une fois sur le bouton pour l’ajouter.`:'';
-  e.hidden=false;e.textContent=r.map(x=>x.txt).join('\n')+(pire<2?'\nPour améliorer : rapproche-toi du PC, ferme Steam, coupe les autres appareils Bluetooth, ou mets une clé Bluetooth devant le PC avec une rallonge USB. Puis clique sur « Joy-Con connectées » pour refaire le contrôle.':'\nC’est bon, tu peux jouer. Passe les dragonnes.')+manque;
+  e.hidden=false;e.textContent=r.map(x=>x.txt).join('\n')+(pire<2?'\nPour améliorer : rapproche-toi du PC, ferme Steam, coupe les autres appareils Bluetooth, ou mets une clé Bluetooth devant le PC avec une rallonge USB. Puis clique sur « Joy-Con » pour refaire le contrôle.':'\nC’est bon, tu peux jouer. Passe les dragonnes.')+manque;
   if(attente){beep(pire<2?300:880,.3,'triangle');for(const x of r)if(x.note>=2)joy.vibrer(x.c,160,.6)}
 };
 $('bJoy').addEventListener('click',async()=>{
