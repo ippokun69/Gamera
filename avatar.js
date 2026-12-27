@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=62';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=62';
-import {GARDES,zonesDe,contact} from './zones.js?v=62';
+import {chargerModele} from './modele.js?v=63';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=63';
+import {GARDES,zonesDe,contact} from './zones.js?v=63';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -32,23 +32,30 @@ export async function creerAvatar(cv){
     for(const o of[t,b]){o.frustumCulled=false;public3.add(o)}return{t,b}})();
   const mFoule=new T.Matrix4(),animerPublic=(t,joie=0)=>{gens.forEach((g,n)=>{const y=g[1]+Math.abs(Math.sin(t*(2.2+joie*4)+g[3]))*(.05+joie*.4);foule.b.setMatrixAt(n,mFoule.makeScale(.85,1.15,.7).setPosition(g[0],y,g[2]));foule.t.setMatrixAt(n,mFoule.makeScale(1,1.1,1).setPosition(g[0],y+.78,g[2]))});foule.t.instanceMatrix.needsUpdate=foule.b.instanceMatrix.needsUpdate=true};
   // ---------- les décors ----------
-  // « arene » : la grande salle avec le public. « salle » : une vraie salle de boxe, photographiée à 360°. La photo sert de fond et
-  // d'éclairage : les néons se reflètent sur les gants et la peau. Photo « Basement Boxing Ring », Sergej Majboroda, Poly Haven (CC0).
-  let decorVu='arene',photo360=null;
-  const chargerSalle=async()=>{
-    if(photo360)return photo360;const t=await new T.TextureLoader().loadAsync('./decor/salle-boxe.jpg');t.colorSpace=T.SRGBColorSpace;
-    const g=new T.SphereGeometry(11,64,40);g.scale(-1,1,1);const mur=new T.Mesh(g,new T.MeshBasicMaterial({map:t,fog:false,color:'#c9c4c0'}));mur.renderOrder=-1;mur.visible=false;salle.add(mur);
-    // La photo est écrêtée : on rend aux néons la puissance qu'ils ont en vrai, sinon ils n'éclairent rien
+  // Des photos à 360° servent de fond et d'éclairage : les vraies lampes se reflètent sur les gants et la peau. Toutes de Poly Haven,
+  // libres de droits (CC0) : « Basement Boxing Ring » de Sergej Majboroda, « Circus Arena » de Oliksiy Yakovlyev.
+  // « nuit » : l'ancien décor, tout en 3D.
+  const DECORS={
+    salle:{fichier:'salle-boxe.jpg',rayon:11,fond:'#c9c4c0',gris:.35,ciel:.25,soleil:2.1,cotes:.7,face:.8,tapis:'#7f8ba3',expo:1},
+    arene:{fichier:'arene.jpg',rayon:19,fond:'#8a8790',gris:.6,env:.55,ciel:.15,soleil:3,cotes:1.3,face:.9,tapis:'#5c6780',expo:1.02,public:'#6b5a64'},
+    nuit:{ciel:1.15,soleil:2.9,face:2.1,tapis:'#5f78a8',expo:1.12,public:'#ffffff'}
+  };
+  let decorVu='nuit',avecPublic=true;const photos={},solArene=decor(new T.CircleGeometry(24,48),new T.MeshBasicMaterial({color:'#17111a',fog:false}),0,SOL-.45,0);solArene.rotation.x=-Math.PI/2;solArene.visible=false;
+  const chargerPhoto=async nom=>{
+    if(photos[nom])return photos[nom];const D=DECORS[nom],t=await new T.TextureLoader().loadAsync('./decor/'+D.fichier);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;
+    const g=new T.SphereGeometry(D.rayon,64,40);g.scale(-1,ECHELLE,1);const mur=new T.Mesh(g,new T.MeshBasicMaterial({map:t,fog:false,color:D.fond}));mur.renderOrder=-1;mur.visible=false;salle.add(mur);
+    // La photo est écrêtée : on rend aux lampes la puissance qu'elles ont en vrai, sinon elles n'éclairent rien
     const w=256,h=128,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(t.image,0,0,w,h);const d=x.getImageData(0,0,w,h).data,f=new Float32Array(w*h*4),lin=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
-    for(let i=0;i<w*h;i++){const j=(h-1-(i/w|0))*w+i%w,q=[0,1,2].map(k=>lin(d[i*4+k]/255)),l=q[0]*.21+q[1]*.72+q[2]*.07,k=1+15*Math.max(0,(l-.72)/.28)**2,gris=.35;for(let n=0;n<3;n++)f[j*4+n]=(q[n]*(1-gris)+l*gris)*k;f[j*4+3]=1}
+    for(let i=0;i<w*h;i++){const j=(h-1-(i/w|0))*w+i%w,q=[0,1,2].map(k=>lin(d[i*4+k]/255)),l=q[0]*.21+q[1]*.72+q[2]*.07,k=1+15*Math.max(0,(l-.72)/.28)**2;for(let n=0;n<3;n++)f[j*4+n]=(q[n]*(1-D.gris)+l*D.gris)*k*(D.env||1);f[j*4+3]=1}
     const e=new T.DataTexture(f,w,h,T.RGBAFormat,T.FloatType);e.mapping=T.EquirectangularReflectionMapping;e.colorSpace=T.LinearSRGBColorSpace;e.minFilter=e.magFilter=T.LinearFilter;e.needsUpdate=true;
-    const p=new T.PMREMGenerator(r),env=p.fromEquirectangular(e).texture;p.dispose();e.dispose();return photo360={mur,env};
+    const p=new T.PMREMGenerator(r),env=p.fromEquirectangular(e).texture;p.dispose();e.dispose();return photos[nom]={mur,env};
   };
   const mettreDecor=async nom=>{
-    let s=null;if(nom==='salle')try{s=await chargerSalle()}catch(e){console.warn('[décor]',e);nom='arene'}
-    decorVu=nom;const g=nom==='salle';if(photo360)photo360.mur.visible=g;sc.environment=g?s.env:null;sc.fog=g?null:new T.Fog(NUIT,11,24);public3.visible=false;
-    ciel.intensity=g?.25:1.15;so.intensity=g?2.1:2.9;so.color.set(g?'#fffaf2':'#fff3dd');lampe3.intensity=g?.8:2.1;for(const o of cotes_){o.l.intensity=g?.7:o.f;o.l.color.set(g?'#fff1e6':o.c)}
-    tapis.material.color.set(g?'#7f8ba3':'#5f78a8');r.toneMappingExposure=g?1:1.12;
+    if(!DECORS[nom])nom='salle';let s=null;if(DECORS[nom].fichier)try{s=await chargerPhoto(nom)}catch(e){console.warn('[décor]',e);nom='nuit'}
+    const D=DECORS[nom];decorVu=nom;for(const n in photos)photos[n].mur.visible=n===nom;sc.environment=s?s.env:null;sc.fog=s?null:new T.Fog(NUIT,11,24);
+    avecPublic=!!D.public;if(D.public)foule.b.material.color.set(D.public);solArene.visible=nom==='arene';
+    ciel.intensity=D.ciel;so.intensity=D.soleil;so.color.set(s?'#fffaf2':'#fff3dd');lampe3.intensity=D.face;for(const o of cotes_){o.l.intensity=s?D.cotes:o.f;o.l.color.set(nom==='salle'?'#fff1e6':o.c)}
+    tapis.material.color.set(D.tapis);r.toneMappingExposure=D.expo;
   };
   const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.55,...o}),PEAU=mat('#e2a77f'),TENUE=mat('#1f8f86'),SHORT=mat('#22324d'),BOTTE=mat('#f4f6fa');
   const simple=new T.Group();sc.add(simple);const ajoute=m=>{m.castShadow=true;simple.add(m);return m},boule=(R,m)=>ajoute(new T.Mesh(new T.SphereGeometry(R,28,20),m));
@@ -196,7 +203,7 @@ export async function creerAvatar(cv){
       }else if(suivi){avancer(dt);this.placer()}
       const guide=!fixe&&suivi&&this.guide?this.guide:null;
       const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const n=r.getSize(new T.Vector2());if(n.x!==w||n.y!==h)r.setSize(w,h,false);
-      const v3=this.vue3&&this.ring;for(const o of cordes3)o.visible=!!v3;for(const o of cotesRing.arriere)o.visible=true;for(const n of poteaux)n.visible=true;lampe3.visible=!!v3;public3.visible=!!v3&&decorVu==='arene';public3.scale.setScalar(1);if(adv)adv.groupe.visible=!!v3&&!libre;
+      const v3=this.vue3&&this.ring;for(const o of cordes3)o.visible=!!v3;for(const o of cotesRing.arriere)o.visible=true;for(const n of poteaux)n.visible=true;lampe3.visible=!!v3;public3.visible=!!v3&&avecPublic;public3.scale.setScalar(1);if(adv)adv.groupe.visible=!!v3&&!libre;
       if(!v3){salle.position.set(0,0,0);salle.rotation.y=0;salle.scale.set(1,1,1);so.position.set(-3,6,5);cam3.up.set(0,1,0)}
       if(v3){
         // Le joueur reste au centre du calcul : c'est la salle qui tourne et se déplace autour de lui.
@@ -210,7 +217,7 @@ export async function creerAvatar(cv){
       }
       // le coach, seul, de face : on le voit des pieds à la tête, avec le public derrière lui
       if(this.vueCoach){
-        for(const o of cotesRing.gauche)o.visible=true;public3.visible=decorVu==='arene';public3.scale.setScalar(.85);for(const o of cotesRing.droite)o.visible=true;animerPublic(performance.now()/1000);
+        for(const o of cotesRing.gauche)o.visible=true;public3.visible=avecPublic;public3.scale.setScalar(.85);for(const o of cotesRing.droite)o.visible=true;animerPublic(performance.now()/1000);
         cam3.fov=40;cam3.aspect=w/h;cam3.position.set(-1.7,.25,8);cam3.lookAt(0,-.95,0);cam3.updateProjectionMatrix();r.setScissorTest(false);r.shadowMap.needsUpdate=true;r.setViewport(0,0,w,h);r.render(sc,cam3);return;
       }
       const R=8.8,m=w/2|0;cam.aspect=cote.aspect=m/h;cam.position.set(Math.sin(az)*Math.cos(el)*R,-1+Math.sin(el)*R,Math.cos(az)*Math.cos(el)*R);cam.lookAt(0,-1.2,.2);cote.position.set(-R,-.7,.5);cote.lookAt(0,-1.2,.5);
