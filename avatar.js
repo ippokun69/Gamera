@@ -1,17 +1,17 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=61';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=61';
-import {GARDES,zonesDe,contact} from './zones.js?v=61';
+import {chargerModele} from './modele.js?v=62';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=62';
+import {GARDES,zonesDe,contact} from './zones.js?v=62';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
   r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.12;
   const NUIT='#141a2e',sc=new T.Scene();sc.background=new T.Color(NUIT);sc.fog=new T.Fog(NUIT,11,24);
-  sc.add(new T.HemisphereLight('#dfe8ff','#3b4668',1.15));
+  const ciel=new T.HemisphereLight('#dfe8ff','#3b4668',1.15),cotes_=[];sc.add(ciel);
   const so=new T.DirectionalLight('#fff3dd',2.9);so.position.set(-3,6,5);so.castShadow=true;so.shadow.mapSize.set(2048,2048);so.shadow.bias=-.0006;so.shadow.normalBias=.03;Object.assign(so.shadow.camera,{left:-4,right:4,top:4,bottom:-4});sc.add(so);
   // Deux lumières de côté, chaude et froide, qui détachent le corps du fond
-  for(const[c,p,f]of[['#ff5a72',[5,2,-4],2.2],['#4aa8ff',[-5,2.5,-4],2.6]]){const l=new T.DirectionalLight(c,f);l.position.set(...p);sc.add(l)}
+  for(const[c,p,f]of[['#ff5a72',[5,2,-4],2.2],['#4aa8ff',[-5,2.5,-4],2.6]]){const l=new T.DirectionalLight(c,f);l.position.set(...p);sc.add(l);cotes_.push({l,c,f})}
   const SOL=-3.43,COIN=4.2,salle=new T.Group(),decor=(g,m,x,y,z)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);salle.add(o);return o};
   sc.add(salle);
   // Le ring : tapis, coins et trois cordes par côté (pas devant la caméra)
@@ -31,6 +31,25 @@ export async function creerAvatar(cv){
     gens.forEach((g,n)=>{const d=1-(Math.hypot(g[0],g[2])-10)*.05;b.setColorAt(n,q.set(['#39406f','#2f355f','#444c82','#4a3a6b','#2c4568'][g[4]]).multiplyScalar(d));t.setColorAt(n,q.set(['#6a6488','#574f72','#7a6f8c','#4e4a6c','#6d6a94'][g[4]]).multiplyScalar(d))});
     for(const o of[t,b]){o.frustumCulled=false;public3.add(o)}return{t,b}})();
   const mFoule=new T.Matrix4(),animerPublic=(t,joie=0)=>{gens.forEach((g,n)=>{const y=g[1]+Math.abs(Math.sin(t*(2.2+joie*4)+g[3]))*(.05+joie*.4);foule.b.setMatrixAt(n,mFoule.makeScale(.85,1.15,.7).setPosition(g[0],y,g[2]));foule.t.setMatrixAt(n,mFoule.makeScale(1,1.1,1).setPosition(g[0],y+.78,g[2]))});foule.t.instanceMatrix.needsUpdate=foule.b.instanceMatrix.needsUpdate=true};
+  // ---------- les décors ----------
+  // « arene » : la grande salle avec le public. « salle » : une vraie salle de boxe, photographiée à 360°. La photo sert de fond et
+  // d'éclairage : les néons se reflètent sur les gants et la peau. Photo « Basement Boxing Ring », Sergej Majboroda, Poly Haven (CC0).
+  let decorVu='arene',photo360=null;
+  const chargerSalle=async()=>{
+    if(photo360)return photo360;const t=await new T.TextureLoader().loadAsync('./decor/salle-boxe.jpg');t.colorSpace=T.SRGBColorSpace;
+    const g=new T.SphereGeometry(11,64,40);g.scale(-1,1,1);const mur=new T.Mesh(g,new T.MeshBasicMaterial({map:t,fog:false,color:'#c9c4c0'}));mur.renderOrder=-1;mur.visible=false;salle.add(mur);
+    // La photo est écrêtée : on rend aux néons la puissance qu'ils ont en vrai, sinon ils n'éclairent rien
+    const w=256,h=128,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(t.image,0,0,w,h);const d=x.getImageData(0,0,w,h).data,f=new Float32Array(w*h*4),lin=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+    for(let i=0;i<w*h;i++){const j=(h-1-(i/w|0))*w+i%w,q=[0,1,2].map(k=>lin(d[i*4+k]/255)),l=q[0]*.21+q[1]*.72+q[2]*.07,k=1+15*Math.max(0,(l-.72)/.28)**2,gris=.35;for(let n=0;n<3;n++)f[j*4+n]=(q[n]*(1-gris)+l*gris)*k;f[j*4+3]=1}
+    const e=new T.DataTexture(f,w,h,T.RGBAFormat,T.FloatType);e.mapping=T.EquirectangularReflectionMapping;e.colorSpace=T.LinearSRGBColorSpace;e.minFilter=e.magFilter=T.LinearFilter;e.needsUpdate=true;
+    const p=new T.PMREMGenerator(r),env=p.fromEquirectangular(e).texture;p.dispose();e.dispose();return photo360={mur,env};
+  };
+  const mettreDecor=async nom=>{
+    let s=null;if(nom==='salle')try{s=await chargerSalle()}catch(e){console.warn('[décor]',e);nom='arene'}
+    decorVu=nom;const g=nom==='salle';if(photo360)photo360.mur.visible=g;sc.environment=g?s.env:null;sc.fog=g?null:new T.Fog(NUIT,11,24);public3.visible=false;
+    ciel.intensity=g?.25:1.15;so.intensity=g?2.1:2.9;so.color.set(g?'#fffaf2':'#fff3dd');lampe3.intensity=g?.8:2.1;for(const o of cotes_){o.l.intensity=g?.7:o.f;o.l.color.set(g?'#fff1e6':o.c)}
+    tapis.material.color.set(g?'#7f8ba3':'#5f78a8');r.toneMappingExposure=g?1:1.12;
+  };
   const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.55,...o}),PEAU=mat('#e2a77f'),TENUE=mat('#1f8f86'),SHORT=mat('#22324d'),BOTTE=mat('#f4f6fa');
   const simple=new T.Group();sc.add(simple);const ajoute=m=>{m.castShadow=true;simple.add(m);return m},boule=(R,m)=>ajoute(new T.Mesh(new T.SphereGeometry(R,28,20),m));
   const os=(R,R2,m)=>{const o=ajoute(new T.Mesh(new T.CylinderGeometry(R2,R,1,20),m));o.userData.a=boule(R,m);o.userData.b=boule(R2,m);return o};
@@ -165,6 +184,7 @@ export async function creerAvatar(cv){
       for(const c of['G','D']){const a=P['a'+c],L=P.longueurs[c],v=V(d[c][0],d[c][1],d[c][2]+P.fente*.45);a.add(v);P['o'+c].add(v);P['g'+c]=plier(P['h'+c],a,L[2],L[3],P['g'+c].clone().add(v).add(V(0,0,.4)))}
       this.subir(P,dt,this.koJ||0);P.sansTete=!!this.fps;this.derniere=P;fixe=P;
     },
+    decor:mettreDecor,
     inverser(on){this.inverse=on;lisse=null;vus=null;suivi=null},
     frappe(c,couleur){eclat[this.inverse?(c==='G'?'D':'G'):c]={t:performance.now(),c:couleur}},
     dessiner(dt=.016){
@@ -176,7 +196,7 @@ export async function creerAvatar(cv){
       }else if(suivi){avancer(dt);this.placer()}
       const guide=!fixe&&suivi&&this.guide?this.guide:null;
       const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const n=r.getSize(new T.Vector2());if(n.x!==w||n.y!==h)r.setSize(w,h,false);
-      const v3=this.vue3&&this.ring;for(const o of cordes3)o.visible=!!v3;for(const o of cotesRing.arriere)o.visible=true;for(const n of poteaux)n.visible=true;lampe3.visible=public3.visible=!!v3;public3.scale.setScalar(1);if(adv)adv.groupe.visible=!!v3&&!libre;
+      const v3=this.vue3&&this.ring;for(const o of cordes3)o.visible=!!v3;for(const o of cotesRing.arriere)o.visible=true;for(const n of poteaux)n.visible=true;lampe3.visible=!!v3;public3.visible=!!v3&&decorVu==='arene';public3.scale.setScalar(1);if(adv)adv.groupe.visible=!!v3&&!libre;
       if(!v3){salle.position.set(0,0,0);salle.rotation.y=0;salle.scale.set(1,1,1);so.position.set(-3,6,5);cam3.up.set(0,1,0)}
       if(v3){
         // Le joueur reste au centre du calcul : c'est la salle qui tourne et se déplace autour de lui.
@@ -190,7 +210,7 @@ export async function creerAvatar(cv){
       }
       // le coach, seul, de face : on le voit des pieds à la tête, avec le public derrière lui
       if(this.vueCoach){
-        for(const o of cotesRing.gauche)o.visible=true;public3.visible=true;public3.scale.setScalar(.85);for(const o of cotesRing.droite)o.visible=true;animerPublic(performance.now()/1000);
+        for(const o of cotesRing.gauche)o.visible=true;public3.visible=decorVu==='arene';public3.scale.setScalar(.85);for(const o of cotesRing.droite)o.visible=true;animerPublic(performance.now()/1000);
         cam3.fov=40;cam3.aspect=w/h;cam3.position.set(-1.7,.25,8);cam3.lookAt(0,-.95,0);cam3.updateProjectionMatrix();r.setScissorTest(false);r.shadowMap.needsUpdate=true;r.setViewport(0,0,w,h);r.render(sc,cam3);return;
       }
       const R=8.8,m=w/2|0;cam.aspect=cote.aspect=m/h;cam.position.set(Math.sin(az)*Math.cos(el)*R,-1+Math.sin(el)*R,Math.cos(az)*Math.cos(el)*R);cam.lookAt(0,-1.2,.2);cote.position.set(-R,-.7,.5);cote.lookAt(0,-1.2,.5);
@@ -265,8 +285,8 @@ export async function creerAvatar(cv){
         for(const n in P){const p=P[n];if(!p.isVector3||/^[gao][GD]$/.test(n))continue;p.z-=av*(n==='bassin'||/^h[GD]$/.test(n)?.8:1);if(frappe.type.endsWith('corps'))p.y-=.3*b*(n==='bassin'||/^h[GD]$/.test(n)?.7:1)}
         const d=T.sub(P['p'+k]).multiplyScalar(b);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d);P['c'+k]=plier(P['s'+k],P['p'+k],BRAS,AVB,P['c'+k].clone().add(frappe.type.startsWith('crochet')?V(0,.35,0):V(0,-.1,0)));
         for(const c of['G','D'])P['g'+c]=plier(P['h'+c],P['a'+c],1.02,1.08,P['g'+c].clone().add(V(0,0,-.4)))}
-      // en vue FPS, son gant s'arrête juste devant l'œil : il ne traverse jamais l'image
-      if(this.fps&&!this.libre&&this.oeil1&&ko<=0)for(const k of['G','D']){const p=P['p'+k],e=this.oeil1.p,dx=p.x-e.x,dy=p.y-e.y,l=Math.hypot(dx,dy),m=1.12;if(l<m){const z=e.z+Math.sqrt(m*m-l*l);if(p.z<z){const d=z-p.z;p.z=z;if(P['m'+k])P['m'+k].z+=d;P['c'+k]=plier(P['s'+k],p,BRAS,AVB,P['c'+k])}}}
+      // en vue FPS, son gant s'arrête juste devant l'œil ; s'il passe à côté, il continue sa course
+      if(this.fps&&!this.libre&&this.oeil1&&ko<=0)for(const k of['G','D']){const p=P['p'+k],e=this.oeil1.p,dx=p.x-e.x,dy=p.y-e.y,l=Math.hypot(dx,dy),h_=borne((l-.2)/.3,0,1),m=1.12-.55*h_*h_*(3-2*h_);if(l<m){const z=e.z+Math.sqrt(m*m-l*l);if(p.z<z){const d=z-p.z;p.z=z;if(P['m'+k])P['m'+k].z+=d;P['c'+k]=plier(P['s'+k],p,BRAS,AVB,P['c'+k])}}}
       P.face=-1;adv.poser(P);if(adv.tenue!==couleur){adv.tenue=couleur;adv.teindre('Short',couleur);adv.teindre(/^(Gant|Pouce)/,'#2a3558')}
       for(const k of['G','D'])adv.gant(k,'#ff4a3d',frappe&&frappe.main===k?frappe.lueur*.5:0);
       this.zones=ko<=0?zonesDe(P):null;if(this.zones&&garde==='ouverte')this.zones.Z=this.zones.Z.filter(z=>z.nom!=='garde');
