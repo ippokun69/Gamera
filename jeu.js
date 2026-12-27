@@ -1,7 +1,7 @@
-import * as D from './detection.js?v=25';
-import {creerBoxe} from './boxe.js?v=25';
-import {BASE} from './base-coups.js?v=25';
-import {creerCoups,definirBase,fabriquer,noter,demo,exemple,trier,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=25';
+import * as D from './detection.js?v=26';
+import {creerBoxe} from './boxe.js?v=26';
+import {BASE} from './base-coups.js?v=26';
+import {creerCoups,exemplesDeSeance,definirBase,fabriquer,noter,demo,exemple,trier,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=26';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -281,7 +281,7 @@ const over=()=>{
   if(G.jeu==='boxe'){
     G.mode='over';const b=boxe.B;let r=0;try{r=+localStorage.getItem('c3c-record-boxe')||0;if(b.score>r)localStorage.setItem('c3c-record-boxe',b.score)}catch(e){}
     beep(880,.3,'triangle');$('eT').textContent=b.score>r&&b.score>0?'Nouveau record !':'Fin du combat !';
-    $('eS').textContent=`${b.score} points · ${b.kos} K.-O. · ${b.reussis} coup${b.reussis>1?'s':''} réussi${b.reussis>1?'s':''} · ${b.rates} cible${b.rates>1?'s':''} ratée${b.rates>1?'s':''} · meilleure série : ${b.meilleure} · record : ${Math.max(r,b.score)} points`;
+    $('eS').textContent=`${b.score} points · ${b.kos} K.-O. · ${b.reussis} coup${b.reussis>1?'s':''} : ${b.notes.parfait} parfait${b.notes.parfait>1?'s':''}, ${b.notes.bien} bien, ${b.notes.presque} presque, ${b.notes.touche} mal formé${b.notes.touche>1?'s':''} · ${b.rates} cible${b.rates>1?'s':''} ratée${b.rates>1?'s':''} · meilleure série : ${b.meilleure} · record : ${Math.max(r,b.score)} points`;
     screen('end');$('bRecal').hidden=G.input!=='cam';return;
   }
   G.mode='over';G.best=Math.max(G.best,Math.floor(G.dist));try{localStorage.setItem('c3c-record',G.best)}catch(e){}$('eT').textContent=Math.floor(G.dist)>=G.best?'Nouveau record !':'Bien couru !';$('eS').textContent=`${Math.floor(G.dist)} m parcourus · ${G.coins} pièces · ${G.ennemis} ennemi${G.ennemis>1?'s':''} tapé${G.ennemis>1?'s':''}${viesIllimitees?` · ${G.touches} obstacle${G.touches>1?'s':''} touché${G.touches>1?'s':''}`:''} · record : ${G.best} m`;screen('end');$('bRecal').hidden=G.input!=='cam'};
@@ -336,15 +336,20 @@ const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
 let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,eyPrec=null,ref=null,verrou=0,nouvelleImage=false,voie=1;
 // Coups : profil appris par joueur (seulement des nombres, gardés sur cet appareil).
 definirBase(BASE);
-const cleCoups=()=>'c3c-coups3-'+(enfant?'enfant':'adulte');
+const cleCoups=()=>'c3c-coups5-'+(enfant?'enfant':'adulte');
 let profilCoups=null;
 const lireProfil=()=>{profilCoups=null;try{const p=JSON.parse(localStorage.getItem(cleCoups()));if(p&&Array.isArray(p.ex)&&p.ex.length)profilCoups=p}catch(e){}};
-const coupsVus=[],journal=[];
+const coupsVus=[],gestesVus=[],journal=[];
 const noterJournal=t=>{journal.unshift(t);journal.length=Math.min(journal.length,6);$('laboJournal').innerHTML=journal.map(x=>`<li>${x}</li>`).join('')};
 const mainDe=b=>b==='G'?'gauche':'droite';
+// Garde : droitier = pied et main gauches devant, gaucher = l'inverse.
+let gaucher=false;try{gaucher=localStorage.getItem('c3c-garde')==='gaucher'}catch(e){}
+const majGarde=()=>{$('bGarde').textContent=gaucher?'Garde : gaucher':'Garde : droitier'};
+$('bGarde').addEventListener('click',()=>{gaucher=!gaucher;try{localStorage.setItem('c3c-garde',gaucher?'gaucher':'droitier')}catch(e){}majGarde()});majGarde();
 // Sensibilité : multiplie la vitesse et l'ampleur minimales d'un coup.
 const SENSI={faible:1.3,normale:1,forte:.75};
 let sensi='normale';try{const s=localStorage.getItem('c3c-sensi');if(SENSI[s])sensi=s}catch(e){}
+const enCombat=()=>G.mode==='play'&&G.jeu==='boxe';
 const derniersCoups=[];
 // Séance d'enregistrement : positions du squelette (des nombres, pas d'image) et ce que le moteur a répondu.
 let seance=null;
@@ -357,9 +362,10 @@ const noterImage=(t,p)=>{
   seance.images.push(f);
 };
 const retenir=(txt,ok)=>{derniersCoups.unshift({txt,ok,t:performance.now()});derniersCoups.length=Math.min(3,derniersCoups.length)};
-const coups=creerCoups({profil:()=>profilCoups,sensibilite:()=>SENSI[sensi],
-  surCoup:x=>{coupsVus.push(x);noterVu(x,x.type,null);retenir(`${NOMS[x.type]}, ${mainDe(x.bras)}`,true);if(G.mode==='labo')noterJournal(`<b>${NOMS[x.type]}, main ${mainDe(x.bras)}</b> · sûr à ${x.sur} % · vitesse ${x.pic.toFixed(1)}`)},
-  surRejet:x=>{noterVu(x,null,x.raison);retenir(`Ignoré (${mainDe(x.bras)}) : ${x.raison}`,false);if(G.mode==='labo')noterJournal(`Ignoré, main ${mainDe(x.bras)} : ${x.raison} · vitesse ${x.pic.toFixed(1)} · ampleur ${x.ampleur.toFixed(2)}`)}});
+const coups=creerCoups({profil:()=>profilCoups,sensibilite:()=>SENSI[sensi],meneur:()=>gaucher?'D':'G',
+  surGeste:x=>gestesVus.push(x),
+  surCoup:x=>{coupsVus.push(x);noterVu(x,x.type,null);if(!enCombat())retenir(`${NOMS[x.type]}, ${mainDe(x.bras)}`,true);if(G.mode==='labo')noterJournal(`<b>${NOMS[x.type]}, main ${mainDe(x.bras)}</b> · sûr à ${x.sur} % · vitesse ${x.pic.toFixed(1)}`)},
+  surRejet:x=>{noterVu(x,null,x.raison);if(!enCombat())retenir(`Ignoré (${mainDe(x.bras)}) : ${x.raison}`,false);if(G.mode==='labo')noterJournal(`Ignoré, main ${mainDe(x.bras)} : ${x.raison} · vitesse ${x.pic.toFixed(1)} · ampleur ${x.ampleur.toFixed(2)}`)}});
 let dernierePose=null;
 // Mode enfant : gestes parasites filtrés, centre fixe, et le jeu ralentit si le joueur s'éloigne trop sur le côté.
 let enfant=false;try{enfant=localStorage.getItem('c3c-joueur')==='enfant'}catch(e){}
@@ -484,11 +490,15 @@ const tick=()=>{
   // Bras : coups de poing (poignet qui part vite en s'éloignant de l'épaule), mains levées, buste penché.
   const P_=p.points, nez=P_[0], gestes={voie,saut,accroupi};
   for(const [nom,iw] of [['G',15],['D',16]])gestes['main'+nom]=P_[iw].v>=.4&&P_[iw].y<nez.y-.03;
-  coupsVus.length=0;
+  coupsVus.length=0;gestesVus.length=0;
   coups.image(now,P_,V.videoWidth/Math.max(1,V.videoHeight));
   for(const x of coupsVus){
     const cote=x.bras==='G'?-1:1;gestes[x.bras+x.type]=true;
-    if(jeu)taper(cote);else if(combat)boxe.coup(cote,x.type);
+    if(jeu)taper(cote);
+  }
+  if(combat)for(const x of gestesVus){
+    const n=boxe.geste(x.bras==='G'?-1:1,x,{faible:-.3,normale:-.6,forte:-.8}[sensi]);
+    if(n)retenir(`${n} (${mainDe(x.bras)})`,true);else if(x.type||x.pic>6)retenir(`${x.type?NOMS[x.type]+', hors cible':'Ignoré : '+x.raison} (${mainDe(x.bras)})`,false);
   }
   gestes.deuxBras=gestes.mainG&&gestes.mainD;
   const eg=P_[11],ed=P_[12],angle=Math.atan2(ed.y-eg.y,ed.x-eg.x)*180/Math.PI;
@@ -501,7 +511,7 @@ const calibrer=async(pourBoxe=false)=>{
   G.mode='calib';base=null;ref=null;G.objs=[];
   // En boxe on se calibre dans sa vraie garde, de trois quarts.
   const garde=pourBoxe||G.jeu==='boxe';
-  say(garde?'Mets-toi en garde':'Mets-toi au centre',garde?'De trois quarts, poings levés, à 2 ou 3 mètres. Garde cette position ensuite.':'Debout, en face de l’écran, à 2 ou 3 mètres');
+  say(garde?'Mets-toi en garde':'Mets-toi au centre',garde?`De trois quarts, pied ${gaucher?'droit':'gauche'} devant, poings levés, à 2 ou 3 mètres.`:'Debout, en face de l’écran, à 2 ou 3 mètres');
   let vu=0;for(let i=0;i<60&&vu<20;i++){await sleep(50);if(lissage)vu++;else vu=0}
   if(vu<20){say('Je ne te vois pas','Recule un peu : tes épaules et ta tête doivent être bien visibles');await sleep(2500);return calibrer(pourBoxe)}
   await countdown('Ne bouge plus','Je mémorise ta position',2);
@@ -571,7 +581,7 @@ $('bVies').addEventListener('click',()=>{viesIllimitees=!viesIllimitees;try{loca
 majVies();
 
 /* ---------- couloirs : position fixe ou pas ---------- */
-const majJoueur=()=>{$('bJoueur').textContent=enfant?'Joueur : enfant':'Joueur : adulte';$('tipEnfant').hidden=!enfant||G.jeu==='boxe';$('bCouloir').hidden=enfant||G.jeu==='boxe';$('bVies').hidden=G.jeu==='boxe';lireProfil();$('bApprendre').textContent=profilCoups?'Réapprendre mes coups':'Apprendre mes coups';majSensi()};
+const majJoueur=()=>{$('bJoueur').textContent=enfant?'Joueur : enfant':'Joueur : adulte';$('tipEnfant').hidden=!enfant||G.jeu==='boxe';$('bCouloir').hidden=enfant||G.jeu==='boxe';$('bVies').hidden=G.jeu==='boxe';lireProfil();$('bSeance').textContent=profilCoups?'Refaire une séance':'Séance d’apprentissage';$('sansProfil').hidden=!!profilCoups||G.jeu!=='boxe';majSensi()};
 const majSensi=()=>{for(const b of document.querySelectorAll('.bSensi'))b.textContent='Sensibilité des coups : '+sensi};
 for(const b of document.querySelectorAll('.bSensi'))b.addEventListener('click',()=>{const n=Object.keys(SENSI);sensi=n[(n.indexOf(sensi)+1)%n.length];try{localStorage.setItem('c3c-sensi',sensi)}catch(e){}majSensi()});
 $('bJoueur').addEventListener('click',()=>{enfant=!enfant;try{localStorage.setItem('c3c-joueur',enfant?'enfant':'adulte')}catch(e){}if(ref&&base)ref.ex=base.ex;majJoueur()});
@@ -614,7 +624,7 @@ $('bLabo').addEventListener('click',async()=>{
   if(!(await demarrerCamera()))return;
   G.input='cam';await calibrer();
   for(const [id] of GESTES){compte[id]=0;$('g-'+id).querySelector('b').textContent='0'}
-  journal.length=0;$('laboJournal').innerHTML='<li>Frappe : chaque coup vu ou ignoré s’écrit ici.</li>';$('laboProfil').textContent=profilCoups?'Tes coups sont appris.':'Tes coups ne sont pas encore appris : le jeu utilise ses exemples de base.';
+  journal.length=0;$('laboJournal').innerHTML='<li>Frappe : chaque coup vu ou ignoré s’écrit ici.</li>';$('laboProfil').textContent=profilCoups?'Tes coups sont appris.':'Tes coups ne sont pas encore appris : fais une séance d’apprentissage.';
   screen('none');$('labo').hidden=false;G.mode='labo';dessinLabo();
 });
 $('bLaboFin').addEventListener('click',()=>{$('labo').hidden=true;G.mode='menu';screen('menu')});
@@ -673,9 +683,9 @@ const apprendre=async()=>{
       if(t-attente>9000){attente=t;afficherConsigne(titre,'Je ne vois pas de geste assez grand. Frappe plus fort, ou place la caméra plus bas, à hauteur du ventre.',n,REPS)}
       if(!brut.length||(t-tFin<550&&t-tDebut<1500))continue;
       // Un essai = élan + coup + retour. On garde la partie qui ressemble au coup demandé, le reste sert de contre-exemple.
-      const cand=brut.filter(x=>x.bras===b&&x.pic>3&&x.ampleur>.33).sort((p,q)=>noter(q,type)-noter(p,type));brut.length=0;
+      const cand=brut.filter(x=>x.bras===b&&x.pic>4).sort((p,q)=>noter(q)-noter(p));brut.length=0;
       if(!cand.length)continue;
-      if(noter(cand[0],type)>-1.2||refus>=1){
+      if(cand[0].pic>6||refus>=1){
         ex.push(exemple(cand[0],type));for(const z of cand.slice(1))ex.push(exemple(z,'rien'));
         n++;refus=0;attente=t;beep(760,.1,'triangle');afficherConsigne(titre,n<REPS?'Vu ! Encore une fois.':'Parfait.',n,REPS);
       }else{refus++;beep(240,.1,'triangle');afficherConsigne(titre,'Je l’ai mal vu. Refais-le en entier, bien franc.',n,REPS)}
@@ -685,7 +695,7 @@ const apprendre=async()=>{
   if(!ex.some(e=>e.type!=='rien')){stop();$('appZone').hidden=true;afficherConsigne('Aucun coup appris','Je n’ai pas vu de coup. Place la caméra à hauteur du ventre, recule un peu, puis recommence.',0,0);return}
   consigne={type:'rien'};afficherConsigne('Maintenant, bouge sans frapper','Reste en garde, sautille, gigote : j’apprends à ignorer ça.',0,0);await sleep(1200);brut.length=0;
   for(let i=0;i<150;i++){await sleep(40);if(annule){stop();return}}
-  for(const z of brut.filter(x=>x.ampleur>.35).sort((p,q)=>q.pic-p.pic).slice(0,16))ex.push(exemple(z,'rien'));
+  for(const z of brut)ex.push(exemple(z,'rien'));
   stop();
   const r=fabriquer(ex);let ok=true;try{localStorage.setItem(cleCoups(),JSON.stringify(r.profil))}catch(e){ok=false}
   majJoueur();if(!ok)profilCoups=r.profil;
@@ -694,7 +704,6 @@ const apprendre=async()=>{
   const c=Object.entries(r.confus).map(([a,b])=>`${NOMS[a]} ressemble trop à : ${NOMS[b].toLowerCase()}.`);
   $('appBilan').textContent=c.length?c.join(' ')+' Si le jeu les confond, recommence en exagérant la différence.':'Tu peux jouer. Si la caméra change de place, refais l’apprentissage.';
 };
-$('bApprendre').addEventListener('click',()=>{beep(600,.05);apprendre()});
 $('bApprendre2').addEventListener('click',()=>{$('labo').hidden=true;apprendre()});
 const quitterApp=()=>{annule=true;piste=null;pc.hidden=true;signal('');seance=null;$('seaFin').hidden=true;coups.ecouter(null);$('apprend').hidden=true;G.mode='menu';screen('menu');majJoueur()};
 $('bAppFin').addEventListener('click',quitterApp);
@@ -821,38 +830,46 @@ const faireSeance=async()=>{
   s.repos=[r0,Math.round(performance.now()-s.t0)];s.actif=false;consigne=null;signal('');beep(880,.3,'triangle');
   analyserSeance(s);
 };
+// Rejoue les positions enregistrées pour en tirer les exemples du joueur.
+const exemplesDeFichier=(s,asp)=>{
+  const gestes=[],c=creerCoups({surCoup:()=>{},meneur:()=>(s.garde?s.garde==='gaucher':gaucher)?'D':'G'});c.ecouter(x=>gestes.push(x));
+  for(const f of s.images){const P=[];for(let i=0;i<25;i++)P.push({x:f[1+i*3]/1000,y:f[2+i*3]/1000,v:f[3+i*3]/100});c.image(f[0],P,asp)}
+  return exemplesDeSeance(gestes,s.essais);
+};
+$('bCharger').addEventListener('click',()=>$('seaCharger').click());
+$('seaCharger').addEventListener('change',async()=>{
+  const f=$('seaCharger').files[0];$('seaCharger').value='';if(!f)return;const e=$('chargerEtat');e.hidden=false;
+  try{
+    e.textContent='Lecture de la séance…';const s=JSON.parse(await f.text());
+    if(s.format!=='gamera-seance-1'||!Array.isArray(s.images)||!Array.isArray(s.essais))throw new Error('format');
+    await sleep(30);const r=fabriquer(exemplesDeFichier(s,+s.aspect||4/3));if(!r.total)throw new Error('vide');
+    let ok=true;try{localStorage.setItem(cleCoups(),JSON.stringify(r.profil))}catch(x){ok=false}majJoueur();if(!ok)profilCoups=r.profil;
+    beep(880,.2,'triangle');e.textContent=`Séance apprise : ${r.total} coups, pour le joueur ${enfant?'enfant':'adulte'}.${ok?'':' Elle ne sera gardée que pour cette fois.'}`;
+  }catch(x){e.textContent=x.message==='vide'?'Aucun coup trouvé dans cette séance.':'Ce fichier n’est pas une séance d’enregistrement.'}
+});
 const analyserSeance=s=>{
   const asp=V.videoWidth/Math.max(1,V.videoHeight);
   // Chaque coup demandé : ce que le moteur a répondu entre le bip et le bip suivant.
   const res={};let bons=0,vus=0,trop=0;const pris=new Set();
   for(const e of s.essais){
     const k=e.bras+e.type,o=res[k]=res[k]||{type:e.type,bras:e.bras,n:0,ok:0,autres:{}};o.n++;
-    const l=s.vus.filter(v=>v.type&&v.t>e.t+80&&v.t<e.t+SEA_ECART-50),v=l.find(v=>v.bras===e.bras&&v.type===e.type)||l.find(v=>v.bras===e.bras)||l[0];
+    const l=s.vus.filter(v=>v.type&&v.t>e.t-350&&v.t<e.t+900&&!pris.has(v)),v=l.find(v=>v.bras===e.bras&&v.type===e.type)||l.find(v=>v.bras===e.bras)||l[0];
     if(v){vus++;pris.add(v)}
     if(v&&v.bras===e.bras&&v.type===e.type){o.ok++;bons++}
     else{
-      const rj=s.vus.find(q=>!q.type&&q.bras===e.bras&&q.t>e.t+80&&q.t<e.t+SEA_ECART-50),m=v?(v.bras!==e.bras?'autre main':NOMS[v.type].toLowerCase()):rj?`ignoré, ${rj.raison}`:'rien vu';
+      const rj=s.vus.find(q=>!q.type&&q.bras===e.bras&&q.t>e.t-350&&q.t<e.t+900),m=v?(v.bras!==e.bras?'autre main':NOMS[v.type].toLowerCase()):rj?`ignoré, ${rj.raison}`:'rien vu';
       o.autres[m]=(o.autres[m]||0)+1;
     }
   }
   trop=s.vus.filter(v=>v.type&&!pris.has(v)).length;
-  // Exemples tirés de la séance : dans chaque essai, le plus grand geste de la bonne main.
-  const brut=[],c=creerCoups({surCoup:()=>{}});c.ecouter(x=>brut.push(x));
-  for(const f of s.images){const P=[];for(let i=0;i<25;i++)P.push({x:f[1+i*3]/1000,y:f[2+i*3]/1000,v:f[3+i*3]/100});c.image(f[0]+1000,P,asp)}
-  const fin=x=>x.g[x.g.length-1].t-1000,ex=[];
-  for(const e of s.essais){
-    const l=brut.filter(x=>x.bras===e.bras&&fin(x)>e.t+80&&fin(x)<e.t+1700&&x.pic>3&&x.ampleur>.36);
-    const g=l.sort((a,b)=>(noter(b,e.type)+b.ampleur)-(noter(a,e.type)+a.ampleur))[0];
-    if(g){ex.push(exemple(g,e.type));for(const z of l)if(z!==g&&z.ampleur>.45)ex.push(exemple(z,'rien'))}
-  }
-  if(s.repos)for(const x of brut)if(fin(x)>s.repos[0]&&fin(x)<s.repos[1]&&x.ampleur>.4)ex.push(exemple(x,'rien'));
+  const ex=exemplesDeFichier(s,asp);
   s.exemples=ex;s.actif=false;
   $('appZone').hidden=true;$('seaFin').hidden=false;$('appPoints').innerHTML='';
   $('appTitre').textContent='Séance terminée';
   $('appSous').textContent=`${bons} coups bien reconnus sur ${s.essais.length} · ${vus} vus · ${trop} en trop`;
   $('seaBilan').innerHTML=Object.values(res).map(o=>`<li class="${o.ok===o.n?'on':''}"><span>${NOMS[o.type]}, ${mainDe(o.bras)}</span><b>${o.ok}/${o.n}</b><em>${Object.entries(o.autres).map(([m,n])=>`${n} × ${m}`).join(', ')}</em></li>`).join('');
   $('bSeaApprendre').disabled=!ex.some(e=>e.type!=='rien');$('bSeaApprendre').textContent='Améliorer mon profil';
-  s.fichier={format:'gamera-seance-1',version:25,date:new Date().toISOString(),joueur:enfant?'enfant':'adulte',sensibilite:sensi,aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,images:s.images};
+  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:26,date:new Date().toISOString(),joueur:enfant?'enfant':'adulte',sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,images:s.images};
 };
 $('bSeance').addEventListener('click',()=>{beep(600,.05);faireSeance()});
 $('bSeaFichier').addEventListener('click',()=>{

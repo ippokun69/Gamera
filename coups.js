@@ -1,156 +1,98 @@
-// Reconnaissance des coups. Tout se mesure à plat dans l'image : la profondeur devinée par l'IA est trop peu fiable
-// sur un geste rapide. Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
+// Reconnaissance des coups. À chaque pic de vitesse d'une main, on regarde tout le mouvement autour (0,4 s avant,
+// 0,13 s après) : élan, frappe et position des deux mains. Le modèle compare ce mouvement aux exemples appris.
+// Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
 // Une couleur par type de coup, la même dans tout le jeu : [fond, texte].
 export const COULEURS={'direct-tete':['#FFC928','#1B2A41'],'direct-corps':['#F0641E','#fff'],'crochet-tete':['#1E7FE0','#fff'],'crochet-corps':['#8A3FD1','#fff'],uppercut:['#E0317F','#fff']};
 export const famille=t=>t.split('-')[0];
-export const R={repos:1.6,depart:.3,trajet:.55,vitesse:4.2,dureeMax:600,delai:260,corps:-.05,rien:1.1,rayon:5};
-const lon=Math.hypot,borne=(v,a)=>Math.max(-a,Math.min(a,v));
-
-// Position d'une main dans le repère du corps. sens : +1 si l'intérieur est vers les x croissants.
-const lire=(P,asp,mil,larg,cote)=>{
-  const [e,c,w,i]=cote<0?[11,13,15,19]:[12,14,16,20],s=cote<0?mil.s:-mil.s,W=P[w],C=P[c],I=P[i];
-  if(!W||W.v<.3)return null;
-  const X=p=>s*(p.x*asp-mil.x)/larg,Y=p=>(p.y-mil.y)/larg;
-  return{x:X(W),y:Y(W),ex:X(C),ey:Y(C),nx:X(P[0]),ny:Y(P[0]),m:I?Math.max(.03,lon((I.x-W.x)*asp,I.y-W.y)/larg):.2};
+const R={vitesse:3,avant:.4,apres:.133,ecart:.2,delai:450,lambda:.1,gamma:1.2,marge:.1,points:9};
+const lon=Math.hypot;
+export const extraireVecteur=(h,ip,bras,meneur)=>{
+  const s=bras==='G'?1:-1,m=bras==='G'?0:1,t0=h[ip].t/1000,v=[];let j=0;
+  for(let n=0;n<R.points;n++){
+    const t=(t0-R.avant+(R.avant+R.apres)*n/(R.points-1))*1000;while(j<h.length-2&&h[j+1].t<t)j++;
+    const a=h[j],b=h[Math.min(j+1,h.length-1)],u=Math.max(0,Math.min(1,(t-a.t)/Math.max(1,b.t-a.t))),g=k=>a.q[k]+(b.q[k]-a.q[k])*u,o=m*4,p=(1-m)*4;
+    v.push(s*g(o),g(o+1),.7*s*g(o+2),.7*g(o+3),.35*-s*g(p),.35*g(p+1));
+  }
+  v.push(Math.log(h[ip].v[m])*1.5,(bras===meneur?.5:-.5));return v;
+};
+const entrainer=(ex,o=R)=>{
+  // Régression à noyau : une note par type de coup. Les types rares comptent autant que les fréquents.
+  const n=ex.length,types=[...new Set(ex.map(e=>e.type))],d=ex[0].v.length,nb={};for(const e of ex)nb[e.type]=(nb[e.type]||0)+1;
+  let va=0;for(let k=0;k<d;k++){let m=0,q=0;for(const e of ex){m+=e.v[k];q+=e.v[k]**2}va+=q/n-(m/n)**2}
+  const g=o.gamma/va,K=Array.from({length:n},()=>new Float64Array(n));
+  const no=(a,b)=>{let s=0;for(let i=0;i<d;i++)s+=(a[i]-b[i])**2;return Math.exp(-g*s)};
+  for(let i=0;i<n;i++){for(let j=0;j<=i;j++)K[i][j]=no(ex[i].v,ex[j].v);K[i][i]+=o.lambda*nb[ex[i].type]*types.length/n}
+  for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=K[i][j];for(let k=0;k<j;k++)s-=K[i][k]*K[j][k];K[i][j]=i===j?Math.sqrt(Math.max(1e-9,s)):s/K[j][j]}
+  const al=types.map(t=>{const y=new Float64Array(n);for(let i=0;i<n;i++){let s=ex[i].type===t?1:0;for(let k=0;k<i;k++)s-=K[i][k]*y[k];y[i]=s/K[i][i]}for(let i=n-1;i>=0;i--){let s=y[i];for(let k=i+1;k<n;k++)s-=K[k][i]*y[k];y[i]=s/K[i][i]}return y});
+  return v=>{const r={};types.forEach(t=>r[t]=0);for(let i=0;i<n;i++){const k=no(v,ex[i].v);if(k>1e-6)types.forEach((t,c)=>r[t]+=al[c][i]*k)}return r};
+};
+const suivre=surPic=>{
+  let h=[],larg=null;
+  return{remise(){h=[];larg=null},image(t,P,asp){
+    const A=P[11],B=P[12],l=lon((A.x-B.x)*asp,A.y-B.y);if(l<.02)return;const p=h[h.length-1];if(p&&t-p.t>300){h=[]}
+    larg=larg==null?l:larg+(l-larg)*(1-Math.exp(-(p?t-p.t:33)/1000));const mx=(A.x+B.x)*asp/2,my=(A.y+B.y)/2,q=[];
+    for(const[w,c]of[[15,13],[16,14]])q.push((P[w].x*asp-mx)/larg,(P[w].y-my)/larg,(P[c].x*asp-mx)/larg,(P[c].y-my)/larg);
+    h.push({t,q,v:[0,0],vu:[0,0]});if(h.length>90)h.shift();const n=h.length;if(n<4)return;
+    const a=h[n-3],m=h[n-2],b=h[n-1],dt=(b.t-a.t)/1000;for(const k of[0,1])m.v[k]=lon(b.q[k*4]-a.q[k*4],b.q[k*4+1]-a.q[k*4+1])/dt;
+    // un pic est confirmé quand la suite nécessaire est arrivée
+    for(let i=n-3;i>1&&t-h[i].t<R.apres*1000+90;i--){if(t-h[i].t<R.apres*1000)continue;
+      for(const k of[0,1]){if(h[i].vu[k])continue;h[i].vu[k]=1;const v=h[i].v[k];if(v<R.vitesse)continue;let ok=true;for(let j=i-1;j>=0&&h[i].t-h[j].t<R.ecart*1000;j--)if(h[j].v[k]>v)ok=false;for(let j=i+1;j<n-1;j++)if(h[j].v[k]>=v)ok=false;if(ok)surPic(h,i,k?'D':'G',v)}}
+  }};
 };
 
-// Résumé d'un geste, du repos jusqu'au point le plus loin.
-export const vecteur=g=>{
-  const a=g[0],f=g[g.length-1],dx=f.x-a.x,dy=f.y-a.y,n=lon(dx,dy)||1;
-  let L=[0];for(let i=1;i<g.length;i++)L.push(L[i-1]+lon(g[i].x-g[i-1].x,g[i].y-g[i-1].y));
-  const cible=L[L.length-1]/2;let j=1;while(j<g.length-1&&L[j]<cible)j++;
-  const u=(cible-L[j-1])/Math.max(1e-6,L[j]-L[j-1]),mx=g[j-1].x+(g[j].x-g[j-1].x)*u,my=g[j-1].y+(g[j].y-g[j-1].y)*u;
-  const elan=Math.min(0,...g.map(p=>((p.x-a.x)*dx+(p.y-a.y)*dy)/n));
-  return[dx,dy,f.x-f.nx,f.y-f.ny,f.ex-f.x,f.ey-f.y,f.ex-a.ex,f.ey-a.ey,borne(Math.log(f.m/a.m),1),mx-(a.x+f.x)/2,my-(a.y+f.y)/2,elan,Math.min(3,(f.t-a.t)/150),a.x-a.nx,a.y-a.ny];
+let base=[],modeleBase=null;
+export const definirBase=b=>{base=b;modeleBase=null};
+const modeles=new WeakMap();
+const modele=p=>{
+  if(p&&p.ex&&p.ex.length){if(!modeles.has(p))modeles.set(p,entrainer(p.ex));return modeles.get(p)}
+  return modeleBase||(modeleBase=base.length?entrainer(base):()=>({}));
 };
-// Écart typique de chaque mesure : évite qu'une seule domine.
-export const ECHELLE=[.45,.45,.45,.45,.35,.4,.35,.35,.4,.15,.15,.2,.8,.4,.45];
-const distance=(a,b)=>{let s=0;for(let i=0;i<a.length;i++)s+=((a[i]-b[i])/ECHELLE[i])**2;return Math.sqrt(s)};
+// Distance parcourue par la main pendant le mouvement.
+const ampleurDe=v=>{let m=0;for(let i=6;i<R.points*6;i+=6)m=Math.max(m,lon(v[i]-v[0],v[i+1]-v[1]));return m};
 
-// base : exemples communs livrés avec le jeu ; profil : exemples du joueur, qui comptent davantage.
-let base=[];
-export const definirBase=b=>{base=b};
-const plusProches=(v,bras,ex,poids,par)=>{
-  for(const e of ex){const f=e.type==="rien"?"rien":famille(e.type),d=distance(v,e.v)*poids*(f==="rien"?R.rien:1)*(e.bras&&e.bras!==bras?1.12:1);(par[f]=par[f]||[]).push(d)}
-};
-export function classer(g,bras,profil,rayon=R.rayon){
-  const v=vecteur(g),par={};
-  plusProches(v,bras,base,1.25,par);if(profil)plusProches(v,bras,profil.ex,1,par);
-  const l=Object.entries(par).map(([f,d])=>{d.sort((a,b)=>a-b);return[f,d.length>1?d[0]*.75+d[1]*.25:d[0]]}).sort((a,b)=>a[1]-b[1]);
-  if(!l.length)return{type:null,raison:'aucun exemple'};
-  if(l[0][0]==='rien')return{type:null,raison:'mouvement ordinaire'};
-  if(l[0][1]>rayon)return{type:null,raison:'ne ressemble à aucun coup'};
-  const f=l[0][0],second=l[1]?l[1][1]:9,y=g[g.length-1].y;
-  return{type:f==='uppercut'?f:f+(y>(profil&&profil.corps&&profil.corps[f]!=null?profil.corps[f]:R.corps)?'-corps':'-tete'),sur:Math.round(100*Math.min(1,Math.max(0,1.5-l[0][1]/second)))};
+export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',surCoup,surRejet=()=>{},surGeste=()=>{}}){
+  let libre=null,der={G:-1e9,D:-1e9};
+  const s=suivre((h,i,bras,pic)=>{
+    const v=extraireVecteur(h,i,bras,meneur()),x={bras,g:[{t:h[i].t}],pic,v,ampleur:ampleurDe(v)};
+    if(libre){libre(x);return}
+    const p=profil(),r=modele(p)(v),l=Object.entries(r).filter(e=>e[0]!=='rien').sort((a,b)=>b[1]-a[1])[0];
+    if(!l)return;
+    const net=l[1]-(r.rien||0);Object.assign(x,{scores:r,proche:l[0],net});surGeste(x);
+    const marge=R.marge+(sensibilite()-1)*.5;
+    if(net<marge){x.raison=net>marge-.3?`pas assez net (${NOMS[l[0]].toLowerCase()} ?)`:'mouvement ordinaire';if(pic>6)surRejet(x);return}
+    if(h[i].t-der[bras]<R.delai){x.raison='trop rapproché';surRejet(x);return}
+    der[bras]=h[i].t;x.type=l[0];x.sur=Math.round(Math.min(99,50+50*net));surCoup(x);
+  });
+  return{ecouter:f=>{libre=f},remise(){s.remise();der={G:-1e9,D:-1e9}},image:(t,points,aspect=4/3)=>s.image(t,points,aspect)};
 }
 
-export function creerCoups({profil=()=>null,sensibilite=()=>1,surCoup,surRejet=()=>{}}){
-  const neuf=()=>({h:[],etat:'repos',anc:null,g:null,max:0,im:0,pic:0,t0:0,calme:0,dernier:-1e9,sorti:false,dir:null});
-  let bras={G:neuf(),D:neuf()},larg=null,tl=0,libre=null,sens=0;
-  const conclure=(b,nom,t,fin)=>{
-    const g=b.g.slice(0,b.im+1),k=sensibilite(),autre=bras[nom==='G'?'D':'G'].h;
-    const info={bras:nom,g,pic:b.pic,ampleur:b.max};
-    const lache=()=>{b.etat='retour';b.sorti=false;b.calme=0;b.dir=g[g.length-1];b.t0=t};
-    if(libre){libre(info);lache();return true}
-    let raison=null;const pr=profil();
-    if(b.max<(pr&&pr.trajet||R.trajet)*k)raison='trop petit';else if(b.pic<(pr&&pr.vitesse||R.vitesse)*k)raison='trop lent';
-    else if(t-b.dernier<R.delai)raison='trop rapproché';
-    else{
-      // Les deux mains qui montent ou descendent ensemble : on lève ou on baisse la garde.
-      const a0=autre.find(p=>p.t>=g[0].t),a1=[...autre].reverse().find(p=>p.t<=g[g.length-1].t),dy=g[g.length-1].y-g[0].y,dx=g[g.length-1].x-g[0].x;
-      if(a0&&a1&&Math.abs(dy)>1.5*Math.abs(dx)&&Math.sign(a1.y-a0.y)===Math.sign(dy)&&Math.abs(a1.y-a0.y)>.6*Math.abs(dy))raison='les deux mains ensemble';
-    }
-    let c=null;if(!raison){c=classer(g,nom,pr);if(!c.type)raison=c.raison}
-    if(raison){if(!fin)return false;if(b.max>.4)surRejet({...info,raison});lache();return true}
-    lache();b.sorti=true;b.dernier=t;surCoup({...info,type:c.type,sur:c.sur});return true;
-  };
-  return{
-    ecouter:f=>{libre=f},
-    remise:()=>{bras={G:neuf(),D:neuf()};larg=null;sens=0},
-    // points : les 33 points du corps ; aspect : largeur / hauteur de l'image
-    image(t,points,aspect=4/3){
-      const A=points[11],B=points[12],l=lon((A.x-B.x)*aspect,A.y-B.y);if(l<.02)return;
-      // La largeur d'épaules rétrécit quand le buste tourne : on la suit lentement.
-      larg=larg==null||t-tl>1000?l:larg+(l-larg)*(1-Math.exp(-(t-tl)/1000));tl=t;
-      // De trois quarts, une épaule peut passer un instant devant l'autre : on garde le côté habituel.
-      sens+=(Math.sign(B.x-A.x)-sens)*(sens?.05:1);
-      const mil={x:(A.x+B.x)*aspect/2,y:(A.y+B.y)/2,s:sens>=0?1:-1};
-      for(const nom of ['G','D']){
-        let b=bras[nom];const m=lire(points,aspect,mil,larg,nom==='G'?-1:1),p=b.h[b.h.length-1];
-        if(!m){if(p&&t-p.t>250)bras[nom]=neuf();continue}
-        if(p&&t-p.t>300)b=bras[nom]=neuf();
-        const q=p&&b.h.length?{...m}:m,av=b.h[b.h.length-1];
-        if(av){const k=1-Math.pow(.4,(t-av.t)/33);for(const n in q)q[n]=av[n]+(m[n]-av[n])*k}
-        q.t=t;b.h.push(q);if(b.h.length>60)b.h.shift();
-        if(!av){b.anc={x:q.x,y:q.y};continue}
-        // vitesse mesurée sur au moins 25 ms, pour ne pas prendre un tremblement de caméra rapide pour un geste
-        let r=av;for(let i=b.h.length-2;i>=0&&t-r.t<25;i--)r=b.h[i];
-        const v=lon(q.x-r.x,q.y-r.y)/Math.max(.012,(t-r.t)/1000),d=lon(q.x-b.anc.x,q.y-b.anc.y);
-        if(b.etat==='retour'){
-          b.calme=v<R.repos?b.calme+(t-av.t):0;
-          const L=lon(b.dir.x-b.anc.x,b.dir.y-b.anc.y)||1,avance=((q.x-b.anc.x)*(b.dir.x-b.anc.x)+(q.y-b.anc.y)*(b.dir.y-b.anc.y))/L;
-          const rentre=avance<Math.max(.33,L*.45),pose=b.calme>=(b.sorti?320:100);
-          if(rentre||pose){if(pose&&!rentre)b.anc={x:q.x,y:q.y};b.etat='repos'}else continue;
-        }
-        if(b.etat==='repos'){
-          if(v<R.repos){const k=1-Math.exp(-(t-av.t)/120);b.anc.x+=(q.x-b.anc.x)*k;b.anc.y+=(q.y-b.anc.y)*k;continue}
-          if(d<R.depart||d<=lon(r.x-b.anc.x,r.y-b.anc.y))continue;
-          // le geste commence à la dernière image proche de la position de repos
-          let i=b.h.length-1,di=d;while(i>0&&t-b.h[i-1].t<R.dureeMax){const e=lon(b.h[i-1].x-b.anc.x,b.h[i-1].y-b.anc.y);if(e>=di)break;di=e;i--}
-          b.g=[{...b.h[i],x:b.anc.x,y:b.anc.y},...b.h.slice(i+1,-1)];b.etat='geste';b.max=0;b.im=0;b.pic=0;b.t0=b.h[i].t;b.calme=0;b.vu=-1;
-          b.g.forEach((p,n)=>{const e=lon(p.x-b.anc.x,p.y-b.anc.y);if(e>b.max){b.max=e;b.im=n}});
-        }
-        b.g.push(q);b.pic=Math.max(b.pic,v);
-        if(d>b.max){b.max=d;b.im=b.g.length-1}
-        b.calme=v<b.pic*.25?b.calme+(t-av.t):0;
-        if(b.max<.36&&d<R.depart*.5){b.etat='repos';b.g=null;continue}
-        const bout=b.g[b.im],apres=t-bout.t;
-        if(d<b.max*.8||b.calme>=45||t-b.t0>R.dureeMax)conclure(b,nom,t,true);
-        else if(!libre&&apres>=25&&b.vu!==b.im&&b.max>=.36&&d<b.max*.97){b.vu=b.im;conclure(b,nom,t,false)}
-      }
-    }
-  };
-}
-
-// Un exemple = un geste résumé, prêt à être enregistré.
-export const exemple=(s,type)=>({type,bras:s.bras,amp:+s.ampleur.toFixed(2),pic:+s.pic.toFixed(1),v:vecteur(s.g).map(n=>+n.toFixed(3)),y:+s.g[s.g.length-1].y.toFixed(3)});
-
-// À quel point un geste ressemble à la famille demandée, par rapport aux autres (d'après la base) : > 0 = plutôt oui.
-export const noter=(s,type)=>{
-  const par={};plusProches(vecteur(s.g),s.bras,base,1,par);const f=famille(type);let moi=9,autres=9;
-  for(const k in par){const m=Math.min(...par[k]);if(k===f)moi=m;else if(k!=='rien')autres=Math.min(autres,m)}
-  return autres-moi+Math.max(-2,2.5-moi)*.5;
-};
+// Un exemple = un mouvement résumé en nombres, prêt à être enregistré.
+export const exemple=(s,type)=>({type,pic:+s.pic.toFixed(1),v:s.v.map(n=>+n.toFixed(2))});
+// Quand un coup est demandé, le vrai coup est le geste le plus vif.
+export const noter=s=>s.pic;
 
 export function fabriquer(ex){
-  const vrais=ex.filter(e=>e.type!=='rien'),confus={};let bons=0;
-  vrais.forEach((a,i)=>{let d=99,t=null;vrais.forEach((b,j)=>{if(i===j)return;const e=distance(a.v,b.v);if(e<d){d=e;t=b.type}});if(t&&famille(t)===famille(a.type))bons++;else if(t)confus[a.type]=t});
-  // Tête ou corps : limite à mi-chemin entre les hauteurs de poing montrées par le joueur.
-  const med=l=>{l=[...l].sort((a,b)=>a-b);return l[l.length>>1]},corps={};
-  for(const f of ['direct','crochet']){
-    const h=vrais.filter(e=>e.type===f+'-tete').map(e=>e.y),b=vrais.filter(e=>e.type===f+'-corps').map(e=>e.y);
-    if(h.length>1&&b.length>1){const mh=med(h),mb=med(b);if(mb-mh>.15)corps[f]=(mh+mb)/2;else confus[f+'-corps']=f+'-tete'}
-  }
-  // Un contre-exemple presque identique à un vrai coup ferait rater ce coup : on l'écarte.
-  const garde=ex.filter(a=>a.type!=='rien'||!vrais.some(b=>distance(a.v,b.v)<1.2));
-  // Limites adaptées au joueur : un coup droit vu par une caméra haute parcourt peu de chemin à l'écran.
-  const bas=(l,d)=>l.length?[...l].sort((a,b)=>a-b)[Math.floor(l.length*.15)]:d;
-  const trajet=Math.max(.36,Math.min(.6,bas(vrais.map(e=>e.amp),.8)*.7)),vitesse=Math.max(3,Math.min(5,bas(vrais.map(e=>e.pic),7)*.6));
-  return{profil:{ex:garde,corps,trajet,vitesse},bons,total:vrais.length,confus};
+  const vrais=ex.filter(e=>e.type!=='rien'),autres=ex.filter(e=>e.type==='rien').sort((a,b)=>b.pic-a.pic).slice(0,600),confus={};let bons=0;
+  vrais.forEach((a,i)=>{let d=1e9,t=null;vrais.forEach((b,j)=>{if(i===j)return;let s=0;for(let k=0;k<a.v.length;k++)s+=(a.v[k]-b.v[k])**2;if(s<d){d=s;t=b.type}});if(t===a.type)bons++;else if(t)confus[a.type]=t});
+  return{profil:{ex:[...vrais,...autres]},bons,total:vrais.length,confus};
 }
 
-// Trie les gestes bruts d'une vidéo où un seul type de coup est répété.
+// Exemples d'une séance : autour de chaque signal, le geste le plus vif de la bonne main ; tout le reste est ordinaire.
+export function exemplesDeSeance(gestes,essais){
+  const pris=new Map();
+  for(const e of essais){const l=gestes.filter(x=>x.bras===e.bras&&!pris.has(x)&&x.g[0].t>e.t-320&&x.g[0].t<e.t+750&&x.pic>4).sort((a,b)=>b.pic-a.pic)[0];if(l)pris.set(l,e.type)}
+  return gestes.map(x=>exemple(x,pris.get(x)||'rien'));
+}
+
+// Trie les gestes d'une vidéo où un seul type de coup est répété.
 export function trier(segments,type){
-  const grands=segments.filter(s=>s.ampleur>.45);
-  if(type==='rien')return grands.sort((a,b)=>b.pic-a.pic).slice(0,30).map(s=>exemple(s,'rien'));
+  if(type==='rien')return segments.map(s=>exemple(s,'rien'));
   const out=[];
   for(const b of ['G','D']){
-    let paquet=[],fin=-1e9;
-    const vider=()=>{const c=paquet.filter(s=>s.pic>3&&s.ampleur>.36).sort((x,y)=>noter(y,type)-noter(x,type));paquet=[];if(!c.length||noter(c[0],type)<-1.2)return;out.push(exemple(c[0],type));for(const s of c.slice(1))out.push(exemple(s,'rien'))};
-    for(const s of segments.filter(s=>s.bras===b)){if(s.g[0].t-fin>250)vider();paquet.push(s);fin=s.g[s.g.length-1].t}
-    vider();
+    let l=segments.filter(s=>s.bras===b);const forts=l.map(s=>s.pic).sort((x,y)=>y-x),seuil=Math.max(6,(forts[2]||0)*.55);
+    for(const s of l)out.push(exemple(s,s.pic>=seuil&&!l.some(o=>o!==s&&Math.abs(o.g[0].t-s.g[0].t)<700&&o.pic>s.pic)?type:'rien'));
   }
   return out;
 }

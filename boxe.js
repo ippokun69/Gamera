@@ -9,7 +9,7 @@ const TITRES={'direct-tete':'DIRECT TÊTE','direct-corps':'DIRECT CORPS','croche
 export function creerBoxe({c,couleurs,symbole,taille,beep,estEnfant,fin}){
   const B={};
   const nouveau=()=>{B.pvMax=6+B.niveau*2;B.pv=B.pvMax;B.ko=0};
-  const reset=()=>{Object.assign(B,{t:0,temps:DUREE,score:0,serie:0,meilleure:0,reussis:0,rates:0,kos:0,niveau:1,cible:null,pauseCible:.6,poing:null,touche:0,toucheCote:0,texte:null,effets:[]});nouveau()};
+  const reset=()=>{Object.assign(B,{t:0,temps:DUREE,score:0,serie:0,meilleure:0,reussis:0,rates:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,cible:null,pauseCible:.6,poing:null,touche:0,toucheCote:0,texte:null,effets:[]});nouveau()};
   reset();
   const delai=()=>estEnfant()?Math.max(2.1,3.6-B.niveau*.25):Math.max(1.3,2.6-B.niveau*.2);
   const dire=(t,coul)=>{B.texte={t,coul,r:.7}};
@@ -18,29 +18,41 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,estEnfant,fin}){
     B.cible={cote,type,t:0,dur:delai()};B.avant=B.cible;
   };
   // cote : -1 gauche, 1 droite
-  const coup=(cote,type)=>{
-    const haut=!type.endsWith('corps');B.poing={cote,type,t:0};
-    const k=B.cible;
-    if(!k||B.ko>0){beep(300,.04,'triangle',.03);return}
-    if(k.cote===cote&&k.type===type){
-      B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;
-      const pts=10+Math.min(20,Math.floor(B.serie/3)*5);B.score+=pts;B.pv--;
-      B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;dire(`+${pts}`,JAUNE);
-      beep(haut?260:180,.09,'square',.09);setTimeout(()=>beep(haut?520:360,.07,'square',.05),50);
-      B.cible=null;B.pauseCible=estEnfant()?.55:.35;
-      if(B.pv<=0){B.ko=1.8;B.kos++;B.score+=50;dire('K.-O. !',JAUNE);B.texte.r=1.6;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle',.08),i*120))}
-    }else{
-      // Mauvais endroit : on l'indique, sans pénalité, et la cible reste.
-      dire(k.cote!==cote?(k.cote<0?'Main gauche !':'Main droite !'):(k.type.split('-')[0]===type.split('-')[0]?(k.type.endsWith('tete')?'Plus haut !':'Plus bas !'):`Vu : ${TITRES[type].toLowerCase()}`),'#fff');beep(200,.06,'triangle',.04);
-    }
+  const NOTES={parfait:['Parfait !',20,JAUNE],bien:['Bien !',15,'#9BE870'],presque:['Presque',10,'#8FD3FF'],touche:['Touché',5,'#fff']};
+  // La bonne main au bon moment suffit pour toucher ; la qualité du geste est notée ensuite.
+  const noter=(voulu,x)=>{
+    const s=x.scores,vu=x.proche;
+    if(vu===voulu){let o=0;for(const t in s)if(t!==voulu)o=Math.max(o,s[t]);return{n:s[voulu]-o>.45?'parfait':'bien',mot:''}}
+    if(vu.split('-')[0]===voulu.split('-')[0])return{n:'presque',mot:voulu.endsWith('tete')?', plus haut':', plus bas'};
+    return{n:'touche',mot:`, vu : ${TITRES[vu].toLowerCase()}`};
   };
+  // cote : -1 gauche, 1 droite. Renvoie la note si le geste a touché la cible, sinon null.
+  const geste=(cote,x,seuil=-.6)=>{
+    const k=B.cible;
+    if(k&&B.ko<=0&&k.cote===cote&&k.t>.12&&(x.type||(x.net>=seuil&&x.pic>=4&&x.ampleur>.5))){
+      const r=noter(k.type,x),N=NOTES[r.n],haut=!k.type.endsWith('corps');
+      B.poing={cote,type:k.type,t:0};B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;B.notes[r.n]++;
+      const pts=N[1]+Math.min(10,Math.floor(B.serie/3)*2);B.score+=pts;B.pv--;
+      B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;dire(`${N[0]}${r.mot}`,N[2]);B.texte.r=.95;B.texte.pts=`+${pts}`;
+      beep(haut?260:180,.09,'square',.09);setTimeout(()=>beep(r.n==='parfait'?784:haut?520:360,.09,'square',.05),50);
+      B.cible=null;B.pauseCible=estEnfant()?.6:.45;
+      if(B.pv<=0){B.ko=1.8;B.kos++;B.score+=50;dire('K.-O. !',JAUNE);B.texte.r=1.6;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle',.08),i*120))}
+      return N[0]+r.mot;
+    }
+    if(!x.type)return null;
+    B.poing={cote,type:x.type,t:0};
+    if(k&&B.ko<=0&&k.cote!==cote)dire(k.cote<0?'Main gauche !':'Main droite !','#fff');
+    beep(300,.04,'triangle',.03);return null;
+  };
+  // Clavier et écran tactile : geste parfaitement net.
+  const coup=(cote,type)=>geste(cote,{type,proche:type,scores:{[type]:1},net:1,pic:9,ampleur:1});
   const maj=dt=>{
     B.t+=dt;B.touche=Math.max(0,B.touche-dt);
     if(B.poing&&(B.poing.t+=dt)>.28)B.poing=null;
     if(B.texte&&(B.texte.r-=dt)<=0)B.texte=null;
     if(B.ko>0){B.ko-=dt;if(B.ko<=0){B.niveau++;nouveau();B.pauseCible=.5}return}
     B.temps-=dt;if(B.temps<=0){B.temps=0;fin();return}
-    if(B.cible){B.cible.t+=dt;if(B.cible.t>B.cible.dur){B.cible=null;B.pauseCible=.45;B.serie=0;B.rates++;dire('Raté','#fff');beep(130,.18,'sawtooth',.05)}}
+    if(B.cible){B.cible.t+=dt;if(B.cible.t>B.cible.dur+.25){B.cible=null;B.pauseCible=.45;B.serie=0;B.rates++;dire('Raté','#fff');beep(130,.18,'sawtooth',.05)}}
     else if((B.pauseCible-=dt)<=0)nouvelleCible();
   };
 
@@ -103,8 +115,8 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,estEnfant,fin}){
     pastille(`${B.score} pts${B.serie>2?`  ×${B.serie}`:''}`,false);pastille(`${Math.ceil(B.temps)} s`,true);
     const lw=H*.5,ly=Math.max(H*.115,78);c.fillStyle='rgba(27,42,65,.85)';boite(cx-lw/2,ly,lw,H*.03,H*.015);c.fill();
     if(B.pv>0){c.fillStyle='#7BC950';boite(cx-lw/2+3,ly+3,Math.max(H*.024,(lw-6)*B.pv/B.pvMax),H*.03-6,H*.012);c.fill()}
-    if(B.texte){const z=H*(B.ko>0?.13:.075);c.font=`800 ${z}px 'Baloo 2',sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=z*.18;c.lineJoin='round';c.strokeStyle=ENCRE;const y=H*.5-(.7-Math.min(.7,B.texte.r))*H*.08;c.strokeText(B.texte.t,cx,y);c.fillStyle=B.texte.coul;c.fillText(B.texte.t,cx,y);c.textAlign='left'}
+    if(B.texte){const z=H*(B.ko>0?.13:.075);c.font=`800 ${z}px 'Baloo 2',sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=z*.18;c.lineJoin='round';c.strokeStyle=ENCRE;const y=H*.5-(.7-Math.min(.7,B.texte.r))*H*.08;c.strokeText(B.texte.t,cx,y);c.fillStyle=B.texte.coul;c.fillText(B.texte.t,cx,y);if(B.texte.pts){c.font=`800 ${z*.8}px 'Baloo 2',sans-serif`;c.strokeText(B.texte.pts,cx,y+z*1.1);c.fillText(B.texte.pts,cx,y+z*1.1)}c.textAlign='left'}
     c.textBaseline='top';
   };
-  return{B,reset,coup,maj,dessin};
+  return{B,reset,coup,geste,maj,dessin};
 }

@@ -91,3 +91,9 @@ Une couleur par type de coup, partout : direct tête jaune, direct corps orange,
 
 ## Version 25 : garde de trois quarts
 Les exemples de base sont aussi tournés de 30° de chaque côté. Sur 39 vrais coups rejoués dans 6 orientations (234 essais) : 175 du bon type, 11 en trop. En boxe, la calibration se fait en garde.
+
+## Version 26 : moteur entraîné sur le joueur
+- `coups.js` regarde tout le mouvement des deux mains autour de chaque pic de vitesse (0,4 s avant, 0,13 s après) et le compare aux exemples du joueur (régression à noyau, entraînée dans le navigateur).
+- Mesuré sur une vraie séance (48 coups, chacun jugé sans avoir été appris) : 39 vus, 39 du bon type, 11 en trop ; ancien moteur : 26 justes, 77 en trop.
+- « Charger une séance » apprend un fichier déjà enregistré. « Garde » : droitier (pied gauche devant) ou gaucher.
+- Combat tolérant : la bonne main au bon moment touche toujours ; le geste est noté juste après (parfait, bien, presque, touché). Sur la séance de référence : 50 coups sur 50 touchent.
