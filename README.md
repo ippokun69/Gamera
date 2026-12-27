@@ -1,0 +1,37 @@
+# Gamera — La course des 3 couloirs
+
+Jeu de course à trois couloirs qui se joue avec le corps, devant la télé.
+La caméra du téléphone (ou une webcam) repère le squelette du joueur grâce à
+[MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) :
+tout est calculé dans le navigateur, aucune image n'est envoyée.
+
+## Comment jouer
+
+- **Se décaler** à gauche ou à droite : changer de couloir
+- **Sauter** : passer par-dessus les barrières rouges
+- **Se baisser** : passer sous les barres bleues
+- Ramasser les pièces, éviter les blocs orange, 3 cœurs
+
+Au clavier (pour tester) : flèches gauche/droite, haut pour sauter, bas pour se baisser.
+
+## Installation devant la télé
+
+1. Ouvrir le site dans Chrome sur le téléphone et autoriser la caméra.
+2. Poser le téléphone à l'horizontale sous la télé, caméra avant vers les joueurs.
+3. Reculer de 2 à 3 m, corps entier visible (hanches comprises), pièce éclairée.
+4. Diffuser l'écran du téléphone sur la télé.
+
+## Fichiers
+
+- `index.html` : la page et les écrans (menu, messages, fin de partie)
+- `style.css` : l'apparence
+- `jeu.js` : le jeu (dessin, obstacles, score) et la traduction des mouvements en commandes
+- `detection.js` : la caméra et MediaPipe
+
+## Réglages de la détection (dans `jeu.js`)
+
+Tout est mesuré par rapport à la hauteur du torse (épaules → hanches), mesurée à la calibration :
+
+- changement de couloir : hanches décalées de plus de 0,45 torse
+- saut : hanches qui montent de plus de 0,16 torse
+- accroupi : épaules qui descendent de plus de 0,35 torse
