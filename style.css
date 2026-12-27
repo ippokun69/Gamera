@@ -54,3 +54,8 @@ kbd{font:700 14px 'Baloo 2',sans-serif;background:#E4E9F0;border-radius:6px;padd
 }
 #pause{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(27,42,65,.45)}
 #pause[hidden]{display:none}
+
+/* pendant la partie : les boutons du bas disparaissent pour ne pas cacher la route */
+body.joue #bar,body.joue #etat{display:none}
+#bPause{display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);min-height:44px;min-width:56px;padding:4px 16px;font-size:18px;background:rgba(27,42,65,.55);color:#fff;border-radius:14px}
+body.joue #bPause{display:block}

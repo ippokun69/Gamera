@@ -1,4 +1,4 @@
-import * as D from './detection.js?v=9';
+import * as D from './detection.js?v=10';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -9,7 +9,8 @@ const ro=new ResizeObserver(fit);ro.observe(cv);fit();
 /* ---------- état du jeu ---------- */
 const G={mode:'menu',input:'key',lane:1,px:1,jumpT:0,crouch:false,crouchT:0,objs:[],speed:.38,dist:0,coins:0,lives:3,hurt:0,spawn:1,best:0,t:0,shake:0};
 const JUMP=.75;
-const reset=()=>Object.assign(G,{lane:1,px:1,jumpT:0,crouch:false,crouchT:0,objs:[],speed:.38,dist:0,coins:0,lives:3,hurt:0,spawn:1.2,shake:0});
+let viesIllimitees=true;try{viesIllimitees=localStorage.getItem('c3c-vies')!=='3'}catch(e){}
+const reset=()=>Object.assign(G,{lane:1,px:1,jumpT:0,crouch:false,crouchT:0,objs:[],speed:.38,dist:0,coins:0,lives:3,hurt:0,spawn:1.2,shake:0,touches:0,jumpBuf:0});
 
 /* ---------- sons ---------- */
 let ac=null;
@@ -17,7 +18,8 @@ const beep=(f,d=.08,type='square',v=.06)=>{try{ac=ac||new AudioContext();const o
 
 /* ---------- actions ---------- */
 const setLane=l=>{l=Math.max(0,Math.min(2,l));if(l!==G.lane){G.lane=l;beep(520,.05,'triangle')}};
-const jump=()=>{if(G.mode==='play'&&G.jumpT===0){G.jumpT=JUMP;beep(660,.12,'triangle')}};
+const jump=()=>{if(G.mode!=='play')return;if(G.jumpT===0){G.jumpT=JUMP;G.jumpBuf=0;beep(660,.12,'triangle')}else G.jumpBuf=.25};
+const baisser=()=>{if(G.mode!=='play')return;if(G.jumpT>0)G.jumpT=0;G.crouchT=.7};
 const air=()=>G.jumpT>.08&&G.jumpT<JUMP-.06;
 const low=()=>G.crouch||G.crouchT>0;
 
@@ -37,7 +39,9 @@ const hit=o=>{
   if(o.k==='bas'&&air())return;
   if(o.k==='haut'&&low())return;
   if(G.hurt>0)return;
-  G.lives--;G.hurt=1.3;G.shake=.35;beep(140,.3,'sawtooth',.08);
+  G.hurt=1.3;G.shake=.35;G.touches++;beep(140,.3,'sawtooth',.08);
+  if(viesIllimitees)return;
+  G.lives--;
   if(G.lives<=0)over();
 };
 
@@ -48,6 +52,7 @@ const update=dt=>{
   G.dist+=G.speed*dt*12;
   G.px+=(G.lane-G.px)*Math.min(1,dt*20);
   G.jumpT=Math.max(0,G.jumpT-dt);G.crouchT=Math.max(0,G.crouchT-dt);
+  if(G.jumpBuf>0){G.jumpBuf=Math.max(0,G.jumpBuf-dt);if(G.jumpT===0&&G.jumpBuf>0)jump()}
   G.hurt=Math.max(0,G.hurt-dt);G.shake=Math.max(0,G.shake-dt);
   G.spawn-=dt;
   if(G.spawn<=0){spawnRow();G.spawn=Math.max(.75,1.6-G.dist*.006)}
@@ -118,7 +123,8 @@ const drawHud=()=>{
   c.fillStyle='rgba(27,42,65,.55)';rr(12,12,s*6.4,s*1.4,s*.5);c.fill();
   c.fillStyle='#fff';c.fillText(`${Math.floor(G.dist)} m`,s*.6,12+s*.18);
   c.fillStyle='#FFD23F';c.beginPath();c.arc(s*4.3,12+s*.7,s*.36,0,7);c.fill();c.fillStyle='#fff';c.fillText(`${G.coins}`,s*4.85,12+s*.18);
-  for(let i=0;i<3;i++)heart(W-24-s*.6-i*s*1.1,18,s*.9,i<G.lives);
+  if(viesIllimitees){heart(W-24-s*.6,18,s*.9,true);c.fillStyle='#fff';c.textAlign='right';c.fillText('∞',W-24-s*1.3,12+s*.18);c.textAlign='left'}
+  else for(let i=0;i<3;i++)heart(W-24-s*.6-i*s*1.1,18,s*.9,i<G.lives);
 };
 
 const draw=()=>{
@@ -134,7 +140,7 @@ const draw=()=>{
 };
 
 let last=performance.now();
-const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)};
+const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();document.body.classList.toggle('joue',G.mode==='play'||G.mode==='pause');requestAnimationFrame(loop)};
 requestAnimationFrame(loop);
 
 /* ---------- écrans ---------- */
@@ -144,13 +150,15 @@ const say=(a,b='')=>{screen('msg');$('mBig').textContent=a;$('mSub').textContent
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const countdown=async(text,sub,n)=>{for(let i=n;i>0;i--){say(`${text} ${i}`,sub);beep(440,.08,'triangle');await sleep(1000)}};
 
-const play=async()=>{reset();await countdown('Prêt ?',G.input==='cam'?'Reste au centre, debout':(matchMedia('(pointer:coarse)').matches?'Glisse le doigt : gauche, droite, haut, bas':'Flèches pour jouer · Échap pour la pause'),3);beep(880,.2,'triangle');screen('none');G.mode='play'};
-const over=()=>{G.mode='over';G.best=Math.max(G.best,Math.floor(G.dist));try{localStorage.setItem('c3c-record',G.best)}catch(e){}$('eT').textContent=Math.floor(G.dist)>=G.best?'Nouveau record !':'Bien couru !';$('eS').textContent=`${Math.floor(G.dist)} m parcourus · ${G.coins} pièces · record : ${G.best} m`;screen('end');$('bRecal').hidden=G.input!=='cam'};
+const play=async()=>{document.activeElement?.blur?.();reset();await countdown('Prêt ?',G.input==='cam'?'Reste au centre, debout':(matchMedia('(pointer:coarse)').matches?'Glisse le doigt : gauche, droite, haut, bas':'Flèches pour jouer · Échap pour la pause'),3);beep(880,.2,'triangle');screen('none');G.mode='play'};
+const over=()=>{G.mode='over';G.best=Math.max(G.best,Math.floor(G.dist));try{localStorage.setItem('c3c-record',G.best)}catch(e){}$('eT').textContent=Math.floor(G.dist)>=G.best?'Nouveau record !':'Bien couru !';$('eS').textContent=`${Math.floor(G.dist)} m parcourus · ${G.coins} pièces${viesIllimitees?` · ${G.touches} obstacle${G.touches>1?'s':''} touché${G.touches>1?'s':''}`:''} · record : ${G.best} m`;screen('end');$('bRecal').hidden=G.input!=='cam'};
 
 /* ---------- clavier (test) ---------- */
 const pause=()=>{if(G.mode==='play'){G.mode='pausePC';$('pause').hidden=false}else if(G.mode==='pausePC'){G.mode='play';$('pause').hidden=true}};
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(G.mode==='play'&&document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+  if(e.repeat&&G.mode==='play'&&e.key!=='ArrowDown')return;
   if(k==='f'){$('bFs').click();return}
   if(k==='d'){$('bDbg').click();return}
   if(k==='escape'||k==='p'){if(G.mode==='play'||G.mode==='pausePC'){pause();e.preventDefault()}else if(G.mode==='over'){$('bMenu').click()}return}
@@ -159,12 +167,13 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft')setLane(G.lane-1);
   else if(e.key==='ArrowRight')setLane(G.lane+1);
   else if(e.key==='ArrowUp'||e.key===' ')jump();
-  else if(e.key==='ArrowDown')G.crouchT=.7;
+  else if(e.key==='ArrowDown')baisser();
   else return;
   e.preventDefault();
 });
 $('bReprendre').addEventListener('click',pause);
-$('bQuitter').addEventListener('click',()=>{$('pause').hidden=true;G.mode='menu';screen('menu')});
+$('bPause').addEventListener('click',()=>{if(G.mode==='play')pause()});
+$('bQuitter').addEventListener('click',()=>{$('pause').hidden=true;over()});
 
 /* ---------- glisser du doigt (test sur téléphone) ---------- */
 let doigt=null;
@@ -174,7 +183,7 @@ cv.addEventListener('pointerup',e=>{
   const dx=e.clientX-doigt.x,dy=e.clientY-doigt.y;doigt=null;
   if(Math.max(Math.abs(dx),Math.abs(dy))<30)return;
   if(Math.abs(dx)>Math.abs(dy))setLane(G.lane+(dx>0?1:-1));
-  else if(dy<0)jump();else G.crouchT=.7;
+  else if(dy<0)jump();else baisser();
 });
 cv.addEventListener('pointercancel',()=>{doigt=null});
 const PC=matchMedia('(pointer:fine)').matches;
@@ -296,3 +305,8 @@ $('bMaj').addEventListener('click',async()=>{
 const majBoutonIA=()=>{$('bIA').textContent=D.mode==='CPU'?'IA : sûre (CPU)':'IA : rapide (GPU)'};
 $('bIA').addEventListener('click',async()=>{const m=D.mode==='CPU'?'GPU':'CPU';$('bIA').textContent='Changement…';try{await D.changerMode(m)}catch(e){}majBoutonIA()});
 setInterval(()=>{if(D.mode)majBoutonIA()},1000);
+
+/* ---------- vies : illimitées ou 3 ---------- */
+const majVies=()=>{$('bVies').textContent=viesIllimitees?'Vies : illimitées':'Vies : 3'};
+$('bVies').addEventListener('click',()=>{viesIllimitees=!viesIllimitees;try{localStorage.setItem('c3c-vies',viesIllimitees?'inf':'3')}catch(e){}majVies()});
+majVies();
