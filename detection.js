@@ -5,6 +5,13 @@ const VERSION = '0.10.14';
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`;
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
+// Le code WebAssembly de MediaPipe appelle parfois une fonction de débogage « dbg » qui n'existe pas
+// dans la version publiée : sans elle, une simple alerte devient une erreur bloquante.
+if (typeof globalThis.dbg !== 'function') globalThis.dbg = (...m) => console.warn('[MediaPipe]', ...m);
+
+// Sur téléphone, le mode processeur (CPU) est le plus fiable ; le mode graphique (GPU) sert sur ordinateur.
+const MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+
 let landmarker = null, fileset = null, PL = null;
 export let mode = '';
 
@@ -13,7 +20,7 @@ export async function chargerIA(onProgress) {
   const { FilesetResolver, PoseLandmarker } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/vision_bundle.mjs`);
   PL = PoseLandmarker;
   fileset = await FilesetResolver.forVisionTasks(WASM);
-  await creer('GPU');
+  await creer(MOBILE ? 'CPU' : 'GPU');
 }
 
 async function creer(delegate) {
@@ -29,9 +36,10 @@ async function creer(delegate) {
     landmarker = await PL.createFromOptions(fileset, options(delegate));
     mode = delegate;
   } catch (e) {
-    if (delegate === 'CPU') throw e;
-    landmarker = await PL.createFromOptions(fileset, options('CPU'));
-    mode = 'CPU';
+    console.warn('[MediaPipe] échec en mode', delegate, e);
+    const autre = delegate === 'CPU' ? 'GPU' : 'CPU';
+    landmarker = await PL.createFromOptions(fileset, options(autre));
+    mode = autre;
   }
 }
 

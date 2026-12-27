@@ -1,4 +1,4 @@
-import * as D from './detection.js?v=3';
+import * as D from './detection.js?v=4';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
