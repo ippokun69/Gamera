@@ -1,5 +1,5 @@
 // Page de test des Joy-Con : ce que chaque manette envoie vraiment, en direct, et pourquoi elle se tait.
-import {creerJoycons,possible} from './joycon.js?v=43';
+import {creerJoycons,possible} from './joycon.js?v=44';
 const $=i=>document.getElementById(i),attendre=ms=>new Promise(r=>setTimeout(r,ms)),NOMS={G:'Gauche',D:'Droite'},debut=performance.now();
 // Boutons des rapports complets (0x30) : octet, bit, nom. En mode simple (0x3f), on sait seulement qu'un bouton est appuyé.
 const TOUCHES={G:[[4,1,'Bas'],[4,2,'Haut'],[4,4,'Droite'],[4,8,'Gauche'],[4,0x40,'L'],[4,0x80,'ZL'],[4,0x20,'SL'],[4,0x10,'SR'],[3,1,'−'],[3,8,'Stick'],[3,0x20,'Capture']],D:[[2,1,'Y'],[2,2,'X'],[2,4,'B'],[2,8,'A'],[2,0x40,'R'],[2,0x80,'ZR'],[2,0x20,'SL'],[2,0x10,'SR'],[3,2,'+'],[3,4,'Stick'],[3,0x10,'Home']]};
@@ -70,7 +70,7 @@ $('bAjouter').addEventListener('click',async()=>{
 });
 const photo=c=>{const m=joy.M[c];return m?{types:Object.fromEntries(Object.entries(m.types).map(([k,v])=>['0x'+(+k).toString(16),v])),relances:m.relances,erreurs:m.erreurs,batterie:m.batterie,nom:m.app.productName}:null};
 $('bTest').addEventListener('click',async()=>{
-  enTest=true;$('bTest').disabled=true;const r=rapport={format:'gamera-joycon-1',version:43,date:new Date().toISOString(),navigateur:navigator.userAgent,etapes:[],journal};
+  enTest=true;$('bTest').disabled=true;const r=rapport={format:'gamera-joycon-1',version:44,date:new Date().toISOString(),navigateur:navigator.userAgent,etapes:[],journal};
   for(const[id,t,s]of[['repos','Pose les deux Joy-Con sur la table, sans les toucher',5],['bouge','Prends-les et bouge doucement les deux mains',5],['coups','Donne des petits coups de poing, une main après l’autre',5],['loin','Va à ta place de jeu et mets-toi en garde',5]]){
     for(const c of['G','D']){vue[c].max=0;vue[c].impacts=0}const t0=performance.now();for(let k=s;k>0;k--){dire(`${t}… ${k}`);await attendre(1000)}
     r.etapes.push({id,...Object.fromEntries(['G','D'].map(c=>{const b=joy.M[c]?joy.bilan(c,t0):null;return[c,b&&{cadence:+b.cadence.toFixed(1),perte:+b.perte.toFixed(2),trou:Math.round(b.trou),max:+vue[c].max.toFixed(1),coups:vue[c].impacts}]}))});
