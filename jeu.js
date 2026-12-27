@@ -1,4 +1,4 @@
-import * as D from './detection.js?v=10';
+import * as D from './detection.js?v=11';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -7,10 +7,13 @@ const fit=()=>{const r=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.cli
 const ro=new ResizeObserver(fit);ro.observe(cv);fit();
 
 /* ---------- état du jeu ---------- */
-const G={mode:'menu',input:'key',lane:1,px:1,jumpT:0,crouch:false,crouchT:0,objs:[],speed:.38,dist:0,coins:0,lives:3,hurt:0,spawn:1,best:0,t:0,shake:0};
+const G={mode:'menu',input:'key',lane:1,px:1,jumpT:0,crouch:false,crouchT:0,objs:[],deco:[],speed:.38,dist:0,coins:0,lives:3,hurt:0,spawn:1,best:0,t:0,shake:0};
 const JUMP=.75;
 let viesIllimitees=true;try{viesIllimitees=localStorage.getItem('c3c-vies')!=='3'}catch(e){}
-const reset=()=>Object.assign(G,{lane:1,px:1,jumpT:0,crouch:false,crouchT:0,objs:[],speed:.38,dist:0,coins:0,lives:3,hurt:0,spawn:1.2,shake:0,touches:0,jumpBuf:0});
+const DECOS=['arbre','arbre','sapin','sapin','buisson','maison','panneau'];
+function decoNeuf(d){return{k:DECOS[Math.floor(Math.random()*DECOS.length)],side:Math.random()<.5?-1:1,off:.18+Math.random()*.9,d,teinte:Math.random()}}
+G.deco=Array.from({length:14},(_,i)=>decoNeuf(i/14));
+const reset=()=>Object.assign(G,{lane:1,px:1,jumpT:0,crouch:false,crouchT:0,objs:[],deco:Array.from({length:14},(_,i)=>decoNeuf(i/14)),speed:.38,dist:0,coins:0,lives:3,hurt:0,spawn:1.2,shake:0,touches:0,jumpBuf:0});
 
 /* ---------- sons ---------- */
 let ac=null;
@@ -23,13 +26,20 @@ const baisser=()=>{if(G.mode!=='play')return;if(G.jumpT>0)G.jumpT=0;G.crouchT=.7
 const air=()=>G.jumpT>.08&&G.jumpT<JUMP-.06;
 const low=()=>G.crouch||G.crouchT>0;
 
+// Répartition des obstacles : surtout des blocs à éviter en changeant de couloir (peu fatigant),
+// quelques barrières à sauter et barres sous lesquelles se baisser, jamais sur les 3 couloirs à la fois
+// sauf, rarement, une barre basse à passer en se baissant.
+const POIDS={mur:.6,haut:.22,bas:.18};
+const tirer=()=>{let r=Math.random();for(const [k,p] of Object.entries(POIDS)){if((r-=p)<0)return k}return'mur'};
+let dernierSaut=0;
 const spawnRow=()=>{
   const r=Math.random();
-  if(r<.32){const l=Math.floor(Math.random()*3);for(let i=0;i<5;i++)G.objs.push({k:'coin',lane:l,d:1+i*.05});return}
-  const types=['bas','haut','mur'];
-  const t=types[Math.floor(Math.random()*(G.dist>40?3:2))];
+  if(r<.35){const l=Math.floor(Math.random()*3);for(let i=0;i<5;i++)G.objs.push({k:'coin',lane:l,d:1+i*.05});return}
+  let t=G.dist<30?'mur':tirer();
+  if(t==='bas'&&G.dist-dernierSaut<60)t='mur';
+  if(t==='bas')dernierSaut=G.dist;
   const lanes=[0,1,2].sort(()=>Math.random()-.5);
-  const n=t==='mur'?(Math.random()<.5?1:2):(Math.random()<.6?1:(G.dist>25?3:2));
+  const n=t==='mur'?(Math.random()<.55?1:2):t==='bas'?1:(Math.random()<.7?1:(G.dist>80&&Math.random()<.3?3:2));
   for(let i=0;i<n;i++)G.objs.push({k:t,lane:lanes[i],d:1});
   if(Math.random()<.5){const free=lanes.slice(n);if(free.length)for(let i=0;i<3;i++)G.objs.push({k:'coin',lane:free[0],d:1.12+i*.05})}
 };
@@ -58,6 +68,7 @@ const update=dt=>{
   if(G.spawn<=0){spawnRow();G.spawn=Math.max(.75,1.6-G.dist*.006)}
   for(const o of G.objs){o.d-=G.speed*dt*.55;if(!o.done&&o.d<.035&&o.d>-.03&&o.lane===G.lane){o.done=true;hit(o)}}
   G.objs=G.objs.filter(o=>o.d>-.12&&!o.gone);
+  for(const o of G.deco){o.d-=G.speed*dt*.55;if(o.d<-.08)Object.assign(o,decoNeuf(1))}
 };
 
 /* ---------- dessin ---------- */
@@ -72,7 +83,7 @@ const drawWorld=()=>{
   c.fillStyle='#5BC0EB';c.fillRect(0,0,W,hz+2);
   c.fillStyle='#FFD23F';c.beginPath();c.arc(W*.82,hz*.42,Math.min(W,H)*.07,0,7);c.fill();
   c.fillStyle='#FFFFFF';
-  for(const [x,y,s] of [[.15,.25,1],[.45,.15,.8],[.7,.3,.9]]){const cx=((x*W-G.t*12*s)%(W+200)+W+200)%(W+200)-100,cy=y*hz,u=Math.min(W,H)*.03*s;c.beginPath();c.arc(cx,cy,u*1.4,0,7);c.arc(cx+u*1.6,cy+u*.3,u,0,7);c.arc(cx-u*1.5,cy+u*.4,u*.9,0,7);c.fill()}
+  for(const [x,y,s] of [[.15,.25,1],[.45,.15,.8],[.7,.3,.9]]){const cx=((x*W-G.t*12*s)%(W+200)+W+200)%(W+200)-100,u=Math.min(W,H)*.03*s,cy=Math.max(y*hz,Math.max(22,Math.min(W,H)*.06)*2.2+u*1.6);c.beginPath();c.arc(cx,cy,u*1.4,0,7);c.arc(cx+u*1.6,cy+u*.3,u,0,7);c.arc(cx-u*1.5,cy+u*.4,u*.9,0,7);c.fill()}
   c.fillStyle='#55A84F';c.beginPath();c.moveTo(0,hz);for(let x=0;x<=W;x+=W/12)c.lineTo(x,hz-Math.abs(Math.sin(x*.011+1))*H*.05);c.lineTo(W,hz);c.fill();
   c.fillStyle='#7BC950';c.fillRect(0,hz,W,H-hz);
   const a=P(1),b=P(-.1);
@@ -85,6 +96,18 @@ const drawWorld=()=>{
 };
 
 const unit=t=>Math.min(W,H*1.9)*.085*t;
+
+const drawDeco=o=>{
+  const p=P(o.d),u=unit(p.t);if(u<1)return;
+  const x=W/2+o.side*(half(p.t)*1.08+u*(1.2+o.off*3)),y=p.y;
+  if(x<-u*4||x>W+u*4)return;
+  c.fillStyle='rgba(0,0,0,.15)';c.beginPath();c.ellipse(x,y,u*.9,u*.2,0,0,7);c.fill();
+  if(o.k==='arbre'){c.fillStyle='#7A5230';c.fillRect(x-u*.14,y-u*1.3,u*.28,u*1.3);c.fillStyle=o.teinte<.5?'#3E9A45':'#57B04C';c.beginPath();c.arc(x,y-u*1.75,u*.75,0,7);c.arc(x-u*.45,y-u*1.4,u*.5,0,7);c.arc(x+u*.45,y-u*1.4,u*.5,0,7);c.fill()}
+  else if(o.k==='sapin'){c.fillStyle='#6B4426';c.fillRect(x-u*.1,y-u*.6,u*.2,u*.6);c.fillStyle='#2F7D3B';for(let i=0;i<3;i++){c.beginPath();c.moveTo(x,y-u*(2.6-i*.55));c.lineTo(x-u*(.5+i*.2),y-u*(1.3-i*.25));c.lineTo(x+u*(.5+i*.2),y-u*(1.3-i*.25));c.fill()}}
+  else if(o.k==='buisson'){c.fillStyle='#4CA64A';c.beginPath();c.arc(x,y-u*.3,u*.45,0,7);c.arc(x-u*.4,y-u*.2,u*.32,0,7);c.arc(x+u*.4,y-u*.2,u*.32,0,7);c.fill()}
+  else if(o.k==='maison'){const w=u*2.2,h=u*1.5;c.fillStyle=['#F7E1C3','#FBD2C4','#DDEBF7'][Math.floor(o.teinte*3)];c.fillRect(x-w/2,y-h,w,h);c.fillStyle='#C84B3A';c.beginPath();c.moveTo(x-w*.6,y-h);c.lineTo(x,y-h-u*1.1);c.lineTo(x+w*.6,y-h);c.fill();c.fillStyle='#5BC0EB';c.fillRect(x-w*.32,y-h*.7,w*.22,h*.28);c.fillRect(x+w*.1,y-h*.7,w*.22,h*.28);c.fillStyle='#7A5230';c.fillRect(x-w*.08,y-h*.45,w*.16,h*.45)}
+  else if(o.k==='panneau'){c.fillStyle='#8B95A5';c.fillRect(x-u*.05,y-u*1.6,u*.1,u*1.6);c.fillStyle='#2E86DE';rr(x-u*.6,y-u*2.2,u*1.2,u*.7,u*.12);c.fill();c.fillStyle='#fff';c.fillRect(x-u*.4,y-u*1.9,u*.8,u*.1)}
+};
 
 const drawObj=o=>{
   const p=P(o.d),x=laneX(o.lane,p.t),y=p.y,u=unit(p.t);
@@ -120,7 +143,7 @@ const drawHud=()=>{
   if(G.mode!=='play'&&G.mode!=='pause')return;
   const s=Math.max(22,Math.min(W,H)*.06);
   c.font=`800 ${s}px 'Baloo 2',sans-serif`;c.textBaseline='top';
-  c.fillStyle='rgba(27,42,65,.55)';rr(12,12,s*6.4,s*1.4,s*.5);c.fill();
+  c.fillStyle='rgba(27,42,65,.82)';rr(12,12,s*6.4,s*1.4,s*.5);c.fill();c.fillStyle='rgba(27,42,65,.82)';rr(W-24-s*2.6,10,s*2.6+12,s*1.4,s*.5);c.fill();
   c.fillStyle='#fff';c.fillText(`${Math.floor(G.dist)} m`,s*.6,12+s*.18);
   c.fillStyle='#FFD23F';c.beginPath();c.arc(s*4.3,12+s*.7,s*.36,0,7);c.fill();c.fillStyle='#fff';c.fillText(`${G.coins}`,s*4.85,12+s*.18);
   if(viesIllimitees){heart(W-24-s*.6,18,s*.9,true);c.fillStyle='#fff';c.textAlign='right';c.fillText('∞',W-24-s*1.3,12+s*.18);c.textAlign='left'}
@@ -131,6 +154,7 @@ const draw=()=>{
   c.save();
   if(G.shake>0)c.translate((Math.random()-.5)*14*G.shake,(Math.random()-.5)*14*G.shake);
   drawWorld();
+  for(const o of [...G.deco].sort((a,b)=>b.d-a.d))if(o.d>-.05)drawDeco(o);
   const list=[...G.objs].sort((a,b)=>b.d-a.d);
   for(const o of list)if(o.d>0)drawObj(o);
   drawPlayer();
@@ -192,7 +216,9 @@ else{$('bKey').textContent='Jouer au clavier';$('bFs').textContent='Plein écran
 
 /* ---------- caméra + MediaPipe ---------- */
 const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
-let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,eyPrec=null,ref=null,verrou=0;
+let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,eyPrec=null,ref=null,verrou=0,nouvelleImage=false;
+const rvfc='requestVideoFrameCallback' in HTMLVideoElement.prototype;
+const surImage=()=>{nouvelleImage=true;V.requestVideoFrameCallback(surImage)};
 
 const lisser=p=>{const h=p.hanches;if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,el:p.epaules.l,hy:h?h.y:null};return lissage}const a=.8;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.el+=(p.epaules.l-lissage.el)*a;lissage.hy=h?(lissage.hy==null?h.y:lissage.hy+(h.y-lissage.hy)*a):null;return lissage};
 
@@ -210,7 +236,8 @@ const dessinerSquelette=p=>{
 const tick=()=>{
   requestAnimationFrame(tick);
   if(!camOn||!iaPrete)return;
-  const now=performance.now();if(V.currentTime===derniereImage)return;derniereImage=V.currentTime;const dtc=Math.max(.016,(now-derniere)/1000);derniere=now;imgs++;if(now-tFps>1000){fps=imgs;imgs=0;tFps=now}
+  const now=performance.now();
+  if(rvfc){if(!nouvelleImage)return;nouvelleImage=false}else{if(V.currentTime===derniereImage)return;derniereImage=V.currentTime}const dtc=Math.max(.016,(now-derniere)/1000);derniere=now;imgs++;if(now-tFps>1000){fps=imgs;imgs=0;tFps=now}
   let p=null;try{p=D.lirePose(V)}catch(e){}
   dessinerSquelette(p);
   $('etat').textContent=`IA : ${D.mode||'…'} · caméra : ${V.videoWidth}×${V.videoHeight} · corps : ${p?'vu':'pas vu'} · ${fps} img/s`;
@@ -241,7 +268,7 @@ const tick=()=>{
 requestAnimationFrame(tick);
 
 const calibrer=async()=>{
-  G.mode='calib';base=null;ref=null;
+  G.mode='calib';base=null;ref=null;G.objs=[];
   say('Mets-toi au centre','Debout, en face du téléphone, à 2 ou 3 mètres');
   let vu=0;for(let i=0;i<60&&vu<20;i++){await sleep(50);if(lissage)vu++;else vu=0}
   if(vu<20){say('Je ne te vois pas','Recule un peu : tes épaules et ta tête doivent être bien visibles');await sleep(2500);return calibrer()}
@@ -262,7 +289,7 @@ const demarrerCamera=async()=>{
     var etape='IA';
     if(!iaPrete){say('Chargement…','Préparation de l’IA de détection (quelques secondes)');await D.chargerIA();iaPrete=true}
     etape='caméra';
-    if(!camOn){await D.ouvrirCamera(V);camOn=true}
+    if(!camOn){await D.ouvrirCamera(V);camOn=true;if(rvfc)V.requestVideoFrameCallback(surImage)}
     return true;
   }catch(e){
     screen('menu');
@@ -278,7 +305,7 @@ $('bCam').addEventListener('click',async()=>{beep(600,.05);paysage();if(!(await 
 $('bKey').addEventListener('click',()=>{beep(600,.05);G.input='key';play()});
 $('bAgain').addEventListener('click',()=>play());
 $('bRecal').addEventListener('click',async()=>{await calibrer();play()});
-$('bMenu').addEventListener('click',()=>{G.mode='menu';screen('menu')});
+$('bMenu').addEventListener('click',()=>{G.mode='menu';G.objs=[];screen('menu')});
 $('bDbg').addEventListener('click',()=>{dbg.hidden=!dbg.hidden;$('bDbg').textContent=(dbg.hidden?'Voir la détection':'Cacher la détection')+(PC?' (D)':'')});
 $('bFs').addEventListener('click',async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){}});
 

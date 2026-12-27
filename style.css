@@ -59,3 +59,8 @@ kbd{font:700 14px 'Baloo 2',sans-serif;background:#E4E9F0;border-radius:6px;padd
 body.joue #bar,body.joue #etat{display:none}
 #bPause{display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);min-height:44px;min-width:56px;padding:4px 16px;font-size:18px;background:rgba(27,42,65,.55);color:#fff;border-radius:14px}
 body.joue #bPause{display:block}
+
+/* grands écrans (1440p, 4K, télé) : tout s'agrandit avec la hauteur de l'écran */
+@media (min-height:1000px){#bar,#bPause,#etat,#dbg,#pause{zoom:1.4}.card{zoom:1.15}}
+@media (min-height:1300px){#bar,#bPause,#etat,#dbg,#pause{zoom:1.8}.card{zoom:1.35}#msg{zoom:1.4}}
+@media (min-height:1900px){#bar,#bPause,#etat,#dbg,#pause{zoom:2.5}.card{zoom:1.8}#msg{zoom:1.9}}
