@@ -7,16 +7,28 @@ const vibre=(f,a)=>{
   const A=a>.23?Math.round(Math.log2(a*8.7)*32):a>.12?Math.round(Math.log2(a*17)*16):1,la=(A>>1)+0x40;
   return[hf&255,(A*2&254)+(hf>>8&1),(lf&127)+(A&1?128:0),la&255];
 };
+// Quand le PC est occupé par l'image, les rapports attendent puis arrivent par paquets. On ne date donc pas une mesure à son
+// arrivée : chaque manette a son horloge régulière, calée sur les rapports arrivés le plus vite.
+export const creerHorloge=()=>{
+  let n=0,e=null,per=15,n0=0,t0=null;
+  return arrivee=>{
+    n+=per;n0++;if(t0==null||e==null){t0=arrivee;n0=0}else if(n0>=400){const m=(arrivee-t0)/n0;if(m>10&&m<20)per+=(m-per)*.5;t0=arrivee;n0=0}
+    const o=arrivee-n;if(e==null||Math.abs(o-e)>250){e=o;t0=null}else e+=(o-e)*(o<e?.2:.004);
+    return{t:n+e,pas:per/3};
+  };
+};
 export const possible=()=>'hid'in navigator;
-export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surEtat=()=>{}}){
+export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{},surEtat=()=>{}}){
   const M={G:null,D:null};
   const envoyer=async(m,id,octets)=>{m.n=(m.n+1)&15;try{await m.app.sendReport(id,new Uint8Array([m.n,...octets]))}catch(e){}};
   const commande=async(m,c,...d)=>{await envoyer(m,1,[...NEUTRE,...NEUTRE,c,...d]);await attendre(90)};
   const lire=(m,ev)=>{
     if(ev.reportId!==0x30)return;const v=ev.data;if(v.byteLength<48)return;
-    const now=performance.now();m.vu=now;m.batterie=Math.min(100,(v.getUint8(1)>>5)*25);
+    const now=performance.now();m.vu=now;const recu=ev.timeStamp>0&&ev.timeStamp<=now&&now-ev.timeStamp<1000?ev.timeStamp:now;m.recus.push(recu);while(recu-m.recus[0]>2000)m.recus.shift();
+    // Horloge régulière seulement si presque tous les rapports arrivent ; sinon on se fie à l'heure d'arrivée.
+    const hr=m.horloge(recu),h=m.recus.length>100?hr:{t:recu,pas:5};surRapport(m.main,recu,v.getUint8(0));m.batterie=Math.min(100,(v.getUint8(1)>>5)*25);
     for(let i=0;i<3;i++){
-      const o=12+i*12,b=[0,2,4,6,8,10].map(k=>v.getInt16(o+k,true)),t=now-(2-i)*5;
+      const o=12+i*12,b=[0,2,4,6,8,10].map(k=>v.getInt16(o+k,true)),t=h.t-(2-i)*h.pas;
       const a=lon(b[0],b[1],b[2]),w=lon(b[3],b[4],b[5])*.061;
       // Au repos, la seule accélération est la pesanteur : elle donne l'échelle, quel que soit le réglage du capteur.
       if(w<25&&Math.abs(a-m.aPrec)<a*.03){m.calme++;if(m.calme>40&&a>500)m.un=m.un?m.un+(a-m.un)*.02:a}else m.calme=0;
@@ -30,7 +42,7 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surEtat=()=>{}})
   const brancher=async app=>{
     if(app.vendorId!==MARQUE||![GAUCHE,DROITE].includes(app.productId))return false;
     const main=app.productId===GAUCHE?'G':'D';if(M[main]&&M[main].app===app&&app.opened&&M[main].pret)return true;
-    const m=M[main]={app,main,n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false};
+    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false};
     try{if(!app.opened)await app.open()}catch(e){M[main]=null;surEtat();throw e}
     app.oninputreport=e=>lire(m,e);
     await commande(m,0x03,0x30);await commande(m,0x40,1);await commande(m,0x41,3,3,1,1);await commande(m,0x48,1);await commande(m,0x30,main==='G'?1:2);
@@ -43,6 +55,8 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surEtat=()=>{}})
     async reprendre(){if(!possible())return;for(const a of await navigator.hid.getDevices())try{await brancher(a)}catch(e){}},
     // Ouvre la fenêtre de Chrome (il faut un clic du joueur).
     async demander(){const l=await navigator.hid.requestDevice({filters:[{vendorId:MARQUE,productId:GAUCHE},{vendorId:MARQUE,productId:DROITE}]});for(const a of l)await brancher(a);return l.length},
+    // rapports reçus par seconde (une manette bien reçue en envoie environ 67)
+    cadence:c=>{const m=M[c];if(!m)return 0;const n=performance.now();while(m.recus.length&&n-m.recus[0]>2000)m.recus.shift();return m.recus.length/2},
     actif:c=>!!(M[c]&&M[c].pret&&performance.now()-M[c].vu<1500),
     async vibrer(c,ms=90,force=.6,f=160){const m=M[c];if(!m||!m.pret)return;const v=vibre(f,force);await envoyer(m,0x10,[...v,...v]);clearTimeout(m.fin);m.fin=setTimeout(()=>envoyer(m,0x10,[...NEUTRE,...NEUTRE]),ms)}
   };

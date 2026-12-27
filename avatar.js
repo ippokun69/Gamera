@@ -26,7 +26,7 @@ export async function creerAvatar(cv){
   return{
     // p : pose ; asp : largeur/hauteur ; av : avancée des poings (0 à 1, ou null) ; ref : position de départ
     // longueurs des bras mesurées bras en croix, en largeurs d'épaules
-    mesures:null,
+    mesures:null,mocap:null,
     orient:{G:null,D:null},
     poser(p,asp,av,ref,dt=.033){
       dt=borne(dt,.008,.1);
@@ -40,7 +40,7 @@ export async function creerAvatar(cv){
         const M=this.mesures&&this.mesures[k],S=V(ox+s*.5*co,oy+(my-P[e].y)/larg,s*.5*si),L1=M?M.haut:.85,L2=M?M.avant:.9,a=av&&av[k];
         // Un os garde sa longueur : s'il paraît plus court à l'image, c'est qu'il pointe vers la caméra (ou s'en éloigne).
         const arriere=p.monde&&p.monde[g].z-p.monde[e].z>.06?-1:1,pe=pt(g,0),dc=Math.hypot(pe.x-S.x,pe.y-S.y),ze=S.z+arriere*Math.sqrt(Math.max(0,L1*L1-dc*dc))*(M?1:.8),pg=pt(g,ze),ph=pt(h,0),df=Math.hypot(ph.x-pg.x,ph.y-pg.y);
-        ph.z=a!=null?S.z+.5+a*(L1+L2-.6):ze+Math.sqrt(Math.max(0,L2*L2-df*df))*(M?.95:.6);
+        const mo=this.mocap&&this.mocap[k];if(mo){pg.z=S.z+L1*mo.zh;ph.z=pg.z+L2*mo.za;if(mo.dir){ph.x=pg.x+L2*mo.dir[0];ph.y=pg.y+L2*mo.dir[1]}}else ph.z=a!=null?S.z+.5+a*(L1+L2-.6):ze+Math.sqrt(Math.max(0,L2*L2-df*df))*(M?.95:.6);
         J['s'+k]=S;J['p'+k]=ph;J['c'+k]=pg;
       }
       // Jambes : suivies seulement si les genoux et les chevilles sont bien visibles.
@@ -55,7 +55,10 @@ export async function creerAvatar(cv){
       const rg=new T.Euler(-regard[1],regard[0],0,'YXZ'),face=(x,y,z)=>V(x,y,z).applyEuler(rg).add(t);bandeau.position.copy(face(0,.13,0));bandeau.rotation.set(Math.PI/2-.12-regard[1],0,-regard[0]);yeux.forEach((y,i)=>y.position.copy(face((i?1:-1)*.14,-.02,.35)));nez.position.copy(face(0,-.1,.38));
       const mt=performance.now();
       for(const[k,g]of[['G',-1],['D',1]]){
-        const b=B[k],S=s['s'+k],H=s['p'+k].clone(),Lm=this.mesures&&this.mesures[k],C=plier(S,H,Lm?Lm.haut:.85,Lm?Lm.avant:.95,s['c'+k].clone().add(V(g*.05,-.15,0)));b.epaule.position.copy(S);place(b.haut,S,C);place(b.avant,C,H);
+        const b=B[k],S=s['s'+k],H=s['p'+k].clone();
+        // Un gant ne peut pas entrer dans le corps ni dans la tête : il reste devant.
+        for(const[x,y,r,z]of[[s.c.x,borne(H.y,s.bassin.y-.2,s.c.y),.76,-.02],[t.x,t.y,.68,t.z]]){const e=r*r-(H.x-x)**2-(H.y-y)**2;if(e>0)H.z=Math.max(H.z,z+Math.sqrt(e))}
+        const Lm=this.mesures&&this.mesures[k],C=plier(S,H,Lm?Lm.haut:.85,Lm?Lm.avant:.95,s['c'+k].clone().add(V(g*.05,-.15,0)));b.epaule.position.copy(S);place(b.haut,S,C);place(b.avant,C,H);
         const dir=H.clone().sub(C).normalize();b.gant.position.copy(H).addScaledVector(dir,.12);const o=this.orient[k],pv=o?o([-g*.2,.08,.06]):[-g*.2,.08,.06];b.pouce.position.copy(b.gant.position).add(V(...pv));
         const f=eclat[k];const on=f&&mt-f.t<700;b.gant.material.color.set(on?f.c:(k==='G'?'#2e9be6':'#ee4266'));b.pouce.material.color.copy(b.gant.material.color);b.gant.material.emissive.set(on?f.c:'#000');b.gant.material.emissiveIntensity=on?.5*(1-(mt-f.t)/700):0;b.gant.scale.setScalar(on?1.18:1);
         if(jambes&&s['h'+k]&&s['a'+k]){const ha=s['h'+k].clone(),pi=s['a'+k].clone();pi.y=Math.max(SOL+.15,pi.y);const ge=plier(ha,pi,1.05,1.05,s['g'+k].clone().add(V(0,0,1)));place(b.cuisse,ha,ge);place(b.tibia,ge,pi);b.pied.position.copy(pi).add(V(0,0,.1));b.pied.scale.set(1,.65,1.6);continue}

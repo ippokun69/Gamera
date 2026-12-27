@@ -1,0 +1,115 @@
+// Avant-bras mesuré par la Joy-Con ET la caméra. La manette, serrée dans la main, tourne avec l'avant-bras : son gyroscope et
+// la pesanteur donnent sa direction dans l'espace. L'image montre cette même direction à plat (gauche-droite, haut-bas).
+// En comparant les deux en continu, on trouve comment la manette est tenue et où est la caméra ; la profondeur s'en déduit.
+// Rien n'est additionné pendant des secondes : quelques mesures perdues ne faussent pas la suite.
+const lon=Math.hypot,DEG=.07*Math.PI/180;
+const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+const tourner=(q,v)=>{const r=mul(mul(q,[0,...v]),[q[0],-q[1],-q[2],-q[3]]);return[r[1],r[2],r[3]]},inv=q=>[q[0],-q[1],-q[2],-q[3]];
+const unite=v=>{const l=lon(...v)||1;return v.map(x=>x/l)};
+const resoudre=(A,b)=>{const m=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<3;i++){let p=i;for(let j=i+1;j<3;j++)if(Math.abs(m[j][i])>Math.abs(m[p][i]))p=j;[m[i],m[p]]=[m[p],m[i]];if(Math.abs(m[i][i])<1e-9)return null;for(let j=0;j<3;j++)if(j!==i){const k=m[j][i]/m[i][i];for(let c=i;c<4;c++)m[j][c]-=k*m[i][c]}}return m.map((r,i)=>r[3]/r[i])};
+export function creerBras({retard=60}={}){
+  let q=null,biais=[0,0,0],un=0,calme=0,aPrec=0,wPrec=[0,0,0],tp=0,H=[],obs=[],u=null,psi=0,err=1,rapports=[],dernier='',trou=0,qRef=null,debut=0,uCal=null;
+  const a=t=>{if(!H.length)return null;let g=null;for(let i=H.length-1;i>=0;i--)if(H[i].t<=t){g=H[i];break}g=g||H[0];return Math.abs(g.t-t)<140?g:null};
+  // direction de l'avant-bras : droite de l'écran, haut, vers la caméra
+  const dir=(Q,p=psi,w=u)=>{const r=tourner(Q,w),c=Math.cos(p),s=Math.sin(p);return[c*r[0]+s*r[1],r[2],s*r[0]-c*r[1]]};
+  const caler=t=>{
+    // 1. tenue de la manette : la hauteur de l'avant-bras à l'image doit suivre la pesanteur, sans aucune dérive
+    if(obs.length>=6){const A=[[0,0,0],[0,0,0],[0,0,0]],b=[0,0,0],u0=uCal||u||[0,0,0],k0=uCal?40:u?1.5:.05;
+      for(const o of obs){const g=tourner(inv(o.q),[0,0,1]);for(let i=0;i<3;i++){b[i]+=o.p*g[i]*o.y;for(let j=0;j<3;j++)A[i][j]+=o.p*g[i]*g[j]}}
+      for(let i=0;i<3;i++){A[i][i]+=k0;b[i]+=k0*u0[i]}
+      // une composante perpendiculaire mal connue est choisie pour que l'axe ait une longueur de 1
+      const s=resoudre(A,b);if(s&&lon(...s)>.3)u=unite(s)}
+    if(!u)return;
+    // 2. direction de la caméra : l'avant-bras vu à l'image, sur les dernières secondes
+    const R=obs.filter(o=>t-o.t<5000),cout=p=>{let c=0,n=0;for(const o of R){const d=dir(o.q,p),k=o.p*Math.exp(-(t-o.t)/1800);c+=k*((d[0]-o.x)**2+(d[1]-o.y)**2+1*Math.min(0,d[2])**2);n+=k}return n?c/n:9};
+    let m=psi,cm=cout(psi)-(debut?.004:0);for(let i=0;i<48;i++){const p=i*Math.PI/24,c=cout(p);if(c<cm){cm=c;m=p}}
+    for(let pas=.06;pas>.004;pas/=2)for(const e of[-pas,pas]){const c=cout(m+e);if(c<cm){cm=c;m+=e}}
+    psi=m;debut=1;err=Math.sqrt(Math.max(0,cm));
+  };
+  // Calibration : positions connues (bras tendus devant, garde…). On cherche la tenue de la manette qui les explique toutes.
+  let poses=[];
+  const conclure=()=>{
+    if(poses.length<8)return false;let best=null;
+    for(let i=0;i<72;i++){const p=i*Math.PI/36,c=Math.cos(p),s=Math.sin(p),A=[[.01,0,0],[0,.01,0],[0,0,.01]],b=[0,0,0];
+      for(const o of poses)for(const[e,v]of[[[c,s,0],o.d[0]],[[0,0,1],o.d[1]],[[s,-c,0],o.d[2]]]){const g=tourner(inv(o.q),e);for(let j=0;j<3;j++){b[j]+=g[j]*v;for(let k=0;k<3;k++)A[j][k]+=g[j]*g[k]}}
+      const w=resoudre(A,b);if(!w||lon(...w)<.4)continue;const n=unite(w);let co=0;for(const o of poses){const d=dir(o.q,p,n);co+=(d[0]-o.d[0])**2+(d[1]-o.d[1])**2+(d[2]-o.d[2])**2}
+      co/=poses.length;if(!best||co<best.co)best={co,n,p}}
+    if(!best)return false;u=best.n;uCal=best.n;psi=best.p;debut=1;err=Math.sqrt(best.co/2);obs=poses.map(o=>({t:o.t,q:o.q,x:o.d[0],y:o.d[1],p:1})).slice(-60);return true;
+  };
+  return{
+    // pose(t, direction connue ou vue [droite, haut, vers la caméra]) ; conclure() renvoie vrai si la calibration a réussi
+    pose(t,d){const h=a(t-retard);if(h&&h.f<.2)poses.push({t,q:h.q,d:unite(d)})},
+    recommencer(){poses=[];uCal=null},conclure,get erreurPoses(){return err},
+    // la manette est-elle tenue à la verticale ? (1 = parfaitement droite)
+    get droite(){return q?Math.abs(tourner(inv(q),[0,0,1])[0]):0},
+    capteur(t,b){
+      const cle=b.join();if(cle===dernier)return;dernier=cle; // certaines manettes répètent trois fois la même mesure
+      rapports.push(t);while(rapports.length&&t-rapports[0]>2000)rapports.shift();
+      const ecart=tp?t-tp:0;tp=t;const A=lon(b[0],b[1],b[2]),W=lon(b[3]-biais[0],b[4]-biais[1],b[5]-biais[2])*DEG;
+      if(W<.35&&Math.abs(A-aPrec)<A*.03)calme+=Math.min(60,Math.max(0,ecart));else calme=0;aPrec=A;
+      if(calme>150&&A>500){un=un?un+(A-un)*.03:A;for(let i=0;i<3;i++)biais[i]+=(b[3+i]-biais[i])*.03}
+      if(!un)return;const ac=[b[0]/un,b[1]/un,b[2]/un],n=lon(...ac),w=[0,1,2].map(i=>(b[3+i]-biais[i])*DEG);
+      if(!q){q=n>.8&&n<1.2?(()=>{const[x,y,z]=ac.map(v=>v/n);return z<-.999?[0,1,0,0]:unite([1+z,y,-x,0])})():null;wPrec=w;return}
+      const dt=Math.min(.15,Math.max(0,ecart/1000));if(ecart>150)trou=t;
+      const wm=w.map((x,i)=>(x+wPrec[i])/2);wPrec=w;
+      // la pesanteur corrige l'inclinaison : vite si la main est calme ou après un trou, pas du tout pendant un coup
+      const f=Math.abs(n-1);if(f<.15){const g=tourner(inv(q),[0,0,1]),v=ac.map(x=>x/n),k=(t-trou<400?9:2.2)*(1-f/.15);wm[0]+=k*(v[1]*g[2]-v[2]*g[1]);wm[1]+=k*(v[2]*g[0]-v[0]*g[2]);wm[2]+=k*(v[0]*g[1]-v[1]*g[0])}
+      const l=lon(...wm),s=l>1e-9?Math.sin(l*dt/2)/l:dt/2;q=unite(mul(q,[Math.cos(l*dt/2),wm[0]*s,wm[1]*s,wm[2]*s]));
+      H.push({t,q,f});if(H.length>260)H.shift();
+    },
+    // x, y : avant-bras vu à l'image (coude → poignet), en longueurs d'avant-bras ; vis : visibilité de 0 à 1
+    camera(t,x,y,vis){
+      const h=a(t-retard),l=lon(x,y);if(!h||vis<.5||h.f>.6)return;if(l>1){x/=l;y/=l}
+      const d=obs[obs.length-1];if(!d||t-d.t>=60){obs.push({t,q:h.q,x,y,p:vis*(1-h.f)});if(obs.length>220)obs.splice(1+Math.random()*80|0,1);caler(t)}
+    },
+    // direction estimée à l'instant t, ou null si la manette n'a rien envoyé récemment
+    direction(t){if(!u||!debut)return null;const h=a(t-retard);return h?dir(h.q):null},
+    figer(){qRef=q},
+    orienter(v){if(!q||!qRef)return v;const c=Math.cos(psi),s=Math.sin(psi),w=[v[0]*c+v[2]*s,v[0]*s-v[2]*c,v[1]],r=tourner(mul(q,inv(qRef)),w);return[c*r[0]+s*r[1],r[2],s*r[0]-c*r[1]]},
+    get ecart(){return err},get axe(){return u},get cap(){return psi},get obs(){return obs.length},get tEstime(){return H.length?H[H.length-1].t:0},
+    get pret(){return!!u&&obs.length>=12&&err<.45},
+    cadence(t){while(rapports.length&&t-rapports[0]>2000)rapports.shift();return rapports.length/2}
+  };
+}
+
+// Mocap des deux bras. L'image donne la gauche-droite et la hauteur. La profondeur vient de la Joy-Con quand son signal est bon ;
+// sinon, de la longueur des bras : un bras qui paraît plus court à l'image pointe vers la caméra.
+const borne=(v,a,b)=>Math.max(a,Math.min(b,v)),med=l=>{l=l.filter(v=>v!=null).sort((a,b)=>a-b);return l.length?l[l.length>>1]:null};
+export const ARTICULATIONS={G:[11,13,15],D:[12,14,16]};
+export function creerMocap(){
+  const J={G:creerBras(),D:creerBras()},ref={G:{garde:.5,tendu:.93},D:{garde:.5,tendu:.93}},res={G:null,D:null};
+  let longs={G:[.85,.8],D:[.85,.8]},taille=null,tp=0,note=null;
+  const plat=(P,a,b,asp)=>[(P[a].x-P[b].x)*asp,-(P[a].y-P[b].y)];
+  // Échelle : la largeur des épaules change quand on se tourne, la hauteur du torse non. On garde donc la plus sûre des deux.
+  const mesurer=(P,asp)=>{const e=lon(...plat(P,11,12,asp)),h=[23,24].every(i=>P[i]&&P[i].v>.6)?lon((P[11].x+P[12].x-P[23].x-P[24].x)/2*asp,(P[11].y+P[12].y-P[23].y-P[24].y)/2):null;return{e,h}};
+  let modele={e:1,h:null};
+  return{
+    J,ref,res,
+    get longueurs(){return longs},
+    // bras en croix, de face : vraies longueurs, en largeurs d'épaules
+    etalonner(l){const e=med(l.map(x=>x.e)),h=med(l.map(x=>x.h));if(!e)return;modele={e:1,h:h?h/e:null};const m=(c,i)=>borne(med(l.map(x=>x[c][i]))/e,.6,1.35);longs={G:[m('G',0),m('G',1)],D:[m('D',0),m('D',1)]};taille=e},
+    releve(P,asp){const r=mesurer(P,asp);for(const c of['G','D']){const[s,e,w]=ARTICULATIONS[c];r[c]=[lon(...plat(P,e,s,asp)),lon(...plat(P,w,e,asp))]}return r},
+    image(t,P,asp,actif){
+      const dt=borne((t-tp)/1000,.005,.2);tp=t;const m=mesurer(P,asp),v=m.h&&modele.h?Math.max(m.h/modele.h,m.e):m.e;
+      taille=taille==null?v:taille+(v-taille)*(1-Math.exp(-dt/(v>taille?.6:2)));
+      for(const c of['G','D']){
+        const[s,e,w]=ARTICULATIONS[c],[L1,L2]=longs[c],h=plat(P,e,s,asp).map(x=>x/taille/L1),a=plat(P,w,e,asp).map(x=>x/taille/L2),vis=Math.min(P[w].v,P[e].v),B=J[c];
+        const on=actif(c);if(on)B.camera(t,a[0],a[1],vis);
+        const zh=Math.sqrt(Math.max(0,1-h[0]**2-h[1]**2)),zi=Math.sqrt(Math.max(0,1-a[0]**2-a[1]**2)),d=on&&B.pret?B.direction(t):null;
+        // confiance dans la Joy-Con : cadence des mesures, et accord avec l'image
+        const cad=on?B.cadence(t):0,k=d?borne((cad-10)/20,0,1)*borne(1.4-B.ecart*3,0,1):0,kz=vis<.4&&d?1:k*.8;
+        const za=zi+((d?d[2]:0)-zi)*kz,brut=(L1*zh+L2*za)/(L1+L2),r=ref[c];
+        if(note)note[c].push(brut);
+        const av=borne((brut-r.garde)/Math.max(.2,r.tendu-r.garde),-.2,1.15),o=res[c]&&t-res[c].t<300?res[c]:null;
+        const q=o?1-Math.exp(-dt/(Math.abs(av-o.av)>.25?.012:.05)):1;
+        res[c]={t,zh,za,part:kz,cad,av:o?o.av+(av-o.av)*q:av,dir:d&&vis<.4?d:null};
+      }
+      return res;
+    },
+    noter(){note={G:[],D:[]}},
+    fixer(nom){const n=note;note=null;if(!n)return;for(const c of['G','D']){const m=med(n[c]);if(m==null)continue;if(nom==='tendu')ref[c].tendu=borne(m,.7,1);else ref[c].garde=borne(m,.1,ref[c].tendu-.2)}},
+    // direction de l'avant-bras vue à l'image, supposée vers l'avant : sert de position connue pour calibrer la manette
+    vue(P,asp,c){const[,e,w]=ARTICULATIONS[c],a=plat(P,w,e,asp).map(x=>x/(taille||1)/longs[c][1]);const l=lon(...a);if(l>1)return[a[0]/l,a[1]/l,0];return[a[0],a[1],Math.sqrt(1-l*l)]},
+    oublier(){for(const c of['G','D']){res[c]=null}}
+  };
+}

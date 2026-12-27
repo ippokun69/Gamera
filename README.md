@@ -115,3 +115,6 @@ Mode enfant retiré. Menu rangé en « Tests » et « Réglages ». Test des gan
 
 ## Version 31 : fusion caméra + Joy-Con
 `fusion.js` : orientation de chaque Joy-Con (gyroscope + pesanteur), direction de la caméra trouvée en comparant les deux mouvements, puis avancée de la main par intégration. En simulation : 4 cm d'erreur moyenne, 14 cm sans les manettes. Le personnage 3D l'utilise (avancée et rotation des gants), et le moteur de coups aussi si, mesuré sur la séance, cela améliore la reconnaissance.
+
+## Version 32 : mocap image + Joy-Con
+`bras.js` : l'image donne la position à plat, la Joy-Con donne la direction de l'avant-bras (gyroscope et pesanteur), donc la profondeur. Calibration : bras en croix (longueurs), bras tendus avec les Joy-Con à la verticale, puis garde. Sans bon signal, la profondeur vient de la longueur apparente des bras. En simulation, erreur sur la profondeur de l'avant-bras (90 % des images) : 0,05 longueur d'avant-bras avec une Joy-Con bien reçue et calibrée, 0,20 avec l'image seule. L'ancienne méthode, qui additionnait les accélérations, est retirée : elle ne supportait pas les mesures perdues en Bluetooth. Le personnage 3D affiche le nombre de mesures reçues par seconde pour chaque manette. Même principe que SlimeVR Wrangler (suivre la rotation), sans reprise de son code.
