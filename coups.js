@@ -3,8 +3,8 @@
 // Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
-// Une couleur par type de coup, la même dans tout le jeu : [fond, texte].
-export const COULEURS={'direct-tete':['#FFC928','#1B2A41'],'direct-corps':['#F0641E','#fff'],'crochet-tete':['#1E7FE0','#fff'],'crochet-corps':['#8A3FD1','#fff'],uppercut:['#E0317F','#fff']};
+// Une couleur par famille, la même dans tout le jeu : directs, crochets, uppercuts. Une flèche vers le bas veut dire « au corps ». [fond, texte]
+export const COULEURS={'direct-tete':['#FFC928','#1B2A41'],'direct-corps':['#FFC928','#1B2A41'],'crochet-tete':['#1E7FE0','#fff'],'crochet-corps':['#1E7FE0','#fff'],uppercut:['#E0317F','#fff']};
 export const famille=t=>t.split('-')[0];
 const R={vitesse:3,avant:.4,apres:.133,ecart:.2,delai:450,lambda:.1,gamma:1.2,marge:.1,points:9};
 const lon=Math.hypot;

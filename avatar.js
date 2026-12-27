@@ -1,6 +1,6 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=49';
+import {chargerModele} from './modele.js?v=50';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -35,11 +35,11 @@ export async function creerAvatar(cv){
   for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>{drag=null});
   // Deux os de longueur connue entre a et b, le coude (ou genou) du côté indiqué.
   const plier=(a,b,L1,L2,cote_)=>{const v=b.clone().sub(a);let l=v.length();const max=(L1+L2)*.995;if(l>max){b.copy(a).addScaledVector(v,max/l);l=max}l=Math.max(l,Math.abs(L1-L2)+.05);v.normalize();const x=(L1*L1-L2*L2+l*l)/(2*l),h=Math.sqrt(Math.max(0,L1*L1-x*x)),n=cote_.clone().sub(a);n.addScaledVector(v,-n.dot(v));if(n.lengthSq()<1e-4)n.set(0,-1,0);return a.clone().addScaledVector(v,x).addScaledVector(n.normalize(),h)};
-  const BRAS=.6,AVB=.58,GARDE=14,ANIM=11,FLEXION=.2,TRONC=1.2,HAUT=.66,RECUL=0; // RECUL : 0 tant que la mesure du recul n'est pas réglée // degrés ajoutés au buste : en jeu, et dans les animations
+  const BRAS=.6,AVB=.58,GARDE=14,ANIM=11,FLEXION=.2,TRONC=1.2,HAUT=.66; // degrés ajoutés au buste : en jeu, et dans les animations
   const V=(x,y,z)=>new T.Vector3(x,y,z);let larg=null,angle=0,regard=[0,0];
   // L'image arrive 30 fois par seconde, l'écran en affiche 60 : entre deux images, chaque point continue sur sa lancée.
   // Le filtre s'adapte : très stable quand le corps est calme, presque sans retard quand il va vite.
-  let suivi=null,vus=null,modele=null,fixe=null,penche=GARDE,torse0=null,court=1,tete0=.29,incline=0;
+  let suivi=null,vus=null,modele=null,fixe=null,penche=GARDE,torse0=null,court=1,tete0=.29,incline=0,tailles=null,recule=0;
   // Posture de boxeur : le buste se penche, le bassin recule un peu. Les bras suivent les épaules sans changer de direction,
   // pour que les coups partent toujours vers la même cible.
   const pencher=(P,deg,L=0)=>{const y=P.c.y-P.bassin.y,z=P.c.z-P.bassin.z,a=(L?0:Math.atan2(z,y))+deg*Math.PI/180,h=L||Math.hypot(y,z),dz=h*Math.sin(a)-z,dy=h*Math.cos(a)-y,rec=dz*.35;
@@ -64,20 +64,30 @@ export async function creerAvatar(cv){
       // Buste : posture de garde, plus l'élan du coup (surtout au corps). L'inclinaison du joueur est mesurée plus bas.
       {let coup=0;for(const k of['G','D']){const o=this.mocap&&this.mocap[k];if(o&&o.h){const bas=borne(-(o.h[1]+o.a[1])/2-.25,0,.4)/.4;coup=Math.max(coup,borne(o.av,0,1)*(4+9*bas))}}
         const v=GARDE+coup*this.elan;penche+=(v-penche)*(1-Math.exp(-dt/(v>penche?.09:.22)))}
-      const w=l/Math.max(.55,Math.cos(angle));larg=larg==null?w:larg+(w-larg)*Math.min(1,dt*1.2);
+      const w=l/Math.max(.55,Math.cos(angle));if(larg==null)larg=w;else if(Math.abs(angle)<.75)larg+=(w-larg)*Math.min(1,dt*1.2); // de profil, la largeur des épaules ne dit plus rien de la taille
       const mx=(ax+bx)/2,my=(ay+by)/2,ox=ref?borne((mx-ref.ex*asp)/larg,-1.5,1.5):0,oy=ref?borne((ref.ey-my)/larg*HAUT,-1.4,.6):0,c=V(ox,oy,0),co=Math.cos(angle),si=Math.sin(angle);
-      // Buste penché ou reculé. L'inclinaison que donne l'IA est fausse : on lit la hauteur de la tête au-dessus des épaules (elle fond
-      // quand on se penche) et la hauteur du torse à l'image (il paraît plus court dans les deux sens). Torse court, tête haute : on recule, mais cette mesure se trompe encore trop souvent.
-      let hx=0;{const u=P[23],v=P[24],g=P[7],d=P[8];let f=1,vise=0;
-        if(u&&v&&u.v>.5&&v.v>.5){const h=((u.y+v.y)/2-my)/larg;hx=((u.x+v.x)/2*asp-mx)/larg;torse0=torse0==null?h:torse0+(h-torse0)*(1-Math.exp(-dt/(h>torse0?.6:40)));f=borne(h/torse0,.5,1)}
+      // Buste penché ou reculé. L'inclinaison que donne l'IA est peu sûre. Penché en avant : la tête descend vers les épaules et le torse
+      // paraît plus court. Reculé : la tête bascule, le nez passe au-dessus des oreilles, ce qui n'arrive presque jamais autrement.
+      let hx=0;{const u=P[23],v=P[24],g=P[7],d=P[8];let f=1,vise=0,rec=0,zv=0;
+        if(u&&v&&u.v>.5&&v.v>.5){const h=((u.y+v.y)/2-my)/larg;hx=((u.x+v.x)/2*asp-mx)/larg;const h_=borne(h,1.3,2.5);if(torse0==null)torse0=Math.max(1.6,h_);else if(Math.abs(angle)<.6)torse0+=(h_-torse0)*(1-Math.exp(-dt/(h_>torse0?.8:15)));f=borne(h/torse0,.5,1)}
         court+=(f-court)*(1-Math.exp(-dt/.07));
         if(torse0&&g&&d&&Math.min(g.v,d.v)>.3){
           const e=(my-(g.y+d.y)/2)/larg/torse0,bas=tete0-e,tc=Math.acos(borne(court/.95,.5,1))*57.3;
           if(court>.92&&Math.abs(bas)<.06)tete0+=(e-tete0)*Math.min(1,dt/4);
-          vise=borne(bas/.045,0,1)*borne(.55*36*bas/.125+.45*tc,0,62)-RECUL*borne((.025-bas)/.035,0,1)*borne((tc-16)/12,0,1)*Math.min(30,tc);
+          const nez=(P[0].y-(g.y+d.y)/2)/larg/torse0,m=p.monde,pit=m?Math.atan2(-(m[11].z+m[12].z)/2,Math.max(.1,-(m[11].y+m[12].y)/2))*57.3:0;
+          rec=borne((.008-nez)/.028,0,1);
+          const t=[Math.hypot((u.x+v.x)/2*asp-mx,(u.y+v.y)/2-my),l/Math.max(.4,Math.cos(angle)),Math.hypot((g.x-d.x)*asp,g.y-d.y)];
+          if(!tailles||tailles.some(x=>!(x>0)))tailles=t.slice();
+          // penché en avant, la tête garde sa taille ou grossit ; si elle rapetisse, c'est qu'elle s'éloigne
+          const loin=Math.abs(regard[0])<.45?borne((.95-t[2]/tailles[2])/.09,0,1):0,av=borne(bas/.045,0,1)*(1-loin);vise=av*(1-rec)*borne(.55*36*bas/.125+.45*tc,0,62)-rec*(15+15*borne((4-pit)/12,0,1));
+          // Esquive rapide : tout le haut du corps s'éloigne, donc rapetisse à l'image. On compare à la taille des dernières secondes.
+          const q=t.map((x,i)=>x/tailles[i]).sort((a,b)=>a-b)[1];
+          for(let i=0;i<3;i++)tailles[i]+=(t[i]-tailles[i])*Math.min(1,dt/(t[i]>tailles[i]?.7:3));
+          if(Math.abs(angle)<.95)zv=-borne((1/borne(q,.6,1.4)-1-.08)*8,0,1.15)*(1-av);
         }
+        recule+=(zv-recule)*(1-Math.exp(-dt/.06));this.mesureRecul=recule;
         this.mesureBuste=vise;incline+=(vise-incline)*(1-Math.exp(-dt/.07))}
-      const buste=incline>0?penche+incline*(1-penche/60):penche+incline;
+      const buste=(incline>0?penche+incline*(1-penche/60):penche+incline)+recule*9;
       const pt=(i,z)=>V((P[i].x*asp-mx)/larg+ox,(my-P[i].y)/larg+oy,z),E={};
       const J={c,nez:pt(0,.4),bassin:V(ox+borne(hx,-.7,.7)*.8,oy-TRONC*Math.cos(buste/57.3)/Math.cos(GARDE/57.3),-.06)},flex=v=>{for(const k in v)v[k].y-=FLEXION};
       for(const[k,s,e,g,h]of[['G',-1,11,13,15],['D',1,12,14,16]]){
@@ -93,7 +103,7 @@ export async function creerAvatar(cv){
       if(jambes)for(const[k,h,g,a]of[['G',23,25,27],['D',24,26,28]]){J['h'+k]=pt(h,-.05);J['g'+k]=pt(g,.25);J['a'+k]=pt(a,0)}
       if(!lisse){lisse={};vus={s:{},t:0}}if(this.inverse){for(const k in J)J[k].x*=-1;for(const b of[brut.G,brut.D])if(b)b.x*=-1;for(const n of['s','c','p','h','g','a'])if(J[n+'G'])[J[n+'G'],J[n+'D']]=[J[n+'D'],J[n+'G']];[brut.G,brut.D]=[brut.D,brut.G]}
       if(!jambes){flex(J);for(const b of[brut.G,brut.D])if(b)b.y-=FLEXION}
-      const epAvant={G:J.sG.clone(),D:J.sD.clone()};pencher(J,buste,TRONC);for(const k of['G','D'])if(brut[k]){brut[k].add(J['s'+k].clone().sub(epAvant[k]))}
+      const epAvant={G:J.sG.clone(),D:J.sD.clone()};pencher(J,buste,TRONC);if(recule<-.01)for(const k in J)if(!/^[ga][GD]$/.test(k))J[k].z+=recule*(k==='bassin'?.55:.8);for(const k of['G','D'])if(brut[k]){brut[k].add(J['s'+k].clone().sub(epAvant[k]))}
       viser(J,dt);
       // Regard : position du nez entre les deux oreilles.
       const og=P[7],od=P[8];if(og&&od&&Math.abs(og.x-od.x)>.01){const e=Math.abs(og.x-od.x)*asp,m=(og.x+od.x)/2;const l=borne((P[0].x-m)*asp/e*1.5,-1.1,1.1),b=borne(((og.y+od.y)/2-P[0].y)/e+.18,-.7,.7);regard[0]+=(l-regard[0])*.35;regard[1]+=(b-regard[1])*.35}
@@ -182,6 +192,6 @@ export async function creerAvatar(cv){
     V,
     // Animation : articulations déjà prêtes, sans passer par la caméra
     montrer(P){fixe=pencher(P,ANIM)},
-    remise(){fixe=null;penche=GARDE;torse0=null;court=1;tete0=.29;incline=0;lisse=null;suivi=null;vus=null;larg=null;angle=0;regard=[0,0];az=0;el=.08}
+    remise(){fixe=null;penche=GARDE;torse0=null;court=1;tete0=.29;incline=0;tailles=null;recule=0;lisse=null;suivi=null;vus=null;larg=null;angle=0;regard=[0,0];az=0;el=.08}
   };
 }

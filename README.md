@@ -187,3 +187,8 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
+
+## Version 50 : reculer le buste, couleurs simplifiées
+- Reculer : quand le joueur se penche en arrière, son nez passe au-dessus de ses oreilles à l'image. Mesuré sur six autres enregistrements : 0 à 0,1 % de fausses détections. Esquive rapide : le haut du corps rapetisse d'un coup, le personnage s'éloigne.
+- Corrigé : après un passage de profil, le jeu perdait la taille du joueur et le personnage restait penché en avant.
+- Une couleur pour tous les directs, une pour tous les crochets, une pour les uppercuts. Une flèche vers le bas veut dire « au corps ».
