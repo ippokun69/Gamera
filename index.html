@@ -7,7 +7,7 @@
 <meta name="description" content="Jeu de course à trois couloirs contrôlé par les mouvements du corps grâce à la caméra et à MediaPipe.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=19">
+<link rel="stylesheet" href="style.css?v=20">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5BC0EB">
 <link rel="icon" href="icons/icone-192.png">
@@ -29,15 +29,24 @@
 <p class="tip">Bouge devant la caméra : chaque geste reconnu s’allume, et le compteur dit combien de fois il a été vu. Les lignes pointillées montrent ton centre et la hauteur de tes épaules.</p>
 <div class="lgrid"><canvas id="laboCanvas" width="640" height="480" aria-label="Squelette détecté"></canvas><ul id="laboListe"></ul></div>
 <ul id="laboJournal" aria-live="polite"></ul>
-<p class="tip"><span id="laboProfil"></span> <button class="alt" id="bApprendre2" type="button">Apprendre mes coups</button></p>
+<p class="tip"><span id="laboProfil"></span> <button class="alt" id="bApprendre2" type="button">Apprendre mes coups</button> <button class="alt bSensi" type="button"></button></p>
 </div>
 </div>
 <div id="apprend" hidden>
 <div class="lcard">
 <div class="lhead"><h2 id="appTitre"></h2><button class="alt" id="bAppFin" type="button">Retour au menu</button></div>
 <p id="appSous" aria-live="polite"></p><div id="appPoints" aria-hidden="true"></div>
-<div id="appZone"><figure><canvas id="appDemo" width="640" height="480" aria-label="Modèle du coup à faire"></canvas><figcaption>Le modèle</figcaption></figure><figure><canvas id="appCorps" width="640" height="480" aria-label="Ton squelette"></canvas><figcaption>Toi</figcaption></figure></div>
+<div id="appZone"><figure><canvas id="appDemo" width="640" height="480" aria-label="Modèle du coup à faire"></canvas><figcaption>Le modèle</figcaption></figure><figure><canvas id="appCorps" width="640" height="480" aria-label="Ton squelette"></canvas><figcaption>Toi</figcaption></figure><button class="alt" id="bAppPasser" type="button">Passer ce coup</button></div>
 <div id="appFin" hidden><p class="tip" id="appBilan"></p><div class="row"><button class="go" id="bAppJouer" type="button">Jouer à la boxe</button></div></div>
+</div>
+</div>
+<div id="video" hidden>
+<div class="lcard">
+<div class="lhead"><h2>Apprendre avec une vidéo</h2><button class="alt" id="bVidFin" type="button">Retour au menu</button></div>
+<p class="tip">Une vidéo = un seul type de coup, répété une dizaine de fois en revenant en garde. Une seule personne, de face, tête et épaules visibles. La vidéo reste sur ton appareil.</p>
+<div class="row vidChoix"><label for="vidType">Coup montré</label><select id="vidType"></select><button class="go" id="bVidFichier" type="button">Choisir la vidéo</button><input id="vidFichier" type="file" accept="video/*" hidden></div>
+<p id="vidEtat" aria-live="polite"></p>
+<div class="vidGrille"><video id="film" playsinline muted></video><canvas id="vidCorps" width="640" height="480" aria-label="Squelette vu dans la vidéo"></canvas><div><b>Exemples appris</b><ul id="vidBilan"></ul><button class="alt" id="bVidVider" type="button">Tout effacer</button></div></div>
 </div>
 </div>
 <div id="pause" hidden><div class="big">Pause</div><div class="sub">Échap pour reprendre</div><div class="row" style="justify-content:center;margin-top:20px"><button class="go" id="bReprendre" type="button" style="flex:0 1 auto">Reprendre</button><button class="alt" id="bQuitter" type="button">Terminer</button></div></div>
@@ -48,7 +57,7 @@
 <p style="margin:0" class="pour-course">Cours devant la télé : ton corps est la manette.</p><p style="margin:0" class="pour-boxe" hidden>60 secondes pour frapper les cibles et mettre un maximum d’adversaires K.-O.</p>
 <div class="moves pour-boxe" hidden>
 <div class="mv"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="20" fill="#2E9BE6"/><circle cx="28" cy="28" r="12" fill="#fff"/><circle cx="28" cy="28" r="6" fill="#2E9BE6"/></svg><div><b>Direct</b><span>bras tendu, à la tête ou au corps</span></div></div>
-<div class="mv"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M14 46C2 22 20 12 42 20M33 11l9 9-11 7" stroke="#EE4266" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Crochet</b><span>coude levé, le poing arrive de côté</span></div></div>
+<div class="mv"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M14 46C2 22 20 12 42 20M33 11l9 9-11 7" stroke="#EE4266" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Crochet</b><span>le poing arrive de côté, à la tête ou au corps</span></div></div>
 <div class="mv"><svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 50V10M15 22l13-13 13 13" stroke="#2E9BE6" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Uppercut</b><span>bras plié, le poing monte</span></div></div>
 <div class="mv"><svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="17" cy="28" r="12" fill="#2E9BE6"/><circle cx="39" cy="28" r="12" fill="#EE4266"/></svg><div><b>Couleurs</b><span>bleu : main gauche, rouge : main droite</span></div></div>
 </div>
@@ -58,11 +67,11 @@
 <div class="mv"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="6" y="8" width="44" height="8" rx="3" fill="#2EC4B6"/><circle cx="28" cy="42" r="8" fill="#FF8C42"/><path d="M28 20v14M21 27l7 7 7-7" stroke="#1B2A41" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>Baisse-toi</b><span>sous les barres</span></div></div>
 <div class="mv"><svg viewBox="0 0 56 56" aria-hidden="true"><ellipse cx="38" cy="30" rx="13" ry="15" fill="#8E5CE6"/><circle cx="34" cy="27" r="3" fill="#fff"/><circle cx="42" cy="27" r="3" fill="#fff"/><path d="M6 30h16M16 24l7 6-7 6" stroke="#1B2A41" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>Tape</b><span>les monstres violets d’un coup de poing</span></div></div>
 </div>
-<div class="row"><button class="go" id="bCam" type="button">Jouer avec la caméra</button><button class="alt pour-boxe" id="bApprendre" type="button" hidden>Apprendre mes coups</button><button class="alt" id="bLabo" type="button">Labo de détection</button><button class="alt" id="bKey" type="button">Tester au clavier</button><button class="alt" id="bJoueur" type="button">Joueur : adulte</button><button class="alt" id="bVies" type="button">Vies : illimitées</button><button class="alt" id="bCouloir" type="button">Couloirs : par position</button><button class="alt" id="bInstall" type="button" hidden>Installer l’appli</button></div>
+<div class="row"><button class="go" id="bCam" type="button">Jouer avec la caméra</button><button class="alt pour-boxe" id="bApprendre" type="button" hidden>Apprendre mes coups</button><button class="alt pour-boxe" id="bVideo" type="button" hidden>Apprendre avec une vidéo</button><button class="alt pour-boxe bSensi" type="button" hidden></button><button class="alt" id="bLabo" type="button">Labo de détection</button><button class="alt" id="bKey" type="button">Tester au clavier</button><button class="alt" id="bJoueur" type="button">Joueur : adulte</button><button class="alt" id="bVies" type="button">Vies : illimitées</button><button class="alt" id="bCouloir" type="button">Couloirs : par position</button><button class="alt" id="bInstall" type="button" hidden>Installer l’appli</button></div>
 <p class="tip mobile">Pose le téléphone à l’horizontale sous la télé, caméra vers toi, recule de 2 à 3 m dans une pièce bien éclairée, puis diffuse l’écran du téléphone sur la télé. Pour tester sans caméra : glisse le doigt à gauche, à droite, vers le haut (sauter) ou vers le bas (se baisser), et touche l’écran pour taper.</p>
-<p class="tip pc">Webcam posée en haut de l’écran, tournée vers toi. Recule de 2 à 3 m : tes épaules et ta tête doivent rester bien visibles (les pieds peuvent sortir du champ). <span class="pour-course">Sans caméra : flèches gauche et droite, haut pour sauter, bas pour se baisser, X pour taper.</span><span class="pour-boxe" hidden>Garde les poings devant toi et ramène le bras après chaque coup. Sans caméra, direct tête, direct corps, crochet, uppercut : A Z E R à gauche, Q S D F à droite.</span></p>
+<p class="tip pc">Webcam posée en haut de l’écran, tournée vers toi. Recule de 2 à 3 m : tes épaules et ta tête doivent rester bien visibles (les pieds peuvent sortir du champ). <span class="pour-course">Sans caméra : flèches gauche et droite, haut pour sauter, bas pour se baisser, X pour taper.</span><span class="pour-boxe" hidden>Pour la boxe, mets plutôt la caméra à hauteur du ventre, un peu inclinée vers le haut. Ramène le bras après chaque coup. Sans caméra, direct tête, direct corps, crochet tête, crochet corps, uppercut : A Z E R T à gauche, Q S D F G à droite.</span></p>
 <p class="tip pc touches"><kbd>Entrée</kbd> jouer avec la caméra · <kbd>Échap</kbd> pause · <kbd>F</kbd> plein écran · <kbd>D</kbd> voir la détection</p>
-<p class="tip">La première fois, autorise la caméra : l’image reste sur ton appareil, rien n’est envoyé. <b>Version 19</b></p>
+<p class="tip">La première fois, autorise la caméra : l’image reste sur ton appareil, rien n’est envoyé. <b>Version 20</b></p>
 <p class="tip" id="err" role="alert"></p>
 <p class="tip" id="tipEnfant" hidden><b>Mode enfant :</b> colle 3 repères au sol, un par couloir, à environ 35 cm l’un de l’autre. Le jeu ralentit et montre une flèche si l’enfant va trop loin.</p>
 </div>
@@ -74,6 +83,6 @@
 </div>
 </div>
 
-<script type="module" src="jeu.js?v=19"></script>
+<script type="module" src="jeu.js?v=20"></script>
 </body>
 </html>

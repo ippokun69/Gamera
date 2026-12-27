@@ -1,6 +1,7 @@
-import * as D from './detection.js?v=19';
-import {creerBoxe} from './boxe.js?v=19';
-import {creerCoups,mesurer,fabriquer,noter,demo,TYPES,NOMS} from './coups.js?v=19';
+import * as D from './detection.js?v=20';
+import {creerBoxe} from './boxe.js?v=20';
+import {BASE} from './base-coups.js?v=20';
+import {creerCoups,definirBase,fabriquer,noter,demo,exemple,trier,TYPES,NOMS} from './coups.js?v=20';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -226,7 +227,7 @@ const say=(a,b='')=>{screen('msg');$('mBig').textContent=a;$('mSub').textContent
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const countdown=async(text,sub,n)=>{for(let i=n;i>0;i--){say(`${text} ${i}`,sub);beep(440,.08,'triangle');await sleep(1000)}};
 
-const play=async()=>{document.activeElement?.blur?.();reset();boxe.reset();await countdown('Prêt ?',G.jeu==='boxe'?(G.input==='cam'?'Lève les poings devant toi':PC?'Gauche : A Z E R · Droite : Q S D F':'Touche, ou glisse pour crochet et uppercut'):G.input==='cam'?'Reste au centre, debout':(matchMedia('(pointer:coarse)').matches?'Glisse le doigt : gauche, droite, haut, bas':'Flèches pour jouer · Échap pour la pause'),3);beep(880,.2,'triangle');screen('none');G.mode='play'};
+const play=async()=>{document.activeElement?.blur?.();reset();boxe.reset();await countdown('Prêt ?',G.jeu==='boxe'?(G.input==='cam'?'Lève les poings devant toi':PC?'Gauche : A Z E R T · Droite : Q S D F G':'Touche, ou glisse pour crochet et uppercut'):G.input==='cam'?'Reste au centre, debout':(matchMedia('(pointer:coarse)').matches?'Glisse le doigt : gauche, droite, haut, bas':'Flèches pour jouer · Échap pour la pause'),3);beep(880,.2,'triangle');screen('none');G.mode='play'};
 const over=()=>{
   if(G.jeu==='boxe'){
     G.mode='over';const b=boxe.B;let r=0;try{r=+localStorage.getItem('c3c-record-boxe')||0;if(b.score>r)localStorage.setItem('c3c-record-boxe',b.score)}catch(e){}
@@ -242,11 +243,12 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(G.mode==='play'&&document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
   if(e.repeat&&G.mode==='play'&&e.key!=='ArrowDown')return;
-  if(G.mode==='play'&&G.jeu==='boxe'){const i='azer'.indexOf(k),n='qsdf'.indexOf(k);if(k.length===1&&(i>=0||n>=0)){boxe.coup(i>=0?-1:1,TYPES[i>=0?i:n]);e.preventDefault();return}}
+  if(G.mode==='play'&&G.jeu==='boxe'){const i='azert'.indexOf(k),n='qsdfg'.indexOf(k);if(k.length===1&&(i>=0||n>=0)){boxe.coup(i>=0?-1:1,TYPES[i>=0?i:n]);e.preventDefault();return}}
   if(k==='f'){$('bFs').click();return}
   if(k==='d'){$('bDbg').click();return}
   if(k==='escape'&&G.mode==='labo'){$('bLaboFin').click();return}
   if(k==='escape'&&G.mode==='apprend'){$('bAppFin').click();return}
+  if(k==='escape'&&G.mode==='video'){$('bVidFin').click();return}
   if(k==='escape'||k==='p'){if(G.mode==='play'||G.mode==='pausePC'){pause();e.preventDefault()}else if(G.mode==='over'){$('bMenu').click()}return}
   if(k==='enter'){if(G.mode==='menu'&&!menu.hidden){$('bCam').click();e.preventDefault()}else if(G.mode==='over'){$('bAgain').click();e.preventDefault()}return}
   if(G.mode!=='play')return;
@@ -269,7 +271,7 @@ cv.addEventListener('pointerdown',e=>{doigt={x:e.clientX,y:e.clientY}});
 cv.addEventListener('pointerup',e=>{
   if(!doigt||G.mode!=='play'){doigt=null;return}
   const dx=e.clientX-doigt.x,dy=e.clientY-doigt.y;doigt=null;
-  if(G.jeu==='boxe'){const cote=(e.clientX-dx)<innerWidth/2?-1:1;boxe.coup(cote,Math.max(Math.abs(dx),Math.abs(dy))<30?(e.clientY<innerHeight*.5?'direct-tete':'direct-corps'):Math.abs(dx)>Math.abs(dy)?'crochet':'uppercut');return}
+  if(G.jeu==='boxe'){const cote=(e.clientX-dx)<innerWidth/2?-1:1;boxe.coup(cote,Math.max(Math.abs(dx),Math.abs(dy))<30?(e.clientY<innerHeight*.5?'direct-tete':'direct-corps'):Math.abs(dx)>Math.abs(dy)?(e.clientY<innerHeight*.5?'crochet-tete':'crochet-corps'):'uppercut');return}
   if(Math.max(Math.abs(dx),Math.abs(dy))<30){taper(e.clientX<innerWidth/2?-1:1);return}
   if(Math.abs(dx)>Math.abs(dy))setLane(G.lane+(dx>0?1:-1));
   else if(dy<0)jump();else baisser();
@@ -283,13 +285,17 @@ else{$('bKey').textContent='Jouer au clavier';$('bFs').textContent='Plein écran
 const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
 let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,eyPrec=null,ref=null,verrou=0,nouvelleImage=false,voie=1;
 // Coups : profil appris par joueur (seulement des nombres, gardés sur cet appareil).
-const cleCoups=()=>'c3c-coups-'+(enfant?'enfant':'adulte');
+definirBase(BASE);
+const cleCoups=()=>'c3c-coups3-'+(enfant?'enfant':'adulte');
 let profilCoups=null;
 const lireProfil=()=>{profilCoups=null;try{const p=JSON.parse(localStorage.getItem(cleCoups()));if(p&&Array.isArray(p.ex)&&p.ex.length)profilCoups=p}catch(e){}};
 const coupsVus=[],journal=[];
 const noterJournal=t=>{journal.unshift(t);journal.length=Math.min(journal.length,6);$('laboJournal').innerHTML=journal.map(x=>`<li>${x}</li>`).join('')};
 const mainDe=b=>b==='G'?'gauche':'droite';
-const coups=creerCoups({profil:()=>profilCoups,
+// Sensibilité : multiplie la vitesse et l'ampleur minimales d'un coup.
+const SENSI={faible:1.3,normale:1,forte:.75};
+let sensi='normale';try{const s=localStorage.getItem('c3c-sensi');if(SENSI[s])sensi=s}catch(e){}
+const coups=creerCoups({profil:()=>profilCoups,sensibilite:()=>SENSI[sensi],
   surCoup:x=>{coupsVus.push(x);if(G.mode==='labo')noterJournal(`<b>${NOMS[x.type]}, main ${mainDe(x.bras)}</b> · sûr à ${x.sur} % · vitesse ${x.pic.toFixed(1)}`)},
   surRejet:x=>{if(G.mode==='labo')noterJournal(`Ignoré, main ${mainDe(x.bras)} : ${x.raison} · vitesse ${x.pic.toFixed(1)} · ampleur ${x.ampleur.toFixed(2)}`)}});
 let dernierePose=null;
@@ -324,7 +330,7 @@ const dessinerSquelette=p=>{
 
 const tick=()=>{
   requestAnimationFrame(tick);
-  if(!camOn||!iaPrete)return;
+  if(!camOn||!iaPrete||G.mode==='video')return;
   const now=performance.now();
   if(rvfc){if(!nouvelleImage)return;nouvelleImage=false}else{if(V.currentTime===derniereImage)return;derniereImage=V.currentTime}const dtc=Math.max(.016,(now-derniere)/1000);derniere=now;imgs++;if(now-tFps>1000){fps=imgs;imgs=0;tFps=now}
   let p=null;try{p=D.lirePose(V)}catch(e){}
@@ -380,7 +386,7 @@ const tick=()=>{
   const P_=p.points, nez=P_[0], gestes={voie,saut,accroupi};
   for(const [nom,iw] of [['G',15],['D',16]])gestes['main'+nom]=P_[iw].v>=.4&&P_[iw].y<nez.y-.03;
   coupsVus.length=0;
-  coups.image(now,{G:mesurer(P_,p.monde,torse,-1),D:mesurer(P_,p.monde,torse,1)});
+  coups.image(now,P_,V.videoWidth/Math.max(1,V.videoHeight));
   for(const x of coupsVus){
     const cote=x.bras==='G'?-1:1;gestes[x.bras+x.type]=true;
     if(jeu)taper(cote);else if(combat)boxe.coup(cote,x.type);
@@ -464,7 +470,9 @@ $('bVies').addEventListener('click',()=>{viesIllimitees=!viesIllimitees;try{loca
 majVies();
 
 /* ---------- couloirs : position fixe ou pas ---------- */
-const majJoueur=()=>{$('bJoueur').textContent=enfant?'Joueur : enfant':'Joueur : adulte';$('tipEnfant').hidden=!enfant||G.jeu==='boxe';$('bCouloir').hidden=enfant||G.jeu==='boxe';$('bVies').hidden=G.jeu==='boxe';lireProfil();$('bApprendre').textContent=profilCoups?'Réapprendre mes coups':'Apprendre mes coups'};
+const majJoueur=()=>{$('bJoueur').textContent=enfant?'Joueur : enfant':'Joueur : adulte';$('tipEnfant').hidden=!enfant||G.jeu==='boxe';$('bCouloir').hidden=enfant||G.jeu==='boxe';$('bVies').hidden=G.jeu==='boxe';lireProfil();$('bApprendre').textContent=profilCoups?'Réapprendre mes coups':'Apprendre mes coups';majSensi()};
+const majSensi=()=>{for(const b of document.querySelectorAll('.bSensi'))b.textContent='Sensibilité des coups : '+sensi};
+for(const b of document.querySelectorAll('.bSensi'))b.addEventListener('click',()=>{const n=Object.keys(SENSI);sensi=n[(n.indexOf(sensi)+1)%n.length];try{localStorage.setItem('c3c-sensi',sensi)}catch(e){}majSensi()});
 $('bJoueur').addEventListener('click',()=>{enfant=!enfant;try{localStorage.setItem('c3c-joueur',enfant?'enfant':'adulte')}catch(e){}if(ref&&base)ref.ex=base.ex;majJoueur()});
 majJoueur();
 const majCouloir=()=>{$('bCouloir').textContent=modeCouloir==='pas'?'Couloirs : par pas':'Couloirs : par position'};
@@ -488,9 +496,10 @@ const majLabo=g=>{
     precedents[id]=on;
   }
 };
-const peindreCorps=(lx,lc)=>{
+const peindreCorps=(lx,lc)=>peindrePose(lx,lc,dernierePose);
+const peindrePose=(lx,lc,p)=>{
   lx.fillStyle='#1B2A41';lx.fillRect(0,0,lc.width,lc.height);
-  const p=dernierePose;if(!p)return;
+  if(!p)return;
   lx.strokeStyle='#7BC950';lx.lineWidth=6;lx.lineCap='round';
   for(const [a,b] of OS){const A=p.points[a],B=p.points[b];if(A.v<.4||B.v<.4)continue;lx.beginPath();lx.moveTo(A.x*lc.width,A.y*lc.height);lx.lineTo(B.x*lc.width,B.y*lc.height);lx.stroke()}
   for(const i of [15,16]){const w=p.points[i];if(w.v<.5)continue;lx.fillStyle=i===15?'#2EC4B6':'#F08A5D';lx.beginPath();lx.arc(w.x*lc.width,w.y*lc.height,12,0,7);lx.fill()}
@@ -503,7 +512,7 @@ $('bLabo').addEventListener('click',async()=>{
   if(!(await demarrerCamera()))return;
   G.input='cam';await calibrer();
   for(const [id] of GESTES){compte[id]=0;$('g-'+id).querySelector('b').textContent='0'}
-  journal.length=0;$('laboJournal').innerHTML='<li>Frappe : chaque coup vu ou ignoré s’écrit ici.</li>';$('laboProfil').textContent=profilCoups?'Tes coups sont appris.':'Tes coups ne sont pas encore appris : le jeu utilise des règles générales.';
+  journal.length=0;$('laboJournal').innerHTML='<li>Frappe : chaque coup vu ou ignoré s’écrit ici.</li>';$('laboProfil').textContent=profilCoups?'Tes coups sont appris.':'Tes coups ne sont pas encore appris : le jeu utilise ses exemples de base.';
   screen('none');$('labo').hidden=false;G.mode='labo';dessinLabo();
 });
 $('bLaboFin').addEventListener('click',()=>{$('labo').hidden=true;G.mode='menu';screen('menu')});
@@ -519,7 +528,8 @@ choisir(G.jeu);
 
 /* ---------- apprentissage des coups du joueur ---------- */
 const ac2=$('appDemo'),ax=ac2.getContext('2d'),vc=$('appCorps'),vx=vc.getContext('2d');
-let consigne=null,annule=false;
+let consigne=null,annule=false,passer=false;
+$('bAppPasser').addEventListener('click',()=>{passer=true});
 const REPS=3;
 const dessinDemo=()=>{
   if(G.mode!=='apprend')return;
@@ -539,7 +549,7 @@ const dessinDemo=()=>{
   }
 };
 const afficherConsigne=(t,s,fait,total)=>{$('appTitre').textContent=t;$('appSous').textContent=s;$('appPoints').innerHTML=Array.from({length:total},(_,i)=>`<i class="${i<fait?'ok':''}"></i>`).join('')};
-const AIDE={'direct-tete':'Tends le bras droit devant toi, à hauteur d’épaule','direct-corps':'Tends le bras devant toi, à hauteur du ventre',crochet:'Coude levé et plié, le poing passe de l’extérieur vers l’intérieur',uppercut:'Bras plié, le poing part du ventre et monte vers le menton'};
+const AIDE={'direct-tete':'Tends le bras droit devant toi, à hauteur d’épaule','direct-corps':'Tends le bras devant toi, à hauteur du ventre','crochet-tete':'Coude levé et plié, le poing arrive de côté à hauteur de tête','crochet-corps':'Bras plié, le poing arrive de côté à hauteur du ventre',uppercut:'Bras plié, le poing part du ventre et monte vers le menton'};
 const apprendre=async()=>{
   if(!(await demarrerCamera()))return;
   G.input='cam';garderEcranAllume();await calibrer();
@@ -549,27 +559,29 @@ const apprendre=async()=>{
   dessinDemo();
   const stop=()=>{coups.ecouter(null);consigne=null};
   for(const type of TYPES)for(const b of ['G','D']){
-    consigne={type,bras:b};let n=0,refus=0;
+    consigne={type,bras:b};passer=false;let n=0,refus=0,attente=performance.now();
     const titre=`${NOMS[type]}, main ${mainDe(b)}`;
     afficherConsigne(titre,'Regarde le modèle…',0,REPS);beep(520,.1,'triangle');await sleep(1500);brut.length=0;
     afficherConsigne(titre,AIDE[type]+', puis reviens en garde.',0,REPS);
-    while(n<REPS){
+    while(n<REPS&&!passer){
       await sleep(40);if(annule){stop();return}
       const t=performance.now();
+      if(t-attente>9000){attente=t;afficherConsigne(titre,'Je ne vois pas de geste assez grand. Frappe plus fort, ou place la caméra plus bas, à hauteur du ventre.',n,REPS)}
       if(!brut.length||(t-tFin<550&&t-tDebut<1500))continue;
       // Un essai = élan + coup + retour. On garde la partie qui ressemble au coup demandé, le reste sert de contre-exemple.
-      const cand=brut.filter(x=>x.bras===b&&x.pic>1.8&&x.ampleur>.22).sort((p,q)=>noter(q.g,type)-noter(p.g,type));brut.length=0;
+      const cand=brut.filter(x=>x.bras===b&&x.pic>3&&x.ampleur>.33).sort((p,q)=>noter(q,type)-noter(p,type));brut.length=0;
       if(!cand.length)continue;
-      if(noter(cand[0].g,type)>.15||refus>=2){
-        ex.push({...cand[0],type});for(const z of cand.slice(1))ex.push({...z,type:'rien'});
-        n++;refus=0;beep(760,.1,'triangle');afficherConsigne(titre,n<REPS?'Vu ! Encore une fois.':'Parfait.',n,REPS);
+      if(noter(cand[0],type)>-1.2||refus>=1){
+        ex.push(exemple(cand[0],type));for(const z of cand.slice(1))ex.push(exemple(z,'rien'));
+        n++;refus=0;attente=t;beep(760,.1,'triangle');afficherConsigne(titre,n<REPS?'Vu ! Encore une fois.':'Parfait.',n,REPS);
       }else{refus++;beep(240,.1,'triangle');afficherConsigne(titre,'Je l’ai mal vu. Refais-le en entier, bien franc.',n,REPS)}
     }
     await sleep(500);
   }
+  if(!ex.some(e=>e.type!=='rien')){stop();$('appZone').hidden=true;afficherConsigne('Aucun coup appris','Je n’ai pas vu de coup. Place la caméra à hauteur du ventre, recule un peu, puis recommence.',0,0);return}
   consigne={type:'rien'};afficherConsigne('Maintenant, bouge sans frapper','Reste en garde, sautille, gigote : j’apprends à ignorer ça.',0,0);await sleep(1200);brut.length=0;
   for(let i=0;i<150;i++){await sleep(40);if(annule){stop();return}}
-  for(const z of brut.filter(x=>x.ampleur>.12).sort((p,q)=>q.pic-p.pic).slice(0,16))ex.push({...z,type:'rien'});
+  for(const z of brut.filter(x=>x.ampleur>.35).sort((p,q)=>q.pic-p.pic).slice(0,16))ex.push(exemple(z,'rien'));
   stop();
   const r=fabriquer(ex);let ok=true;try{localStorage.setItem(cleCoups(),JSON.stringify(r.profil))}catch(e){ok=false}
   majJoueur();if(!ok)profilCoups=r.profil;
@@ -583,3 +595,60 @@ $('bApprendre2').addEventListener('click',()=>{$('labo').hidden=true;apprendre()
 const quitterApp=()=>{annule=true;coups.ecouter(null);$('apprend').hidden=true;G.mode='menu';screen('menu')};
 $('bAppFin').addEventListener('click',quitterApp);
 $('bAppJouer').addEventListener('click',()=>{$('apprend').hidden=true;choisir('boxe');play()});
+
+/* ---------- apprentissage à partir de vidéos ---------- */
+const film=$('film'),fc=$('vidCorps'),fx=fc.getContext('2d');
+let lecture=0;
+$('vidType').innerHTML=TYPES.map(t=>`<option value="${t}">${NOMS[t]}</option>`).join('')+'<option value="rien">Aucun coup (bouger, gigoter)</option>';
+const majVideo=()=>{
+  const n={};for(const e of (profilCoups?profilCoups.ex:[]))n[e.type]=(n[e.type]||0)+1;
+  $('vidBilan').innerHTML=[...TYPES,'rien'].map(t=>`<li class="${n[t]?'on':''}"><span>${NOMS[t]}</span><b>${n[t]||0}</b></li>`).join('');
+  $('bVidVider').hidden=!profilCoups;
+};
+const dire=t=>{$('vidEtat').textContent=t};
+const ouvrirVideo=()=>{screen('none');G.mode='video';$('video').hidden=false;dire('Choisis le coup montré dans la vidéo, puis le fichier.');fx.fillStyle='#1B2A41';fx.fillRect(0,0,fc.width,fc.height);majVideo()};
+$('bVideo').addEventListener('click',()=>{beep(600,.05);ouvrirVideo()});
+$('bVidFin').addEventListener('click',()=>{lecture++;film.pause();$('video').hidden=true;G.mode='menu';screen('menu');majJoueur()});
+$('bVidVider').addEventListener('click',()=>{lecture++;film.pause();try{localStorage.removeItem(cleCoups())}catch(e){}majJoueur();majVideo();dire('Exemples effacés : le jeu reprend ses exemples de base.')});
+$('bVidFichier').addEventListener('click',()=>$('vidFichier').click());
+$('vidFichier').addEventListener('change',async()=>{
+  const f=$('vidFichier').files[0],type=$('vidType').value;$('vidFichier').value='';if(!f)return;
+  const moi=++lecture,url=URL.createObjectURL(f);let images=0,vues=0;
+  try{
+    if(!iaPrete){dire('Chargement de l’IA…');await D.chargerIA();iaPrete=true}
+    const seg=[],c2=creerCoups({surCoup:()=>{}});c2.ecouter(s=>seg.push(s));
+    film.src=url;film.muted=true;
+    await new Promise((ok,non)=>{film.onloadeddata=ok;film.onerror=()=>non(new Error('format'))});
+    let dernierT=-1;
+    const analyser=t=>{
+      images++;let p=null;try{p=D.lirePose(film)}catch(e){}
+      fx.fillStyle='#1B2A41';fx.fillRect(0,0,fc.width,fc.height);
+      if(p){
+        vues++;
+        c2.image(t*1000+1000,p.points,film.videoWidth/Math.max(1,film.videoHeight));
+        const r=ref;ref=null;peindrePose(fx,fc,p);ref=r;
+      }
+      if(images%10===0)dire(`Analyse : ${Math.round(100*t/Math.max(.1,film.duration))} %. Laisse cette page affichée.`);
+    };
+    await new Promise((ok,non)=>{
+      const arret=()=>moi!==lecture;
+      film.onended=ok;film.onerror=()=>non(new Error('format'));
+      const suite=()=>{if(arret()||film.ended)return ok();if(film.currentTime!==dernierT){dernierT=film.currentTime;analyser(dernierT)}rvfc?film.requestVideoFrameCallback(suite):requestAnimationFrame(suite)};
+      rvfc?film.requestVideoFrameCallback(suite):requestAnimationFrame(suite);
+      film.play().catch(non);
+      const veille=setInterval(()=>{if(arret()){clearInterval(veille);ok()}else if(film.ended)clearInterval(veille)},200);
+    });
+    if(moi!==lecture)return;
+    const neufs=trier(seg,type);
+    if(vues<images*.5||!vues){dire('Je vois mal le corps dans cette vidéo. Il faut une seule personne, de face, tête et épaules visibles.');return}
+    if(!neufs.some(e=>e.type===type)){dire(`Je n’ai trouvé aucun geste qui ressemble à : ${NOMS[type].toLowerCase()}. Vérifie le coup choisi, et que la personne est filmée de face.`);return}
+    // On ajoute aux exemples déjà appris, en gardant les plus récents de chaque sorte.
+    const par={};for(const e of [...neufs,...(profilCoups?profilCoups.ex:[])])(par[e.type]=par[e.type]||[]).push(e);
+    const r=fabriquer(Object.values(par).flatMap(l=>l.slice(0,40)));profilCoups=r.profil;
+    let ok=true;try{localStorage.setItem(cleCoups(),JSON.stringify(r.profil))}catch(e){ok=false}
+    majVideo();beep(880,.2,'triangle');
+    const c=Object.entries(r.confus).map(([a,b])=>`${NOMS[a]} ressemble parfois à : ${NOMS[b].toLowerCase()}.`).join(' ');
+    dire(`${neufs.filter(e=>e.type===type).length} exemples ajoutés. ${c}${ok?'':' Attention : ils n’ont pas pu être enregistrés pour la prochaine fois.'}`);
+  }catch(e){if(moi===lecture)dire(e&&e.message==='format'?'Chrome ne sait pas lire cette vidéo. Essaie un fichier MP4 (H.264) ou WebM.':'L’analyse a échoué : '+(e&&e.message||e))}
+  finally{URL.revokeObjectURL(url)}
+});

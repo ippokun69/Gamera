@@ -2,9 +2,9 @@
 const BLEU='#2E9BE6',ROUGE='#EE4266',ENCRE='#1B2A41',JAUNE='#FFD23F';
 const COULEURS=['#2EC4B6','#F6A03C','#8E5CE6','#7BC950','#E86FA8'];
 const DUREE=60;
-const TYPES=['direct-tete','direct-corps','crochet','uppercut'];
-const LIEUX={'direct-tete':[.1,.35],'direct-corps':[.12,.64],crochet:[.19,.37],uppercut:[.06,.475]};
-const TITRES={'direct-tete':'DIRECT TÊTE','direct-corps':'DIRECT CORPS',crochet:'CROCHET',uppercut:'UPPERCUT'};
+const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
+const LIEUX={'direct-tete':[.1,.35],'direct-corps':[.12,.64],'crochet-tete':[.19,.37],'crochet-corps':[.21,.62],uppercut:[.06,.475]};
+const TITRES={'direct-tete':'DIRECT TÊTE','direct-corps':'DIRECT CORPS','crochet-tete':'CROCHET TÊTE','crochet-corps':'CROCHET CORPS',uppercut:'UPPERCUT'};
 
 export function creerBoxe({c,taille,beep,estEnfant,fin}){
   const B={};
@@ -14,12 +14,12 @@ export function creerBoxe({c,taille,beep,estEnfant,fin}){
   const delai=()=>estEnfant()?Math.max(2.1,3.6-B.niveau*.25):Math.max(1.3,2.6-B.niveau*.2);
   const dire=(t,coul)=>{B.texte={t,coul,r:.7}};
   const nouvelleCible=()=>{
-    let cote,type;do{cote=Math.random()<.5?-1:1;type=TYPES[Math.floor(Math.random()*4)]}while(B.avant&&B.avant.cote===cote&&B.avant.type===type);
+    let cote,type;do{cote=Math.random()<.5?-1:1;type=TYPES[Math.floor(Math.random()*TYPES.length)]}while(B.avant&&B.avant.cote===cote&&B.avant.type===type);
     B.cible={cote,type,t:0,dur:delai()};B.avant=B.cible;
   };
   // cote : -1 gauche, 1 droite
   const coup=(cote,type)=>{
-    const haut=type!=='direct-corps';B.poing={cote,type,t:0};
+    const haut=!type.endsWith('corps');B.poing={cote,type,t:0};
     const k=B.cible;
     if(!k||B.ko>0){beep(300,.04,'triangle',.03);return}
     if(k.cote===cote&&k.type===type){
@@ -31,7 +31,7 @@ export function creerBoxe({c,taille,beep,estEnfant,fin}){
       if(B.pv<=0){B.ko=1.8;B.kos++;B.score+=50;dire('K.-O. !',JAUNE);B.texte.r=1.6;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle',.08),i*120))}
     }else{
       // Mauvais endroit : on l'indique, sans pénalité, et la cible reste.
-      dire(k.cote!==cote?(k.cote<0?'Main gauche !':'Main droite !'):(k.type==='direct-tete'&&type==='direct-corps'?'Plus haut !':k.type==='direct-corps'&&type==='direct-tete'?'Plus bas !':`Vu : ${TITRES[type].toLowerCase()}`),'#fff');beep(200,.06,'triangle',.04);
+      dire(k.cote!==cote?(k.cote<0?'Main gauche !':'Main droite !'):(k.type.split('-')[0]===type.split('-')[0]?(k.type.endsWith('tete')?'Plus haut !':'Plus bas !'):`Vu : ${TITRES[type].toLowerCase()}`),'#fff');beep(200,.06,'triangle',.04);
     }
   };
   const maj=dt=>{
@@ -84,14 +84,14 @@ export function creerBoxe({c,taille,beep,estEnfant,fin}){
       rond(p.x,p.y,r*1.12,'#fff');rond(p.x,p.y,r,f);rond(p.x,p.y,r*.6,'#fff');rond(p.x,p.y,r*.32,f);
       c.strokeStyle='#fff';c.lineWidth=H*.012;c.beginPath();c.arc(p.x,p.y,r*(1.25+reste*1.1),0,7);c.stroke();
       if(!q.type.startsWith('direct'))fleche(p.x,p.y,r,q.type,q.cote,f);
-      const s=H*.05,t=`${TITRES[q.type]} ${q.cote<0?'GAUCHE':'DROIT'}`;
-      c.font=`800 ${s}px 'Baloo 2',sans-serif`;c.textBaseline='middle';const w=c.measureText(t).width+s*1.4,x=Math.max(8,Math.min(W-w-8,cx+q.cote*(H*.42+w/2)-w/2));
-      c.fillStyle=f;boite(x,p.y-s*.8,w,s*1.6,s*.8);c.fill();c.fillStyle='#fff';c.textAlign='center';c.fillText(t,x+w/2,p.y+s*.05);c.textAlign='left';
+      const s=H*.042,t=`${TITRES[q.type]} ${q.cote<0?'GAUCHE':'DROIT'}`;
+      c.font=`800 ${s}px 'Baloo 2',sans-serif`;c.textBaseline='middle';const w=c.measureText(t).width+s*1.4,x=cx-w/2,yt=H*.93;
+      c.fillStyle=f;boite(x,yt-s*.8,w,s*1.6,s*.8);c.fill();c.fillStyle='#fff';c.textAlign='center';c.fillText(t,x+w/2,yt+s*.05);c.textAlign='left';
     }
     // gants du joueur
     for(const s of[-1,1]){
       let x=cx+s*H*.4,y=H*.93+Math.sin(B.t*3+s)*H*.008,r=H*.1;
-      if(B.poing&&B.poing.cote===s){const m=Math.sin(Math.PI*Math.min(1,B.poing.t/.28)),p=lieu(s,B.poing.type,W,H);x+=(p.x-x)*m;y+=(p.y-y)*m;r*=1-m*.35;if(B.poing.type==='crochet')x+=s*H*.22*Math.sin(Math.PI*2*Math.min(.5,B.poing.t/.28));if(B.poing.type==='uppercut')y+=H*.12*Math.sin(Math.PI*2*Math.min(.5,B.poing.t/.28))}
+      if(B.poing&&B.poing.cote===s){const m=Math.sin(Math.PI*Math.min(1,B.poing.t/.28)),p=lieu(s,B.poing.type,W,H);x+=(p.x-x)*m;y+=(p.y-y)*m;r*=1-m*.35;if(B.poing.type.startsWith('crochet'))x+=s*H*.22*Math.sin(Math.PI*2*Math.min(.5,B.poing.t/.28));if(B.poing.type==='uppercut')y+=H*.12*Math.sin(Math.PI*2*Math.min(.5,B.poing.t/.28))}
       gant(x,y,r,s<0?BLEU:ROUGE,s);
     }
     if(!affichage)return;

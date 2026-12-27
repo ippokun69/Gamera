@@ -69,3 +69,8 @@ Chaque geste a deux seuils : un haut pour entrer, un bas pour sortir (tableau `S
 - **Apprendre mes coups** : 3 répétitions de chaque coup par main, puis quelques secondes à bouger sans frapper. Le profil (adulte et enfant séparés) reste dans le navigateur, sous forme de nombres.
 - Le labo affiche un journal des coups vus et ignorés, avec la raison.
 - Clavier en boxe : A Z E R (gauche) et Q S D F (droite), dans l'ordre direct tête, direct corps, crochet, uppercut.
+
+## Version 20 : coups moins sensibles, crochet au corps, apprentissage par vidéo
+- Moteur de coups réécrit et mesuré sur 39 vrais coups filmés (projet shadow-box, voir `LICENCES.md`) : mesures à plat dans l'image, un seul coup par aller-retour, comparaison à des exemples réels. Bouton « Sensibilité des coups » : faible, normale, forte.
+- Crochet à la tête ou au corps. Clavier : A Z E R T (gauche), Q S D F G (droite).
+- **Apprendre avec une vidéo** : une vidéo par type de coup, filmée de face. Les gestes trouvés s'ajoutent aux exemples du joueur. Le fichier est lu dans le navigateur, sans envoi. Les types non appris utilisent les exemples de base.
