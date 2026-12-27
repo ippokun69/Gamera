@@ -97,3 +97,6 @@ Les exemples de base sont aussi tournés de 30° de chaque côté. Sur 39 vrais 
 - Mesuré sur une vraie séance (48 coups, chacun jugé sans avoir été appris) : 39 vus, 39 du bon type, 11 en trop ; ancien moteur : 26 justes, 77 en trop.
 - « Charger une séance » apprend un fichier déjà enregistré. « Garde » : droitier (pied gauche devant) ou gaucher.
 - Combat tolérant : la bonne main au bon moment touche toujours ; le geste est noté juste après (parfait, bien, presque, touché). Sur la séance de référence : 50 coups sur 50 touchent.
+
+## Version 27 : avancée des poings (essai)
+`poings.js` : calibration bras tendus puis en garde. La couleur du gant est lue automatiquement, sa taille à l'image donne une avancée de 0 à 100 %. Affichée et enregistrée dans la séance, pas encore utilisée pour juger les coups. Apprentissage par vidéo et profondeur de l'IA retirés.

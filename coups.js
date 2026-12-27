@@ -70,8 +70,6 @@ export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',sur
 
 // Un exemple = un mouvement résumé en nombres, prêt à être enregistré.
 export const exemple=(s,type)=>({type,pic:+s.pic.toFixed(1),v:s.v.map(n=>+n.toFixed(2))});
-// Quand un coup est demandé, le vrai coup est le geste le plus vif.
-export const noter=s=>s.pic;
 
 export function fabriquer(ex){
   const vrais=ex.filter(e=>e.type!=='rien'),autres=ex.filter(e=>e.type==='rien').sort((a,b)=>b.pic-a.pic).slice(0,600),confus={};let bons=0;
@@ -84,17 +82,6 @@ export function exemplesDeSeance(gestes,essais){
   const pris=new Map();
   for(const e of essais){const l=gestes.filter(x=>x.bras===e.bras&&!pris.has(x)&&x.g[0].t>e.t-320&&x.g[0].t<e.t+750&&x.pic>4).sort((a,b)=>b.pic-a.pic)[0];if(l)pris.set(l,e.type)}
   return gestes.map(x=>exemple(x,pris.get(x)||'rien'));
-}
-
-// Trie les gestes d'une vidéo où un seul type de coup est répété.
-export function trier(segments,type){
-  if(type==='rien')return segments.map(s=>exemple(s,'rien'));
-  const out=[];
-  for(const b of ['G','D']){
-    let l=segments.filter(s=>s.bras===b);const forts=l.map(s=>s.pic).sort((x,y)=>y-x),seuil=Math.max(6,(forts[2]||0)*.55);
-    for(const s of l)out.push(exemple(s,s.pic>=seuil&&!l.some(o=>o!==s&&Math.abs(o.g[0].t-s.g[0].t)<700&&o.pic>s.pic)?type:'rien'));
-  }
-  return out;
 }
 
 // Positions types d'un bras pour la démonstration animée (k de 0 à 1), par rapport à l'épaule.

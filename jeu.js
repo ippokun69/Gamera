@@ -1,7 +1,8 @@
-import * as D from './detection.js?v=26';
-import {creerBoxe} from './boxe.js?v=26';
-import {BASE} from './base-coups.js?v=26';
-import {creerCoups,exemplesDeSeance,definirBase,fabriquer,noter,demo,exemple,trier,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=26';
+import * as D from './detection.js?v=27';
+import {creerBoxe} from './boxe.js?v=27';
+import {creerPoings} from './poings.js?v=27';
+import {BASE} from './base-coups.js?v=27';
+import {creerCoups,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=27';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -298,7 +299,6 @@ addEventListener('keydown',e=>{
   if(k==='v'){$('bVoirCam').click();return}
   if(k==='escape'&&G.mode==='labo'){$('bLaboFin').click();return}
   if(k==='escape'&&(G.mode==='apprend'||G.mode==='seance')){$('bAppFin').click();return}
-  if(k==='escape'&&G.mode==='video'){$('bVidFin').click();return}
   if(k==='escape'||k==='p'){if(G.mode==='play'||G.mode==='pausePC'){pause();e.preventDefault()}else if(G.mode==='over'){$('bMenu').click()}return}
   if(k==='enter'){if(G.mode==='menu'&&!menu.hidden){$('bCam').click();e.preventDefault()}else if(G.mode==='over'){$('bAgain').click();e.preventDefault()}return}
   if(G.mode!=='play')return;
@@ -359,14 +359,14 @@ const noterImage=(t,p)=>{
   const e=n=>Math.round(n*1000),f=[Math.round(t-seance.t0)];
   for(let i=0;i<25;i++){const q=p.points[i];f.push(e(q.x),e(q.y),Math.round(q.v*100))}
   if(p.monde)for(let i=11;i<=16;i++){const q=p.monde[i];f.push(e(q.x),e(q.y),e(q.z))}
-  seance.images.push(f);
+  seance.images.push(f);seance.tailles.push([f[0],tailles.G==null?null:+tailles.G.toFixed(1),tailles.D==null?null:+tailles.D.toFixed(1)]);
 };
 const retenir=(txt,ok)=>{derniersCoups.unshift({txt,ok,t:performance.now()});derniersCoups.length=Math.min(3,derniersCoups.length)};
 const coups=creerCoups({profil:()=>profilCoups,sensibilite:()=>SENSI[sensi],meneur:()=>gaucher?'D':'G',
   surGeste:x=>gestesVus.push(x),
   surCoup:x=>{coupsVus.push(x);noterVu(x,x.type,null);if(!enCombat())retenir(`${NOMS[x.type]}, ${mainDe(x.bras)}`,true);if(G.mode==='labo')noterJournal(`<b>${NOMS[x.type]}, main ${mainDe(x.bras)}</b> · sûr à ${x.sur} % · vitesse ${x.pic.toFixed(1)}`)},
   surRejet:x=>{noterVu(x,null,x.raison);if(!enCombat())retenir(`Ignoré (${mainDe(x.bras)}) : ${x.raison}`,false);if(G.mode==='labo')noterJournal(`Ignoré, main ${mainDe(x.bras)} : ${x.raison} · vitesse ${x.pic.toFixed(1)} · ampleur ${x.ampleur.toFixed(2)}`)}});
-let dernierePose=null;
+let dernierePose=null,calPoings=null;
 // Mode enfant : gestes parasites filtrés, centre fixe, et le jeu ralentit si le joueur s'éloigne trop sur le côté.
 let enfant=false;try{enfant=localStorage.getItem('c3c-joueur')==='enfant'}catch(e){}
 let voieVue=1,tVoie=0,tLoin=0;
@@ -398,25 +398,22 @@ const majVoirCam=()=>{$('bVoirCam').textContent=(voirCam?'Cacher ma caméra':'Vo
 const montrerVue=on=>{dbg.hidden=!on;$('bDbg').textContent=(on?'Cacher la détection':'Voir la détection')+(PC?' (D)':'')};
 $('bVoirCam').addEventListener('click',()=>{voirCam=!voirCam;try{localStorage.setItem('c3c-voircam',voirCam?'oui':'non')}catch(e){}if(voirCam)montrerVue(true);majVoirCam()});
 majVoirCam();if(voirCam)montrerVue(true);
-// Profondeur estimée par l'IA : de combien le poignet est en avant de l'épaule, en cm (affichage seulement).
-const avanceDe=(p,c)=>p&&p.monde?Math.round((p.monde[c<0?11:12].z-p.monde[c<0?15:16].z)*100):null;
-const dessinerProfondeur=(x,k,p,profil)=>{
-  if(!p||!p.monde)return;
+// Avancée des poings (0 % en garde, 100 % bras tendu), mesurée à la taille du gant. Affichée, pas encore utilisée par le moteur.
+const poings=creerPoings(),avancees={G:null,D:null},tailles={G:null,D:null};
+const mesurerPoings=p=>{
+  poings.image(V);
+  for(const c of ['G','D']){tailles[c]=poings.taille(p.points,c);const a=poings.avance(c,tailles[c]);avancees[c]=a==null?null:avancees[c]==null?a:avancees[c]+(a-avancees[c])*.6}
+};
+const dessinerAvancee=(x,k,p)=>{
   const u=k.width/320;
-  for(const c of [-1,1]){
-    const w=p.points[c<0?15:16];if(w.v<.4)continue;
-    const a=avanceDe(p,c),q=Math.max(0,Math.min(1,a/55)),X=w.x*k.width,Y=w.y*k.height;
-    // plus la main avance vers la caméra, plus le rond est grand et rouge
-    x.fillStyle=`hsl(${Math.round(210-210*q)} 85% 52%)`;x.strokeStyle='#fff';x.lineWidth=1.5*u;x.beginPath();x.arc(X,Y,(5+11*q)*u,0,7);x.fill();x.stroke();
-    x.font=`800 ${13*u}px 'Baloo 2',sans-serif`;x.textBaseline='alphabetic';x.lineWidth=3*u;x.strokeStyle='#1B2A41';x.lineJoin='round';const t=`${a} cm`,tw=x.measureText(t).width,tx=Math.max(2*u,Math.min(k.width-tw-2*u,X-tw/2)),ty=Math.max(14*u,Y-20*u);x.strokeText(t,tx,ty);x.fillStyle='#fff';x.fillText(t,tx,ty);
+  for(const c of ['G','D']){
+    const w=p.points[c==='G'?15:16];if(w.v<.4)continue;
+    const a=avancees[c],X=w.x*k.width,Y=w.y*k.height;
+    x.fillStyle=a==null?'#C9D6E3':`hsl(${Math.round(210-210*Math.min(1,a))} 85% 52%)`;x.strokeStyle='#fff';x.lineWidth=1.5*u;x.beginPath();x.arc(X,Y,(5+(a||0)*9)*u,0,7);x.fill();x.stroke();
+    if(a==null)continue;
+    x.font=`800 ${13*u}px 'Baloo 2',sans-serif`;x.textBaseline='alphabetic';x.textAlign='left';x.lineWidth=3*u;x.strokeStyle='#1B2A41';x.lineJoin='round';
+    const t=`${Math.round(a*100)} %`,tw=x.measureText(t).width,tx=Math.max(2*u,Math.min(k.width-tw-2*u,X-tw/2)),ty=Math.max(14*u,Y-18*u);x.strokeText(t,tx,ty);x.fillStyle='#fff';x.fillText(t,tx,ty);
   }
-  if(!profil)return;
-  // Vue de côté : la caméra est à droite, donc un poing qui avance part vers la droite.
-  const L=k.width*.3,H2=k.height*.36,x0=k.width-L-6*u,y0=6*u,m=p.monde;
-  x.fillStyle='rgba(27,42,65,.85)';x.fillRect(x0,y0,L,H2);x.fillStyle='#fff';x.font=`700 ${9*u}px 'Baloo 2',sans-serif`;x.fillText('Vue de côté',x0+5*u,y0+11*u);
-  const ez=(m[11].z+m[12].z)/2,ey=(m[11].y+m[12].y)/2,s=H2/1.15,PX=q=>Math.max(x0+3*u,Math.min(x0+L-3*u,x0+L*.32-(q.z-ez)*s)),PY=q=>Math.max(y0+14*u,Math.min(y0+H2-3*u,y0+H2*.45+(q.y-ey)*s));
-  x.lineCap='round';x.lineWidth=5*u;x.strokeStyle='#C9D6E3';x.beginPath();x.moveTo(x0+L*.32,y0+H2*.45);x.lineTo(x0+L*.32,y0+H2*.92);x.stroke();
-  for(const [a,b,c,f] of [[11,13,15,'#2E9BE6'],[12,14,16,'#EE4266']]){x.strokeStyle=f;x.lineWidth=3.5*u;x.beginPath();x.moveTo(PX(m[a]),PY(m[a]));x.lineTo(PX(m[b]),PY(m[b]));x.lineTo(PX(m[c]),PY(m[c]));x.stroke();x.fillStyle=f;x.beginPath();x.arc(PX(m[c]),PY(m[c]),4*u,0,7);x.fill()}
 };
 const dessinerSquelette=p=>{
   if(dbg.hidden)return;
@@ -428,16 +425,18 @@ const dessinerSquelette=p=>{
   dx.strokeStyle='#7BC950';dx.lineWidth=3;dx.lineCap='round';
   for(const [a,b] of OS){const A=p.points[a],B=p.points[b];if(A.v<.4||B.v<.4)continue;dx.beginPath();dx.moveTo(A.x*dbg.width,A.y*dbg.height);dx.lineTo(B.x*dbg.width,B.y*dbg.height);dx.stroke()}
   dx.fillStyle='#FFD23F';dx.beginPath();dx.arc(p.nez.x*dbg.width,p.nez.y*dbg.height,6,0,7);dx.fill();
-  dessinerProfondeur(dx,dbg,p,false);
+  dessinerAvancee(dx,dbg,p);
   if(ref){dx.strokeStyle='rgba(255,255,255,.6)';dx.lineWidth=1;dx.setLineDash([4,4]);dx.beginPath();dx.moveTo(ref.ex*dbg.width,0);dx.lineTo(ref.ex*dbg.width,dbg.height);dx.stroke();dx.setLineDash([])}
 };
 
 const tick=()=>{
   requestAnimationFrame(tick);
-  if(!camOn||!iaPrete||G.mode==='video')return;
+  if(!camOn||!iaPrete)return;
   const now=performance.now();
   if(rvfc){if(!nouvelleImage)return;nouvelleImage=false}else{if(V.currentTime===derniereImage)return;derniereImage=V.currentTime}const dtc=Math.max(.016,(now-derniere)/1000);derniere=now;imgs++;if(now-tFps>1000){fps=imgs;imgs=0;tFps=now}
   let p=null;try{p=D.lirePose(V)}catch(e){}
+  if(p&&(calPoings||G.jeu==='boxe'))mesurerPoings(p);else avancees.G=avancees.D=null;
+  if(p&&calPoings){if(calPoings.couleurs)poings.lireCouleurs(p.points);else for(const c of ['G','D'])calPoings[c].push(tailles[c])}
   dessinerSquelette(p);dernierePose=p;
   $('etat').textContent=`IA : ${D.mode||'…'} · caméra : ${V.videoWidth}×${V.videoHeight} · corps : ${p?'vu':'pas vu'} · ${fps} img/s`;
   if(!p){lissage=null;if(base&&G.mode==='play'){lost+=1/30;if(lost>1){G.mode='pause';say('Je ne te vois plus','Reviens devant l’écran : épaules et tête visibles')}}return}
@@ -511,13 +510,23 @@ const calibrer=async(pourBoxe=false)=>{
   G.mode='calib';base=null;ref=null;G.objs=[];
   // En boxe on se calibre dans sa vraie garde, de trois quarts.
   const garde=pourBoxe||G.jeu==='boxe';
+  if(garde){
+    // Étape 1 : bras tendus. On lit la couleur des gants puis leur taille la plus grande.
+    poings.remise();say('Tends les deux poings devant toi','Vers la caméra, bras bien tendus, poings fermés');
+    let vu=0;while(vu<15){await sleep(50);vu=lissage?vu+1:0}
+    await countdown('Reste bras tendus','Je mesure tes poings',3);
+    calPoings={couleurs:true};await sleep(500);poings.fixerCouleurs();
+    calPoings={G:[],D:[]};await sleep(900);poings.reference('tendu',calPoings);calPoings=null;beep(660,.1,'triangle');
+  }
   say(garde?'Mets-toi en garde':'Mets-toi au centre',garde?`De trois quarts, pied ${gaucher?'droit':'gauche'} devant, poings levés, à 2 ou 3 mètres.`:'Debout, en face de l’écran, à 2 ou 3 mètres');
   let vu=0;for(let i=0;i<60&&vu<20;i++){await sleep(50);if(lissage)vu++;else vu=0}
   if(vu<20){say('Je ne te vois pas','Recule un peu : tes épaules et ta tête doivent être bien visibles');await sleep(2500);return calibrer(pourBoxe)}
   await countdown('Ne bouge plus','Je mémorise ta position',2);
   let n=0,x=0,ey=0,hy=0;
   let el=0,nh=0;
+  if(garde)calPoings={G:[],D:[]};
   for(let i=0;i<20;i++){await sleep(40);if(lissage){x+=lissage.ex;ey+=lissage.ey;el+=lissage.el;if(lissage.hy!=null){hy+=lissage.hy;nh++}n++}}
+  if(garde){poings.reference('garde',calPoings);calPoings=null}
   if(n<10)return calibrer(pourBoxe);
   // Hauteur du torse : épaules → hanches si les hanches sont vues, sinon estimée avec la largeur des épaules.
   const torse=nh>n/2?Math.max(.06,hy/nh-ey/n):Math.max(.06,el/n*1.3);
@@ -609,11 +618,11 @@ const majLabo=g=>{
 };
 const peindreCorps=(lx,lc)=>peindrePose(lx,lc,dernierePose);
 const peindrePose=(lx,lc,p)=>{
-  if(lc===fc){lx.fillStyle='#1B2A41';lx.fillRect(0,0,lc.width,lc.height)}else fondCamera(lx,lc);
+  fondCamera(lx,lc);
   if(!p)return;
   lx.strokeStyle='#7BC950';lx.lineWidth=6;lx.lineCap='round';
   for(const [a,b] of OS){const A=p.points[a],B=p.points[b];if(A.v<.4||B.v<.4)continue;lx.beginPath();lx.moveTo(A.x*lc.width,A.y*lc.height);lx.lineTo(B.x*lc.width,B.y*lc.height);lx.stroke()}
-  if(p.monde)dessinerProfondeur(lx,lc,p,true);
+  if(poings.pret('G')||poings.pret('D'))dessinerAvancee(lx,lc,p);
   else for(const i of [15,16]){const w=p.points[i];if(w.v<.5)continue;lx.fillStyle=i===15?'#2EC4B6':'#F08A5D';lx.beginPath();lx.arc(w.x*lc.width,w.y*lc.height,12,0,7);lx.fill()}
   lx.fillStyle='#FFD23F';lx.beginPath();lx.arc(p.nez.x*lc.width,p.nez.y*lc.height,12,0,7);lx.fill();
   if(ref){lx.strokeStyle='rgba(255,255,255,.5)';lx.lineWidth=2;lx.setLineDash([8,8]);lx.beginPath();lx.moveTo(ref.ex*lc.width,0);lx.lineTo(ref.ex*lc.width,lc.height);lx.stroke();lx.beginPath();lx.moveTo(0,ref.ey*lc.height);lx.lineTo(lc.width,ref.ey*lc.height);lx.stroke();lx.setLineDash([])}
@@ -624,7 +633,7 @@ $('bLabo').addEventListener('click',async()=>{
   if(!(await demarrerCamera()))return;
   G.input='cam';await calibrer();
   for(const [id] of GESTES){compte[id]=0;$('g-'+id).querySelector('b').textContent='0'}
-  journal.length=0;$('laboJournal').innerHTML='<li>Frappe : chaque coup vu ou ignoré s’écrit ici.</li>';$('laboProfil').textContent=profilCoups?'Tes coups sont appris.':'Tes coups ne sont pas encore appris : fais une séance d’apprentissage.';
+  journal.length=0;$('laboJournal').innerHTML='<li>Frappe : chaque coup vu ou ignoré s’écrit ici.</li>';$('laboPoings').textContent=['G','D'].map(c=>{const e=poings.etat[c],m=c==='G'?'Main gauche':'Main droite';return`${m} : ${!e.coul?'pas vue':(e.gant?'gant de couleur reconnu':'pas de gant vif, mesure peu fiable')}${e.coul&&!poings.pret(c)?', taille non mesurable':''}`}).join(' · ');$('laboProfil').textContent=profilCoups?'Tes coups sont appris.':'Tes coups ne sont pas encore appris : fais une séance d’apprentissage.';
   screen('none');$('labo').hidden=false;G.mode='labo';dessinLabo();
 });
 $('bLaboFin').addEventListener('click',()=>{$('labo').hidden=true;G.mode='menu';screen('menu')});
@@ -664,107 +673,11 @@ const dessinDemo=()=>{
 };
 const afficherConsigne=(t,s,fait,total)=>{$('appTitre').textContent=t;const kc=consigne&&COULEURS[consigne.type];$('appTitre').style.cssText=kc?`background:${kc[0]};color:${kc[1]};border-radius:14px;padding:2px 18px`:'';$('appSous').textContent=s;$('appPoints').innerHTML=Array.from({length:total},(_,i)=>`<i class="${i<fait?'ok':''}"></i>`).join('')};
 const AIDE={'direct-tete':'Tends le bras droit devant toi, à hauteur d’épaule','direct-corps':'Tends le bras devant toi, à hauteur du ventre','crochet-tete':'Coude levé et plié, le poing arrive de côté à hauteur de tête','crochet-corps':'Bras plié, le poing arrive de côté à hauteur du ventre',uppercut:'Bras plié, le poing part du ventre et monte vers le menton'};
-const apprendre=async()=>{
-  if(!(await demarrerCamera()))return;
-  G.input='cam';garderEcranAllume();await calibrer(true);
-  screen('none');annule=false;G.mode='apprend';$('apprend').hidden=false;$('appFin').hidden=true;$('seaFin').hidden=true;$('appZone').hidden=false;
-  const ex=[],brut=[];let tDebut=0,tFin=0;
-  coups.remise();coups.ecouter(x=>{const t=performance.now();if(!brut.length)tDebut=t;tFin=t;brut.push(x)});
-  dessinDemo();
-  const stop=()=>{coups.ecouter(null);consigne=null};
-  for(const type of TYPES)for(const b of ['G','D']){
-    consigne={type,bras:b};passer=false;let n=0,refus=0,attente=performance.now();
-    const titre=`${NOMS[type]}, main ${mainDe(b)}`;
-    afficherConsigne(titre,'Regarde le modèle…',0,REPS);beep(520,.1,'triangle');await sleep(1500);brut.length=0;
-    afficherConsigne(titre,AIDE[type]+', puis reviens en garde.',0,REPS);
-    while(n<REPS&&!passer){
-      await sleep(40);if(annule){stop();return}
-      const t=performance.now();
-      if(t-attente>9000){attente=t;afficherConsigne(titre,'Je ne vois pas de geste assez grand. Frappe plus fort, ou place la caméra plus bas, à hauteur du ventre.',n,REPS)}
-      if(!brut.length||(t-tFin<550&&t-tDebut<1500))continue;
-      // Un essai = élan + coup + retour. On garde la partie qui ressemble au coup demandé, le reste sert de contre-exemple.
-      const cand=brut.filter(x=>x.bras===b&&x.pic>4).sort((p,q)=>noter(q)-noter(p));brut.length=0;
-      if(!cand.length)continue;
-      if(cand[0].pic>6||refus>=1){
-        ex.push(exemple(cand[0],type));for(const z of cand.slice(1))ex.push(exemple(z,'rien'));
-        n++;refus=0;attente=t;beep(760,.1,'triangle');afficherConsigne(titre,n<REPS?'Vu ! Encore une fois.':'Parfait.',n,REPS);
-      }else{refus++;beep(240,.1,'triangle');afficherConsigne(titre,'Je l’ai mal vu. Refais-le en entier, bien franc.',n,REPS)}
-    }
-    await sleep(500);
-  }
-  if(!ex.some(e=>e.type!=='rien')){stop();$('appZone').hidden=true;afficherConsigne('Aucun coup appris','Je n’ai pas vu de coup. Place la caméra à hauteur du ventre, recule un peu, puis recommence.',0,0);return}
-  consigne={type:'rien'};afficherConsigne('Maintenant, bouge sans frapper','Reste en garde, sautille, gigote : j’apprends à ignorer ça.',0,0);await sleep(1200);brut.length=0;
-  for(let i=0;i<150;i++){await sleep(40);if(annule){stop();return}}
-  for(const z of brut)ex.push(exemple(z,'rien'));
-  stop();
-  const r=fabriquer(ex);let ok=true;try{localStorage.setItem(cleCoups(),JSON.stringify(r.profil))}catch(e){ok=false}
-  majJoueur();if(!ok)profilCoups=r.profil;
-  beep(880,.25,'triangle');$('appZone').hidden=true;$('appFin').hidden=false;
-  $('appTitre').textContent='C’est appris !';$('appSous').textContent=`${r.bons} coups sur ${r.total} se distinguent bien des autres.`;$('appPoints').innerHTML='';
-  const c=Object.entries(r.confus).map(([a,b])=>`${NOMS[a]} ressemble trop à : ${NOMS[b].toLowerCase()}.`);
-  $('appBilan').textContent=c.length?c.join(' ')+' Si le jeu les confond, recommence en exagérant la différence.':'Tu peux jouer. Si la caméra change de place, refais l’apprentissage.';
-};
-$('bApprendre2').addEventListener('click',()=>{$('labo').hidden=true;apprendre()});
+$('bApprendre2').addEventListener('click',()=>{$('labo').hidden=true;faireSeance()});
 const quitterApp=()=>{annule=true;piste=null;pc.hidden=true;signal('');seance=null;$('seaFin').hidden=true;coups.ecouter(null);$('apprend').hidden=true;G.mode='menu';screen('menu');majJoueur()};
 $('bAppFin').addEventListener('click',quitterApp);
 $('bAppJouer').addEventListener('click',()=>{$('apprend').hidden=true;choisir('boxe');play()});
 
-/* ---------- apprentissage à partir de vidéos ---------- */
-const film=$('film'),fc=$('vidCorps'),fx=fc.getContext('2d');
-let lecture=0;
-$('vidType').innerHTML=TYPES.map(t=>`<option value="${t}">${NOMS[t]}</option>`).join('')+'<option value="rien">Aucun coup (bouger, gigoter)</option>';
-const majVideo=()=>{
-  const n={};for(const e of (profilCoups?profilCoups.ex:[]))n[e.type]=(n[e.type]||0)+1;
-  $('vidBilan').innerHTML=[...TYPES,'rien'].map(t=>`<li class="${n[t]?'on':''}"><span>${NOMS[t]}</span><b>${n[t]||0}</b></li>`).join('');
-  $('bVidVider').hidden=!profilCoups;
-};
-const dire=t=>{$('vidEtat').textContent=t};
-const ouvrirVideo=()=>{screen('none');G.mode='video';$('video').hidden=false;dire('Choisis le coup montré dans la vidéo, puis le fichier.');fx.fillStyle='#1B2A41';fx.fillRect(0,0,fc.width,fc.height);majVideo()};
-$('bVideo').addEventListener('click',()=>{beep(600,.05);ouvrirVideo()});
-$('bVidFin').addEventListener('click',()=>{lecture++;film.pause();$('video').hidden=true;G.mode='menu';screen('menu');majJoueur()});
-$('bVidVider').addEventListener('click',()=>{lecture++;film.pause();try{localStorage.removeItem(cleCoups())}catch(e){}majJoueur();majVideo();dire('Exemples effacés : le jeu reprend ses exemples de base.')});
-$('bVidFichier').addEventListener('click',()=>$('vidFichier').click());
-$('vidFichier').addEventListener('change',async()=>{
-  const f=$('vidFichier').files[0],type=$('vidType').value;$('vidFichier').value='';if(!f)return;
-  const moi=++lecture,url=URL.createObjectURL(f);let images=0,vues=0;
-  try{
-    if(!iaPrete){dire('Chargement de l’IA…');await D.chargerIA();iaPrete=true}
-    const seg=[],c2=creerCoups({surCoup:()=>{}});c2.ecouter(s=>seg.push(s));
-    film.src=url;film.muted=true;
-    await new Promise((ok,non)=>{film.onloadeddata=ok;film.onerror=()=>non(new Error('format'))});
-    let dernierT=-1;
-    const analyser=t=>{
-      images++;let p=null;try{p=D.lirePose(film)}catch(e){}
-      fx.fillStyle='#1B2A41';fx.fillRect(0,0,fc.width,fc.height);
-      if(p){
-        vues++;
-        c2.image(t*1000+1000,p.points,film.videoWidth/Math.max(1,film.videoHeight));
-        const r=ref;ref=null;peindrePose(fx,fc,p);ref=r;
-      }
-      if(images%10===0)dire(`Analyse : ${Math.round(100*t/Math.max(.1,film.duration))} %. Laisse cette page affichée.`);
-    };
-    await new Promise((ok,non)=>{
-      const arret=()=>moi!==lecture;
-      film.onended=ok;film.onerror=()=>non(new Error('format'));
-      const suite=()=>{if(arret()||film.ended)return ok();if(film.currentTime!==dernierT){dernierT=film.currentTime;analyser(dernierT)}rvfc?film.requestVideoFrameCallback(suite):requestAnimationFrame(suite)};
-      rvfc?film.requestVideoFrameCallback(suite):requestAnimationFrame(suite);
-      film.play().catch(non);
-      const veille=setInterval(()=>{if(arret()){clearInterval(veille);ok()}else if(film.ended)clearInterval(veille)},200);
-    });
-    if(moi!==lecture)return;
-    const neufs=trier(seg,type);
-    if(vues<images*.5||!vues){dire('Je vois mal le corps dans cette vidéo. Il faut une seule personne, de face, tête et épaules visibles.');return}
-    if(!neufs.some(e=>e.type===type)){dire(`Je n’ai trouvé aucun geste qui ressemble à : ${NOMS[type].toLowerCase()}. Vérifie le coup choisi, et que la personne est filmée de face.`);return}
-    // On ajoute aux exemples déjà appris, en gardant les plus récents de chaque sorte.
-    const par={};for(const e of [...neufs,...(profilCoups?profilCoups.ex:[])])(par[e.type]=par[e.type]||[]).push(e);
-    const r=fabriquer(Object.values(par).flatMap(l=>l.slice(0,40)));profilCoups=r.profil;
-    let ok=true;try{localStorage.setItem(cleCoups(),JSON.stringify(r.profil))}catch(e){ok=false}
-    majVideo();beep(880,.2,'triangle');
-    const c=Object.entries(r.confus).map(([a,b])=>`${NOMS[a]} ressemble parfois à : ${NOMS[b].toLowerCase()}.`).join(' ');
-    dire(`${neufs.filter(e=>e.type===type).length} exemples ajoutés. ${c}${ok?'':' Attention : ils n’ont pas pu être enregistrés pour la prochaine fois.'}`);
-  }catch(e){if(moi===lecture)dire(e&&e.message==='format'?'Chrome ne sait pas lire cette vidéo. Essaie un fichier MP4 (H.264) ou WebM.':'L’analyse a échoué : '+(e&&e.message||e))}
-  finally{URL.revokeObjectURL(url)}
-});
 
 /* ---------- séance d'enregistrement : coups demandés au bip, puis analyse ---------- */
 const SEA_REPS=4,SEA_ECART=2100;
@@ -798,7 +711,7 @@ const faireSeance=async()=>{
   G.input='cam';garderEcranAllume();await calibrer(true);
   screen('none');annule=false;passer=false;G.mode='seance';demoT0=-1e9;$('apprend').hidden=false;$('appFin').hidden=true;$('seaFin').hidden=true;$('appZone').hidden=false;
   const brut=[],c2=creerCoups({surCoup:()=>{}});c2.ecouter(x=>brut.push(x));
-  const s=seance={actif:true,t0:performance.now(),images:[],vus:[],essais:[]};
+  const s=seance={actif:true,t0:performance.now(),images:[],tailles:[],vus:[],essais:[]};
   coups.remise();piste=null;dessinDemo();dessinPiste();
   const pause=async ms=>{const fin=performance.now()+ms;while(performance.now()<fin){if(annule||passer)return;await sleep(25)}};
   // Un essai : « 2 », « 1 » (sons graves), puis FRAPPE (son aigu + vert + le modèle frappe), puis retour en garde.
@@ -869,7 +782,7 @@ const analyserSeance=s=>{
   $('appSous').textContent=`${bons} coups bien reconnus sur ${s.essais.length} · ${vus} vus · ${trop} en trop`;
   $('seaBilan').innerHTML=Object.values(res).map(o=>`<li class="${o.ok===o.n?'on':''}"><span>${NOMS[o.type]}, ${mainDe(o.bras)}</span><b>${o.ok}/${o.n}</b><em>${Object.entries(o.autres).map(([m,n])=>`${n} × ${m}`).join(', ')}</em></li>`).join('');
   $('bSeaApprendre').disabled=!ex.some(e=>e.type!=='rien');$('bSeaApprendre').textContent='Améliorer mon profil';
-  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:26,date:new Date().toISOString(),joueur:enfant?'enfant':'adulte',sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,images:s.images};
+  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:27,date:new Date().toISOString(),joueur:enfant?'enfant':'adulte',sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,tailles:s.tailles,poings:JSON.parse(JSON.stringify(poings.etat)),images:s.images};
 };
 $('bSeance').addEventListener('click',()=>{beep(600,.05);faireSeance()});
 $('bSeaFichier').addEventListener('click',()=>{
