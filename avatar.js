@@ -1,7 +1,7 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=52';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=52';
+import {chargerModele} from './modele.js?v=53';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=53';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -44,7 +44,7 @@ export async function creerAvatar(cv){
   // Deux os de longueur connue entre a et b, le coude (ou genou) du côté indiqué.
   const plier=(a,b,L1,L2,cote_)=>{const v=b.clone().sub(a);let l=v.length();const max=(L1+L2)*.995;if(l>max){b.copy(a).addScaledVector(v,max/l);l=max}l=Math.max(l,Math.abs(L1-L2)+.05);v.normalize();const x=(L1*L1-L2*L2+l*l)/(2*l),h=Math.sqrt(Math.max(0,L1*L1-x*x)),n=cote_.clone().sub(a);n.addScaledVector(v,-n.dot(v));if(n.lengthSq()<1e-4)n.set(0,-1,0);return a.clone().addScaledVector(v,x).addScaledVector(n.normalize(),h)};
   const BRAS=.6,AVB=.58,GARDE=14,ANIM=11,FLEXION=.2,TRONC=1.2,HAUT=.66; // degrés ajoutés au buste : en jeu, et dans les animations
-  const V=(x,y,z)=>new T.Vector3(x,y,z);let larg=null,angle=0,regard=[0,0];
+  const V=(x,y,z)=>new T.Vector3(x,y,z);let larg=null,angle=0,regard=[0,0],tourne=[0,0];
   // L'image arrive 30 fois par seconde, l'écran en affiche 60 : entre deux images, chaque point continue sur sa lancée.
   // Le filtre s'adapte : très stable quand le corps est calme, presque sans retard quand il va vite.
   let suivi=null,vus=null,modele=null,fixe=null,penche=GARDE,torse0=null,court=1,tete0=.29,incline=0,tailles=null,recule=0;
@@ -57,7 +57,11 @@ export async function creerAvatar(cv){
   // Petites boules claires : la position mesurée du poing, avant l'aimant.
   const brut={G:null,D:null},fant={};for(const c of['G','D']){const m=new T.Mesh(new T.SphereGeometry(.1,18,12),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,depthTest:false}));m.renderOrder=9;m.visible=false;sc.add(m);fant[c]=m}
   const viser=(J,dt)=>{for(const k in J){const o=vus.s[k];if(!o){vus.s[k]={c:J[k].clone(),v:V(0,0,0),n:0};continue}const v=J[k].clone().sub(o.c).divideScalar(dt);if(v.length()>40)v.setLength(40);const n=v.length();o.v.lerp(v,.6);o.n+=(n-o.n)*(n>o.n?.8:.25);o.c.copy(J[k])}vus.t=performance.now()};
-  const avancer=dt=>{if(!vus)return;const age=Math.min(.05,(performance.now()-vus.t)/1000);for(const k in vus.s){const o=vus.s[k],e=Math.min(1,Math.max(0,(o.n-1)/3)),b=o.c.clone().addScaledVector(o.v,age*.8*e);if(!lisse[k]){lisse[k]=o.c.clone();continue}const f=1.5+2.4*o.n,q=1-Math.exp(-2*Math.PI*f*dt);lisse[k].lerp(b,q)}};
+  // Un ressort sans rebond rejoint le point visé : la position et la vitesse changent en douceur, donc aucun à-coup entre deux images.
+  // Lent, il efface les tremblements ; rapide, il colle au geste. Les mains suivent plus vite que le reste du corps.
+  const avancer=dt=>{if(!vus)return;const age=Math.min(.05,(performance.now()-vus.t)/1000);for(const k in vus.s){const o=vus.s[k],main=/^[pc][GD]$/.test(k),e=borne((o.n-.8)/3,0,1),b=o.c.clone().addScaledVector(o.v,age*(main?1:.8)*e);if(!lisse[k]){lisse[k]=o.c.clone();o.d=V(0,0,0);continue}
+    const d=o.d||(o.d=V(0,0,0)),vite=main?.021:.03,tau=vite+((main?.12:.13)-vite)*Math.exp(-o.n/(main?1.6:2.2)),w=2/tau,x=w*dt,f=1/(1+x+.48*x*x+.235*x*x*x),g=lisse[k].clone().sub(b),q=d.clone().addScaledVector(g,w).multiplyScalar(dt);d.addScaledVector(q,-w).multiplyScalar(f);lisse[k].copy(b).add(g.add(q).multiplyScalar(f))}
+    const r=1-Math.exp(-dt/.055);for(const i of[0,1])tourne[i]+=(regard[i]-tourne[i])*r};
   return{
     // p : pose ; asp : largeur/hauteur ; av : avancée des poings (0 à 1, ou null) ; ref : position de départ
     // longueurs des bras mesurées bras en croix, en largeurs d'épaules
@@ -128,7 +132,7 @@ export async function creerAvatar(cv){
       const s=lisse,avant=V(Math.sin(-angle)*.0,0,1);
       place(tronc,s.bassin.clone().add(V(0,.25,0)),s.c.clone().add(V(0,-.28,0)));bassin.position.copy(s.bassin);
       const t=V(s.c.x+(s.nez.x-s.c.x)*.75,s.c.y+borne((s.nez.y-s.c.y)*.9,.45,.85)+.02,s.c.z+.15);tete.position.copy(t);place(cou,s.c.clone().add(V(0,-.05,0)),t);
-      const rg=new T.Euler(-regard[1],regard[0]*(this.inverse?-1:1),0,'YXZ'),face=(x,y,z)=>V(x,y,z).applyEuler(rg).add(t);bandeau.position.copy(face(0,.13,0));bandeau.rotation.set(Math.PI/2-.12-regard[1],0,-regard[0]);yeux.forEach((y,i)=>y.position.copy(face((i?1:-1)*.14,-.02,.35)));nez.position.copy(face(0,-.1,.38));
+      const rg=new T.Euler(-tourne[1],tourne[0]*(this.inverse?-1:1),0,'YXZ'),face=(x,y,z)=>V(x,y,z).applyEuler(rg).add(t);bandeau.position.copy(face(0,.13,0));bandeau.rotation.set(Math.PI/2-.12-tourne[1],0,-tourne[0]);yeux.forEach((y,i)=>y.position.copy(face((i?1:-1)*.14,-.02,.35)));nez.position.copy(face(0,-.1,.38));
       const mt=performance.now(),pas=this.ring&&this.vue3?appuisJ.maj(this.dt||0,this.repos||{G:[-.38,.46],D:[.38,-.46]}):null,repos={};
       // les hanches suivent les épaules, en tournant moins
       const tz=borne((s.sD.z-s.sG.z)*.6,-.85,.85);
@@ -216,6 +220,6 @@ export async function creerAvatar(cv){
     V,
     // Animation : articulations déjà prêtes, sans passer par la caméra
     montrer(P){fixe=pencher(P,ANIM)},
-    remise(){fixe=null;penche=GARDE;torse0=null;court=1;tete0=.29;incline=0;tailles=null;recule=0;lisse=null;suivi=null;vus=null;larg=null;angle=0;regard=[0,0];az=0;el=.08}
+    remise(){fixe=null;penche=GARDE;torse0=null;court=1;tete0=.29;incline=0;tailles=null;recule=0;lisse=null;suivi=null;vus=null;larg=null;angle=0;regard=[0,0];tourne=[0,0];az=0;el=.08}
   };
 }

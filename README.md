@@ -188,6 +188,12 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 53 : mouvements plus fluides
+
+- Nouveau lissage du personnage : un ressort sans rebond remplace l'ancien filtre. Mesuré sur une vraie séance de 50 coups : à-coups divisés par 3 pour les poings et par 5 pour le corps, pour environ 17 ms de retard en plus sur les poings.
+- Les coups sentis par les Joy-Con comptent toujours tout de suite : ils ne passent pas par ce lissage.
+- IA : MediaPipe reste le choix (licence libre, usage commercial permis). InstantHMR a été étudiée puis écartée : ses versions précises sont interdites d'usage commercial.
+
 ## Version 52 : se déplacer, et une caméra de cinéma
 
 - En combat 3D, le joueur se déplace avec le **joystick d'une Joy-Con** (ou les flèches du clavier) : avancer, reculer, tourner autour de l'adversaire. Le centre du joystick est appris tout seul.

@@ -33,7 +33,7 @@ export async function chargerIA(){
   let pref=null;try{pref=localStorage.getItem('c3c-ia2')}catch(e){}
   const essais=pref==='CPU'?[['CPU',modele==='heavy'?'full':modele]]:[['GPU',modele],['CPU','lite']];
   if('Worker' in self&&'OffscreenCanvas' in self&&'createImageBitmap' in self){
-    try{ouvrier=new Worker(new URL('./ia.js?v=52',import.meta.url));ouvrier.onmessage=recu;ouvrier.onerror=()=>{for(const f of attente.values())f('worker');attente.clear()};
+    try{ouvrier=new Worker(new URL('./ia.js?v=53',import.meta.url));ouvrier.onmessage=recu;ouvrier.onerror=()=>{for(const f of attente.values())f('worker');attente.clear()};
       for(const[m,n]of essais)try{await creer(m,n);apart=true;return}catch(e){console.warn('[IA à part]',m,e)}
     }catch(e){}
     try{ouvrier?.terminate()}catch(e){}ouvrier=null;
