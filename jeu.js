@@ -181,6 +181,7 @@ const tick=()=>{
   const now=performance.now();if(now-derniere<30)return;derniere=now;
   let p=null;try{p=D.lirePose(V)}catch(e){}
   dessinerSquelette(p);
+  $('etat').textContent=`IA : ${D.mode||'…'} · caméra : ${V.videoWidth}×${V.videoHeight} · corps : ${p?'vu':'pas vu'}`;
   if(!p){lissage=null;if(base&&G.mode==='play'){lost+=1/30;if(lost>1){G.mode='pause';say('Je ne te vois plus','Reviens devant la télé, corps entier visible')}}return}
   lost=0;
   if(G.mode==='pause'){G.mode='play';screen('none')}
@@ -214,20 +215,24 @@ const calibrer=async()=>{
 
 const demarrerCamera=async()=>{
   $('err').textContent='';
+  var etape='';
   try{
+    var etape='IA';
     if(!iaPrete){say('Chargement…','Préparation de l’IA de détection (quelques secondes)');await D.chargerIA();iaPrete=true}
+    etape='caméra';
     if(!camOn){await D.ouvrirCamera(V);camOn=true}
     return true;
   }catch(e){
     screen('menu');
-    $('err').textContent=e&&e.name==='NotAllowedError'?'La caméra a été refusée. Autorise-la dans les réglages du navigateur, puis réessaie.':e&&e.name==='NotFoundError'?'Aucune caméra trouvée sur cet appareil.':'Impossible de démarrer la détection. Vérifie ta connexion internet et réessaie, ou teste au clavier.';
+    $('err').textContent=e&&e.name==='NotAllowedError'?'La caméra a été refusée. Autorise-la dans les réglages du navigateur, puis réessaie.':e&&e.name==='NotFoundError'?'Aucune caméra trouvée sur cet appareil.':`Impossible de démarrer la détection (${etape}). Détail : ${e&&e.name||''} ${e&&e.message||e}`;
     return false;
   }
 };
 
 const garderEcranAllume=async()=>{try{await navigator.wakeLock?.request('screen')}catch(e){}};
+const paysage=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation?.lock?.('landscape')}catch(e){}};
 
-$('bCam').addEventListener('click',async()=>{beep(600,.05);if(!(await demarrerCamera()))return;G.input='cam';garderEcranAllume();await calibrer();play()});
+$('bCam').addEventListener('click',async()=>{beep(600,.05);paysage();if(!(await demarrerCamera()))return;G.input='cam';garderEcranAllume();await calibrer();play()});
 $('bKey').addEventListener('click',()=>{beep(600,.05);G.input='key';play()});
 $('bAgain').addEventListener('click',()=>play());
 $('bRecal').addEventListener('click',async()=>{await calibrer();play()});

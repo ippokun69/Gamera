@@ -5,12 +5,18 @@ const VERSION = '0.10.14';
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`;
 const MODEL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-let landmarker = null;
+let landmarker = null, fileset = null, PL = null;
+export let mode = '';
 
 export async function chargerIA(onProgress) {
   onProgress?.('Chargement de l’IA de détection…');
   const { FilesetResolver, PoseLandmarker } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/vision_bundle.mjs`);
-  const fileset = await FilesetResolver.forVisionTasks(WASM);
+  PL = PoseLandmarker;
+  fileset = await FilesetResolver.forVisionTasks(WASM);
+  await creer('GPU');
+}
+
+async function creer(delegate) {
   const options = (delegate) => ({
     baseOptions: { modelAssetPath: MODEL, delegate },
     runningMode: 'VIDEO',
@@ -20,11 +26,16 @@ export async function chargerIA(onProgress) {
     minTrackingConfidence: 0.5,
   });
   try {
-    landmarker = await PoseLandmarker.createFromOptions(fileset, options('GPU'));
+    landmarker = await PL.createFromOptions(fileset, options(delegate));
+    mode = delegate;
   } catch (e) {
-    landmarker = await PoseLandmarker.createFromOptions(fileset, options('CPU'));
+    if (delegate === 'CPU') throw e;
+    landmarker = await PL.createFromOptions(fileset, options('CPU'));
+    mode = 'CPU';
   }
 }
+
+let erreurs = 0, bascule = false;
 
 export async function ouvrirCamera(video) {
   const flux = await navigator.mediaDevices.getUserMedia({
@@ -32,14 +43,23 @@ export async function ouvrirCamera(video) {
     audio: false,
   });
   video.srcObject = flux;
+  video.setAttribute('playsinline', '');
   await video.play();
 }
 
 const pt = (l) => ({ x: 1 - l.x, y: l.y, v: l.visibility ?? 1 });
 
 export function lirePose(video) {
-  if (!landmarker || video.readyState < 2) return null;
-  const res = landmarker.detectForVideo(video, performance.now());
+  if (!landmarker || video.readyState < 2 || !video.videoWidth) return null;
+  let res;
+  try {
+    res = landmarker.detectForVideo(video, performance.now());
+    erreurs = 0;
+  } catch (e) {
+    // Certains téléphones refusent le mode GPU en cours de route : on repasse sur le processeur.
+    if (++erreurs > 3 && mode === 'GPU' && !bascule) { bascule = true; landmarker = null; creer('CPU'); }
+    return null;
+  }
   const lm = res?.landmarks?.[0];
   if (!lm) return null;
   const eg = pt(lm[11]), ed = pt(lm[12]), hg = pt(lm[23]), hd = pt(lm[24]);
