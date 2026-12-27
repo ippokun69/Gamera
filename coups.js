@@ -2,6 +2,8 @@
 // sur un geste rapide. Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
+// Une couleur par type de coup, la même dans tout le jeu : [fond, texte].
+export const COULEURS={'direct-tete':['#FFC928','#1B2A41'],'direct-corps':['#F0641E','#fff'],'crochet-tete':['#1E7FE0','#fff'],'crochet-corps':['#8A3FD1','#fff'],uppercut:['#E0317F','#fff']};
 export const famille=t=>t.split('-')[0];
 export const R={repos:1.6,depart:.3,trajet:.55,vitesse:4.2,dureeMax:600,delai:260,corps:-.05,rien:1.1,rayon:5};
 const lon=Math.hypot,borne=(v,a)=>Math.max(-a,Math.min(a,v));
@@ -166,3 +168,11 @@ export function demo(type,k){
   if(V.length===1)return mix(G,V[0],k);
   return k<.4?mix(G,V[0],k/.4):mix(V[0],V[1],(k-.4)/.6);
 }
+
+// Signe dessiné dans la pastille d'un coup : flèche vers le bas = au corps, vers le haut = uppercut, sinon la main (G ou D).
+export const symbole=(x,X,Y,r,type,bras)=>{
+  x.fillStyle=x.strokeStyle=COULEURS[type][1];
+  if(type.endsWith('corps')||type==='uppercut'){
+    const s=type==='uppercut'?-1:1;x.lineWidth=r*.24;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(X,Y-s*r*.52);x.lineTo(X,Y+s*r*.5);x.moveTo(X-r*.42,Y+s*r*.08);x.lineTo(X,Y+s*r*.5);x.lineTo(X+r*.42,Y+s*r*.08);x.stroke();
+  }else{x.textAlign='center';x.textBaseline='middle';x.font=`800 ${r*1.15}px 'Baloo 2',sans-serif`;x.fillText(bras,X,Y+r*.07)}
+};

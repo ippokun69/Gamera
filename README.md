@@ -83,3 +83,8 @@ Bouton « Voir ma caméra » (touche V) : l'image de la caméra s'affiche derri�
 - Couloirs : distance à parcourir réduite d'environ un tiers en adulte, un quart en enfant (hystérésis conservée).
 - Profondeur estimée du poing affichée (cm devant l'épaule, rond plus grand et plus rouge), avec une vue de côté dans le labo. Affichage seulement : elle ne sert pas à juger les coups.
 - Course : perspective plus douce, tapis de couleur et panneau d'action sur chaque obstacle, et grande consigne en haut pour le prochain obstacle du couloir.
+
+## Version 24 : séance plus claire
+Le modèle ne frappe qu'au signal, en même temps que le joueur : 2, 1, FRAPPE ! (vert + son aigu), puis En garde. Avant chaque série, le modèle montre le coup deux fois.
+Une piste façon jeu de rythme montre les coups à venir : ils glissent vers le cercle, on frappe quand ils sont dedans.
+Une couleur par type de coup, partout : direct tête jaune, direct corps orange, crochet tête bleu, crochet corps violet, uppercut rose. La lettre G ou D indique la main.

@@ -1,7 +1,7 @@
-import * as D from './detection.js?v=23';
-import {creerBoxe} from './boxe.js?v=23';
-import {BASE} from './base-coups.js?v=23';
-import {creerCoups,definirBase,fabriquer,noter,demo,exemple,trier,TYPES,NOMS} from './coups.js?v=23';
+import * as D from './detection.js?v=24';
+import {creerBoxe} from './boxe.js?v=24';
+import {BASE} from './base-coups.js?v=24';
+import {creerCoups,definirBase,fabriquer,noter,demo,exemple,trier,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=24';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -245,7 +245,7 @@ const draw=()=>{
   drawHud();
 };
 
-const boxe=creerBoxe({c,taille:()=>[W,H],beep,estEnfant:()=>enfant,fin:()=>over()});
+const boxe=creerBoxe({c,couleurs:COULEURS,symbole,taille:()=>[W,H],beep,estEnfant:()=>enfant,fin:()=>over()});
 G.jeu='course';try{if(localStorage.getItem('c3c-jeu')==='boxe')G.jeu='boxe'}catch(e){}
 let last=performance.now();
 // Mode enfant : réglette « où je suis » en bas, et grande flèche quand il faut revenir.
@@ -581,7 +581,7 @@ majCouloir();
 /* ---------- labo de détection : voir tout ce que la caméra reconnaît ---------- */
 const GESTES=[['voie0','Couloir gauche'],['voie1','Couloir milieu'],['voie2','Couloir droite'],['saut','Saut'],['accroupi','Accroupi'],...['G','D'].flatMap(b=>TYPES.map(t=>[b+t,`${NOMS[t]} ${b==='G'?'gauche':'droit'}`])),['mainG','Main gauche levée'],['mainD','Main droite levée'],['deuxBras','Deux bras en l’air'],['pencheG','Penché à gauche'],['pencheD','Penché à droite']];
 const compte={},allume={};
-$('laboListe').innerHTML=GESTES.map(([id,nom])=>`<li id="g-${id}"><span>${nom}</span><b>0</b></li>`).join('');
+$('laboListe').innerHTML=GESTES.map(([id,nom])=>`<li id="g-${id}"${COULEURS[id.slice(1)]?` style="border-left:12px solid ${COULEURS[id.slice(1)][0]}"`:''}><span>${nom}</span><b>0</b></li>`).join('');
 const lc=$('laboCanvas'),lx=lc.getContext('2d');
 let precedents={};
 const majLabo=g=>{
@@ -628,6 +628,7 @@ choisir(G.jeu);
 
 /* ---------- apprentissage des coups du joueur ---------- */
 const ac2=$('appDemo'),ax=ac2.getContext('2d'),vc=$('appCorps'),vx=vc.getContext('2d');
+let demoT0=-1e9;
 let consigne=null,annule=false,passer=false;
 $('bAppPasser').addEventListener('click',()=>{passer=true});
 const REPS=3;
@@ -637,18 +638,19 @@ const dessinDemo=()=>{
   const w=ac2.width,h=ac2.height,u=h*.36,X=w/2,Y=h*.42;
   ax.fillStyle='#EAF6FD';ax.fillRect(0,0,w,h);ax.lineCap='round';ax.lineJoin='round';
   ax.fillStyle='#C9D6E3';ax.beginPath();ax.roundRect(X-u*.36,Y-u*.08,u*.72,u*1.15,u*.2);ax.fill();ax.beginPath();ax.arc(X,Y-u*.42,u*.24,0,7);ax.fill();
-  const T=1700,q=performance.now()%T,k=q<450?q/450:q<750?1:q<1150?1-(q-750)/400:0;
+  // Pendant la séance, le modèle ne bouge qu'au signal : il frappe en même temps que le joueur.
+  const T=1700,q=G.mode==='seance'?Math.max(0,performance.now()-demoT0):performance.now()%T,k=q<450?q/450:q<750?1:q<1150?1-(q-750)/400:0;
   for(const c0 of [-1,1]){
     const actif=consigne&&consigne.type!=='rien'&&(consigne.bras==='G'?-1:1)===c0;
     let m=demo('direct-tete',0);
     if(actif)m=q<750?demo(consigne.type,k):(()=>{const f=demo(consigne.type,1),g=demo(consigne.type,0);return Object.fromEntries(Object.keys(f).map(n=>[n,g[n]+(f[n]-g[n])*k]))})();
-    const s=-c0,ex=X+c0*u*.32,ey=Y+u*.05,P2=(x,y)=>[ex+s*x*u,ey+y*u],coul=!actif?'#9FB1C4':c0<0?'#2E9BE6':'#EE4266';
+    const s=-c0,ex=X+c0*u*.32,ey=Y+u*.05,P2=(x,y)=>[ex+s*x*u,ey+y*u],coul=actif?COULEURS[consigne.type][0]:'#9FB1C4';
     const [cx,cy]=P2(m.ex,m.ey),[wx,wy]=P2(m.wx,m.wy);
     ax.strokeStyle=coul;ax.lineWidth=u*.15;ax.beginPath();ax.moveTo(ex,ey);ax.lineTo(cx,cy);ax.lineTo(wx,wy);ax.stroke();
     ax.fillStyle=coul;ax.beginPath();ax.arc(wx,wy,u*(.1-m.wz*.13),0,7);ax.fill();ax.strokeStyle='#fff';ax.lineWidth=u*.025;ax.stroke();
   }
 };
-const afficherConsigne=(t,s,fait,total)=>{$('appTitre').textContent=t;$('appSous').textContent=s;$('appPoints').innerHTML=Array.from({length:total},(_,i)=>`<i class="${i<fait?'ok':''}"></i>`).join('')};
+const afficherConsigne=(t,s,fait,total)=>{$('appTitre').textContent=t;const kc=consigne&&COULEURS[consigne.type];$('appTitre').style.cssText=kc?`background:${kc[0]};color:${kc[1]};border-radius:14px;padding:2px 18px`:'';$('appSous').textContent=s;$('appPoints').innerHTML=Array.from({length:total},(_,i)=>`<i class="${i<fait?'ok':''}"></i>`).join('')};
 const AIDE={'direct-tete':'Tends le bras droit devant toi, à hauteur d’épaule','direct-corps':'Tends le bras devant toi, à hauteur du ventre','crochet-tete':'Coude levé et plié, le poing arrive de côté à hauteur de tête','crochet-corps':'Bras plié, le poing arrive de côté à hauteur du ventre',uppercut:'Bras plié, le poing part du ventre et monte vers le menton'};
 const apprendre=async()=>{
   if(!(await demarrerCamera()))return;
@@ -692,7 +694,7 @@ const apprendre=async()=>{
 };
 $('bApprendre').addEventListener('click',()=>{beep(600,.05);apprendre()});
 $('bApprendre2').addEventListener('click',()=>{$('labo').hidden=true;apprendre()});
-const quitterApp=()=>{annule=true;seance=null;$('seaFin').hidden=true;coups.ecouter(null);$('apprend').hidden=true;G.mode='menu';screen('menu');majJoueur()};
+const quitterApp=()=>{annule=true;piste=null;pc.hidden=true;signal('');seance=null;$('seaFin').hidden=true;coups.ecouter(null);$('apprend').hidden=true;G.mode='menu';screen('menu');majJoueur()};
 $('bAppFin').addEventListener('click',quitterApp);
 $('bAppJouer').addEventListener('click',()=>{$('apprend').hidden=true;choisir('boxe');play()});
 
@@ -754,32 +756,67 @@ $('vidFichier').addEventListener('change',async()=>{
 });
 
 /* ---------- séance d'enregistrement : coups demandés au bip, puis analyse ---------- */
-const SEA_REPS=5,SEA_ECART=2100;
+const SEA_REPS=4,SEA_ECART=2100;
+const SEA_CYCLE=2900;
+// Piste façon jeu de rythme : chaque coup glisse vers le cercle, on frappe quand il est dedans.
+const pc=$('appPiste'),px2=pc.getContext('2d');let piste=null;
+const COURT={'direct-tete':'Direct tête','direct-corps':'Direct corps','crochet-tete':'Crochet tête','crochet-corps':'Crochet corps',uppercut:'Uppercut'};
+const dessinPiste=()=>{
+  if(G.mode!=='seance'){pc.hidden=true;return}
+  requestAnimationFrame(dessinPiste);pc.hidden=!piste;if(!piste)return;
+  // Main gauche : le coup arrive par la gauche. Main droite : il arrive par la droite.
+  const x=px2,w=pc.width,h=pc.height,cy=h*.42,R=h*.3,n=performance.now(),xc=s=>w/2+s*R*1.5;
+  x.fillStyle='#1B2A41';x.fillRect(0,0,w,h);x.fillStyle='#33425C';x.fillRect(0,cy-5,w,10);
+  const t0=piste.notes[0],coup=n>=piste.t&&n-piste.t<350;
+  for(const s of [-1,1]){
+    const moi=t0&&(t0.bras==='G'?-1:1)===s;
+    x.fillStyle=coup&&moi?'#2E9E3F':'#0F1A2B';x.beginPath();x.arc(xc(s),cy,R*(coup&&moi?1.25:1.12),0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=6;x.stroke();
+    x.fillStyle='rgba(255,255,255,.55)';x.textAlign='center';x.textBaseline='middle';x.font=`800 ${R*.8}px 'Baloo 2',sans-serif`;x.fillText(s<0?'G':'D',xc(s),cy+2);
+  }
+  piste.notes.forEach((q,i)=>{
+    const dt=(piste.t+i*piste.pas-n)/1000,s=q.bras==='G'?-1:1,X=xc(s)+s*Math.max(0,dt)*190;if(X>w+R||X<-R||dt<-.35)return;
+    const z=dt<0?1+dt*2:1;x.globalAlpha=dt<0?Math.max(0,1+dt/.35):1;
+    x.fillStyle=COULEURS[q.type][0];x.beginPath();x.arc(X,cy,R*.95*z,0,7);x.fill();
+    symbole(x,X,cy,R*.95*z,q.type,q.bras);
+    x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font=`700 ${h*.17}px 'Baloo 2',sans-serif`;x.fillText(COURT[q.type],Math.max(R*1.6,Math.min(w-R*1.6,X)),h*.88);x.globalAlpha=1;
+  });
+};
+const signal=(t,cl='')=>{const e=$('appSignal');e.hidden=!t;e.textContent=t||'';e.className=cl};
 const faireSeance=async()=>{
   if(!(await demarrerCamera()))return;
   G.input='cam';garderEcranAllume();await calibrer();
-  screen('none');annule=false;passer=false;G.mode='seance';$('apprend').hidden=false;$('appFin').hidden=true;$('seaFin').hidden=true;$('appZone').hidden=false;
+  screen('none');annule=false;passer=false;G.mode='seance';demoT0=-1e9;$('apprend').hidden=false;$('appFin').hidden=true;$('seaFin').hidden=true;$('appZone').hidden=false;
   const brut=[],c2=creerCoups({surCoup:()=>{}});c2.ecouter(x=>brut.push(x));
   const s=seance={actif:true,t0:performance.now(),images:[],vus:[],essais:[]};
-  coups.remise();dessinDemo();
+  coups.remise();piste=null;dessinDemo();dessinPiste();
   const pause=async ms=>{const fin=performance.now()+ms;while(performance.now()<fin){if(annule||passer)return;await sleep(25)}};
-  const demander=async(type,bras,serie)=>{s.essais.push({t:Math.round(performance.now()-s.t0),type,bras,serie});beep(880,.12,'square',.07);await pause(SEA_ECART)};
+  // Un essai : « 2 », « 1 » (sons graves), puis FRAPPE (son aigu + vert + le modèle frappe), puis retour en garde.
+  const demander=async(type,bras,serie,suite,pas)=>{
+    piste={t:performance.now()+1200,pas,notes:suite};
+    signal('2','attente');beep(330,.08,'triangle',.05);await pause(600);if(annule||passer)return;
+    signal('1','attente');beep(330,.08,'triangle',.05);await pause(600);if(annule||passer)return;
+    demoT0=performance.now();s.essais.push({t:Math.round(demoT0-s.t0),type,bras,serie});signal('FRAPPE !','go');beep(990,.22,'square',.09);await pause(800);
+    signal('En garde','repos');await pause(900);
+  };
+  const montrer=async()=>{signal('Regarde, ne bouge pas','regarde');for(let i=0;i<2&&!annule&&!passer;i++){demoT0=performance.now();await pause(1500)}};
   const ordre=TYPES.flatMap(type=>['G','D'].map(bras=>({type,bras})));
   for(let i=0;i<ordre.length;i++){
     const {type,bras}=ordre[i],titre=`${NOMS[type]}, main ${mainDe(bras)}`;
     consigne={type,bras};passer=false;
-    afficherConsigne(titre,`Série ${i+1} sur ${ordre.length+2}. Regarde le modèle, mets-toi en garde. Un coup à chaque bip.`,0,SEA_REPS);await pause(3200);
-    for(let n=0;n<SEA_REPS&&!passer&&!annule;n++){afficherConsigne(titre,'Frappe ! Puis reviens en garde.',n+1,SEA_REPS);await demander(type,bras,'serie')}
+    afficherConsigne(titre,`Série ${i+1} sur ${ordre.length+2}. Regarde d’abord le modèle, puis frappe en même temps que lui, au « FRAPPE ! ».`,0,SEA_REPS);await montrer();
+    for(let n=0;n<SEA_REPS&&!passer&&!annule;n++){afficherConsigne(titre,'Frappe quand c’est vert, en même temps que le modèle.',n,SEA_REPS);await demander(type,bras,'serie',Array(SEA_REPS-n).fill({type,bras}),SEA_CYCLE)}
+    piste=null;
     if(annule)return;
   }
   // Coups mélangés : plus proche d'une vraie partie.
   passer=false;const mel=[...ordre].sort(()=>Math.random()-.5);
-  consigne=null;afficherConsigne('Coups mélangés',`Série ${ordre.length+1} sur ${ordre.length+2}. Fais le coup affiché dès le bip.`,0,mel.length);await pause(3000);
-  for(let n=0;n<mel.length&&!passer&&!annule;n++){consigne=mel[n];afficherConsigne(`${NOMS[mel[n].type]}, main ${mainDe(mel[n].bras)}`,'Frappe !',n+1,mel.length);await demander(mel[n].type,mel[n].bras,'melange');await pause(300)}
+  consigne=null;afficherConsigne('Coups mélangés',`Série ${ordre.length+1} sur ${ordre.length+2}. Lis le coup affiché, puis frappe au « FRAPPE ! ».`,0,mel.length);signal('Prépare-toi','regarde');await pause(3000);
+  for(let n=0;n<mel.length&&!passer&&!annule;n++){consigne=mel[n];afficherConsigne(`${NOMS[mel[n].type]}, main ${mainDe(mel[n].bras)}`,'Prépare ce coup, frappe quand c’est vert.',n,mel.length);piste={t:performance.now()+1900,pas:SEA_CYCLE+700,notes:mel.slice(n)};await pause(700);await demander(mel[n].type,mel[n].bras,'melange',mel.slice(n),SEA_CYCLE+700)}
+  piste=null;
   if(annule)return;
-  passer=false;consigne={type:'rien'};afficherConsigne('Bouge sans frapper',`Dernière série. Sautille, gigote, lève et baisse ta garde pendant 12 secondes.`,0,0);await pause(1500);
+  passer=false;consigne={type:'rien'};afficherConsigne('Bouge sans frapper',`Dernière série. Sautille, gigote, lève et baisse ta garde pendant 12 secondes.`,0,0);signal('Bouge !','go');await pause(1500);
   const r0=Math.round(performance.now()-s.t0);await pause(12000);if(annule)return;
-  s.repos=[r0,Math.round(performance.now()-s.t0)];s.actif=false;consigne=null;beep(880,.3,'triangle');
+  s.repos=[r0,Math.round(performance.now()-s.t0)];s.actif=false;consigne=null;signal('');beep(880,.3,'triangle');
   analyserSeance(s);
 };
 const analyserSeance=s=>{
@@ -813,7 +850,7 @@ const analyserSeance=s=>{
   $('appSous').textContent=`${bons} coups bien reconnus sur ${s.essais.length} · ${vus} vus · ${trop} en trop`;
   $('seaBilan').innerHTML=Object.values(res).map(o=>`<li class="${o.ok===o.n?'on':''}"><span>${NOMS[o.type]}, ${mainDe(o.bras)}</span><b>${o.ok}/${o.n}</b><em>${Object.entries(o.autres).map(([m,n])=>`${n} × ${m}`).join(', ')}</em></li>`).join('');
   $('bSeaApprendre').disabled=!ex.some(e=>e.type!=='rien');$('bSeaApprendre').textContent='Améliorer mon profil';
-  s.fichier={format:'gamera-seance-1',version:22+1,date:new Date().toISOString(),joueur:enfant?'enfant':'adulte',sensibilite:sensi,aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,images:s.images};
+  s.fichier={format:'gamera-seance-1',version:24,date:new Date().toISOString(),joueur:enfant?'enfant':'adulte',sensibilite:sensi,aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,images:s.images};
 };
 $('bSeance').addEventListener('click',()=>{beep(600,.05);faireSeance()});
 $('bSeaFichier').addEventListener('click',()=>{

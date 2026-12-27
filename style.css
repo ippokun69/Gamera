@@ -136,3 +136,9 @@ button[hidden],.tip[hidden]{display:none!important}
 button:disabled{opacity:.55;cursor:default}
 @media(max-width:700px){#seaBilan{grid-template-columns:1fr}}
 body.sanscam #dbg{visibility:hidden}
+#appSignal{border-radius:18px;padding:8px;margin-bottom:12px;text-align:center;font-weight:800;font-size:clamp(34px,6vw,72px);line-height:1.15;background:#E4E9F0;color:var(--ink)}
+#appSignal[hidden]{display:none}#appSignal.attente{background:#FFD23F}#appSignal.go{background:#2E9E3F;color:#fff}#appSignal.regarde{background:#2E6FB6;color:#fff}
+#appSignal:not([hidden])~#appZone canvas{max-height:38vh}
+#appPiste{width:100%;height:auto;border-radius:16px;display:block;margin-bottom:12px}#appPiste[hidden]{display:none}
+#appSignal{font-size:clamp(28px,4.4vw,54px);padding:4px}
+#appPiste:not([hidden])~#appZone canvas{max-height:30vh}

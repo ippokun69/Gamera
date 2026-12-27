@@ -6,7 +6,7 @@ const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','upperc
 const LIEUX={'direct-tete':[.1,.35],'direct-corps':[.12,.64],'crochet-tete':[.19,.37],'crochet-corps':[.21,.62],uppercut:[.06,.475]};
 const TITRES={'direct-tete':'DIRECT TÊTE','direct-corps':'DIRECT CORPS','crochet-tete':'CROCHET TÊTE','crochet-corps':'CROCHET CORPS',uppercut:'UPPERCUT'};
 
-export function creerBoxe({c,taille,beep,estEnfant,fin}){
+export function creerBoxe({c,couleurs,symbole,taille,beep,estEnfant,fin}){
   const B={};
   const nouveau=()=>{B.pvMax=6+B.niveau*2;B.pv=B.pvMax;B.ko=0};
   const reset=()=>{Object.assign(B,{t:0,temps:DUREE,score:0,serie:0,meilleure:0,reussis:0,rates:0,kos:0,niveau:1,cible:null,pauseCible:.6,poing:null,touche:0,toucheCote:0,texte:null,effets:[]});nouveau()};
@@ -80,19 +80,21 @@ export function creerBoxe({c,taille,beep,estEnfant,fin}){
     c.restore();
     // cible : bleue pour la main gauche, rouge pour la droite ; l'anneau se referme avec le temps
     if(affichage&&B.cible&&B.ko<=0){
-      const q=B.cible,p=lieu(q.cote,q.type,W,H),f=q.cote<0?BLEU:ROUGE,r=H*.062,reste=1-q.t/q.dur;
-      rond(p.x,p.y,r*1.12,'#fff');rond(p.x,p.y,r,f);rond(p.x,p.y,r*.6,'#fff');rond(p.x,p.y,r*.32,f);
+      const q=B.cible,p=lieu(q.cote,q.type,W,H),[f,ft]=couleurs[q.type],r=H*.066,reste=1-q.t/q.dur;
+      rond(p.x,p.y,r*1.14,'#fff');rond(p.x,p.y,r,f);symbole(c,p.x,p.y,r,q.type,q.cote<0?'G':'D');c.textAlign='left';
       c.strokeStyle='#fff';c.lineWidth=H*.012;c.beginPath();c.arc(p.x,p.y,r*(1.25+reste*1.1),0,7);c.stroke();
       if(!q.type.startsWith('direct'))fleche(p.x,p.y,r,q.type,q.cote,f);
-      const s=H*.042,t=`${TITRES[q.type]} ${q.cote<0?'GAUCHE':'DROIT'}`;
-      c.font=`800 ${s}px 'Baloo 2',sans-serif`;c.textBaseline='middle';const w=c.measureText(t).width+s*1.4,x=cx-w/2,yt=H*.93;
-      c.fillStyle=f;boite(x,yt-s*.8,w,s*1.6,s*.8);c.fill();c.fillStyle='#fff';c.textAlign='center';c.fillText(t,x+w/2,yt+s*.05);c.textAlign='left';
+      const s=H*.042,t=TITRES[q.type];
+      c.font=`800 ${s}px 'Baloo 2',sans-serif`;c.textBaseline='middle';const w=c.measureText(t).width+s*1.4,x=Math.max(6,Math.min(W-w-6,cx+q.cote*H*.58-w/2)),yt=H*.79;
+      c.fillStyle=f;boite(x,yt-s*.8,w,s*1.6,s*.8);c.fill();c.fillStyle=ft;c.textAlign='center';c.fillText(t,x+w/2,yt+s*.05);c.textAlign='left';
     }
     // gants du joueur
     for(const s of[-1,1]){
       let x=cx+s*H*.4,y=H*.93+Math.sin(B.t*3+s)*H*.008,r=H*.1;
       if(B.poing&&B.poing.cote===s){const m=Math.sin(Math.PI*Math.min(1,B.poing.t/.28)),p=lieu(s,B.poing.type,W,H);x+=(p.x-x)*m;y+=(p.y-y)*m;r*=1-m*.35;if(B.poing.type.startsWith('crochet'))x+=s*H*.22*Math.sin(Math.PI*2*Math.min(.5,B.poing.t/.28));if(B.poing.type==='uppercut')y+=H*.12*Math.sin(Math.PI*2*Math.min(.5,B.poing.t/.28))}
-      gant(x,y,r,s<0?BLEU:ROUGE,s);
+      // le gant à utiliser prend la couleur du coup demandé
+      const actif=(B.poing&&B.poing.cote===s&&B.poing.type)||(B.cible&&B.ko<=0&&B.cible.cote===s&&B.cible.type);
+      gant(x,y,r,actif?couleurs[actif][0]:'#F4F6FA',s);c.fillStyle=actif?couleurs[actif][1]:ENCRE;c.font=`800 ${r*.9}px 'Baloo 2',sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(s<0?'G':'D',x+s*r*.12,y+r*.12);c.textAlign='left';
     }
     if(!affichage)return;
     // points, temps, énergie de l'adversaire
