@@ -188,6 +188,10 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 80 : les coups du boxeur par défaut
+
+Les dix coups du personnage du joueur sont ceux du boxeur, plus propres que ceux filmés à la webcam. Les deux séries filmées restent dans Atelier > Animations, à choisir coup par coup ou toute la série d'un bouton. Le réglage « Mes coups » disparaît, remplacé par ce choix.
+
 ## Version 79 : anciens et nouveaux coups comparés
 
 - Les deux prises de chaque coup filmé sont gardées et comparées image par image. Anciens repris : crochet gauche et crochet droit à la tête (poing à hauteur d'épaule), uppercut droit (contact au bon moment). Nouveaux gardés : tous les directs, l'uppercut gauche et les crochets au corps.
