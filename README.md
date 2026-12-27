@@ -188,6 +188,17 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 58 : l'amplitude vient de la Joy-Con, vue FPS, combat filmé
+
+- Le poing a trois positions : en garde, à mi-chemin, tendu. Une vraie frappe
+  (selon la force habituelle du joueur pour ce coup) va au bout ; une petite
+  s'arrête à mi-chemin, compte comme une feinte et ne fait pas de dégâts.
+- Pendant qu'une main frappe, l'autre est ignorée 0,2 s, sauf vraie frappe.
+- Nouvelle vue FPS (Réglages « Vue », ou touche C pendant le combat).
+  L'ancien mode combat est supprimé : tout se passe en 3D.
+- « Filmer mes combats » (éteint au départ) fabrique une vidéo du jeu et de la
+  caméra, et un fichier de mesures. Tout reste sur l'appareil.
+
 ## Version 57 : de vraies animations en combat
 
 - `acteur.js` : en combat, le personnage ne recopie plus les mesures de la caméra. Il joue de vraies animations de boxe (hanches, jambes, épaules) que le joueur dirige : son buste, sa tête et sa garde s'y ajoutent, et chaque coup reconnu lance le bon mouvement, corrigé pour que le gant arrive au point de contact.

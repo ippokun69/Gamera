@@ -73,6 +73,8 @@ const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
       placer('bassin',p1,q.bassin);placer('colonne',p2.addScaledVector(e,.35),q.colonne);placer('torse',p3.addScaledVector(e,.75),q.torse);
       const dt=P.tete.clone().sub(P.c),qt=P.rotTete||base('tete',(P.crane?P.crane.clone().sub(P.cou):V(0,1,0)).normalize().multiplyScalar(.6).add(V(0,.4,0)),lat.clone().multiplyScalar(.2).add(V(.8*(P.face||1),0,0)));
       const qc=base('cou',dt.clone().normalize().add(V(0,.6,0)),lat.clone().add(V(P.face||1,0,0)));placer('cou',p4,qc);placer('tete',p4.clone().add(rel('cou','tete').applyQuaternion(qc)),qt);
+      // vue FPS : l'œil est à la place de la tête, on ne la dessine donc pas
+      if(P.sansTete)G.tete=new T.Matrix4().makeScale(0,0,0).setPosition(p4),role.tete.matrixWorld.copy(G.tete);
       for(const[s,g]of[['L','D'],['R','G']]){
         const S=P['s'+g],C=P['c'+g],W=P['p'+g],ep=A0['epaule'+s]?P.c.clone().add(A0['epaule'+s].clone().sub(MI).multiplyScalar(K).applyQuaternion(q.torse)):S,eps=S.clone().sub(ep).add(V(0,0,1e-4)),b=C.clone().sub(S),a=W.clone().sub(C),qb=suit('bras'+s,b,q.torse),qa=suit('avant_bras'+s,a,qb);
         if(A0['epaule'+s])placer('epaule'+s,ep,suit('epaule'+s,eps,q.torse),eps.length());placer('bras'+s,S,qb,b.length());placer('avant_bras'+s,C,qa,a.length());

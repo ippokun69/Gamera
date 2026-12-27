@@ -7,7 +7,7 @@
 <meta name="description" content="Jeu de course à trois couloirs contrôlé par les mouvements du corps grâce à la caméra et à MediaPipe.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=57">
+<link rel="stylesheet" href="style.css?v=58">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5BC0EB">
 <link rel="icon" href="icons/icone-192.png">
@@ -57,7 +57,7 @@
 <div class="card" id="menu">
 <div class="tete"><div class="choix" role="group" aria-label="Choix du jeu"><button id="jeu-boxe" type="button" aria-pressed="false">Boxe</button><button id="jeu-rythme" type="button" aria-pressed="false">Rythme</button><button id="jeu-course" type="button" aria-pressed="true">Course</button></div><button class="rond" id="bAide" type="button" aria-expanded="false" aria-controls="aide" aria-label="Aide">?</button></div>
 <button class="go" id="bCam" type="button">Jouer</button>
-<p class="tip" id="sansProfil" hidden>Le jeu doit d’abord apprendre tes coups : fais une <b>séance</b>, ou joue à <b>Rythme</b>.</p><p class="tip" id="chargerEtat" role="status" hidden></p><p class="tip" id="err" role="alert"></p>
+<p class="tip" id="sansProfil" hidden>Le jeu doit d’abord apprendre tes coups : fais une <b>séance</b>, ou joue à <b>Rythme</b>.</p><p class="tip" id="filmTip" hidden>● Tes combats seront filmés : le jeu et ta caméra. Le film reste sur ton appareil, tu le télécharges à la fin si tu veux.</p><p class="tip" id="chargerEtat" role="status" hidden></p><p class="tip" id="err" role="alert"></p>
 <div class="outils">
 <button id="bPerso" class="pour-boxe" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6M5 21v-4a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v4"/></svg>Moi en 3D</button>
 <button id="bAnim" class="pour-boxe" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>Animations</button>
@@ -66,7 +66,7 @@
 <button id="bLabo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16l4-5 3 3 5-8"/></svg>Labo</button>
 </div>
 <details class="plus"><summary>Réglages</summary><div class="puces">
-<button class="pour-boxe" id="bVue3" type="button" hidden></button><button class="pour-boxe" id="bBoxeur" type="button" hidden></button><button class="pour-boxe" id="bGarde" type="button" hidden></button><button class="pour-boxe bSensi" type="button" hidden></button><button id="bVies" type="button">Vies : illimitées</button><button id="bCouloir" type="button">Couloirs : par position</button><button id="bReglage" type="button">Régler la caméra</button><button class="pour-boxe" id="bCharger" type="button" hidden>Charger des séances</button><button class="pour-boxe" id="bOublier" type="button" hidden>Oublier mes coups</button><button id="bIA" type="button">IA : auto</button><button id="bDbg" type="button">Voir la détection</button><button id="bVoirCam" type="button">Voir ma caméra</button><button id="bKey" type="button">Clavier</button><button id="bInstall" type="button" hidden>Installer l’appli</button><input id="seaCharger" type="file" accept=".json,application/json" multiple hidden>
+<button class="pour-boxe" id="bVue3" type="button" hidden></button><button id="bFilmer" type="button">Filmer mes combats : non</button><button class="pour-boxe" id="bBoxeur" type="button" hidden></button><button class="pour-boxe" id="bGarde" type="button" hidden></button><button class="pour-boxe bSensi" type="button" hidden></button><button id="bVies" type="button">Vies : illimitées</button><button id="bCouloir" type="button">Couloirs : par position</button><button id="bReglage" type="button">Régler la caméra</button><button class="pour-boxe" id="bCharger" type="button" hidden>Charger des séances</button><button class="pour-boxe" id="bOublier" type="button" hidden>Oublier mes coups</button><button id="bIA" type="button">IA : auto</button><button id="bDbg" type="button">Voir la détection</button><button id="bVoirCam" type="button">Voir ma caméra</button><button id="bKey" type="button">Clavier</button><button id="bInstall" type="button" hidden>Installer l’appli</button><input id="seaCharger" type="file" accept=".json,application/json" multiple hidden>
 </div></details>
 <div id="aide" hidden><div class="moves pour-boxe" hidden>
 <div class="mv"><canvas class="ico" width="112" height="112" data-coup="direct-tete"></canvas><canvas class="ico" width="112" height="112" data-coup="direct-corps"></canvas><div><b>Direct</b><span>rouge, flèche vers l’avant</span></div></div>
@@ -85,17 +85,17 @@
 <p class="tip pc touches"><kbd>Entrée</kbd> jouer avec la caméra · <kbd>Échap</kbd> pause · <kbd>F</kbd> plein écran · <kbd>D</kbd> voir la détection · <kbd>V</kbd> voir ma caméra</p>
 <p class="tip">La première fois, autorise la caméra : l’image reste sur ton appareil, rien n’est envoyé.</p>
 </div>
-<p class="version"><b>Version 57</b></p>
+<p class="version"><b>Version 58</b></p>
 </div>
 <div id="msg" hidden><div class="big" id="mBig"></div><div class="sub" id="mSub"></div></div>
 <div class="card" id="end" hidden>
 <h1 id="eT">Bien couru !</h1>
 <p style="margin:0;font-size:22px" id="eS"></p>
-<div class="row"><button class="go" id="bAgain" type="button">Rejouer <span class="pc">(Entrée)</span></button><button class="alt" id="bRecal" type="button">Recalibrer la caméra</button><button class="alt" id="bMenu" type="button">Menu</button></div>
+<div class="row"><button class="go" id="bAgain" type="button">Rejouer <span class="pc">(Entrée)</span></button><button class="alt" id="bFilm" type="button" hidden>Télécharger ce combat</button><button class="alt" id="bRecal" type="button">Recalibrer la caméra</button><button class="alt" id="bMenu" type="button">Menu</button></div>
 </div>
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
-<script type="module" src="jeu.js?v=57"></script>
+<script type="module" src="jeu.js?v=58"></script>
 </body>
 </html>

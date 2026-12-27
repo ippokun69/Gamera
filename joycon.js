@@ -69,7 +69,7 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
       // Au repos, la seule accélération est la pesanteur : elle donne l'échelle, quel que soit le réglage du capteur.
       if(w<25&&Math.abs(a-m.aPrec)<a*.03){m.calme++;if(m.calme>40&&a>500)m.un=m.un?m.un+(a-m.un)*.02:a}else m.calme=0;
       m.aPrec=a;surDonnee(m.main,t,b);if(!m.un)continue;
-      const g=a/m.un,f=Math.abs(g-1);m.g=g;
+      const g=a/m.un,f=Math.abs(g-1);m.g=g;m.fs.push([t,f]);if(m.fs.length>260)m.fs.splice(0,80);
       // Un coup : forte poussée. On garde le maximum jusqu'à ce que ça retombe, puis 220 ms de pause.
       if(m.coup){m.coup.force=Math.max(m.coup.force,f);m.coup.tour=Math.max(m.coup.tour,w);if(t-m.coup.t>70&&!m.coup.dit){m.coup.dit=true;surImpact(m.main,m.coup)}if(t-m.coup.t>220&&f<1.2)m.coup=null}
       else if(f>m.seuil)m.coup={t,force:f,tour:w};
@@ -78,7 +78,7 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
   const brancher=async app=>{
     if(app.vendorId!==MARQUE||![GAUCHE,DROITE].includes(app.productId))return false;
     const main=app.productId===GAUCHE?'G':'D';if(M[main]&&M[main].app===app&&app.opened&&M[main].pret)return true;
-    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],suite:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false,manche:{x:0,y:0,cx:0,cy:0,rx:950,ry:950,n:0},types:{},vu3f:0,vides:0,reponse:null,echecs:0,erreurs:0,relances:0,derniere:performance.now(),occupe:false};
+    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],suite:[],fs:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false,manche:{x:0,y:0,cx:0,cy:0,rx:950,ry:950,n:0},types:{},vu3f:0,vides:0,reponse:null,echecs:0,erreurs:0,relances:0,derniere:performance.now(),occupe:false};
     try{if(!app.opened)await app.open()}catch(e){M[main]=null;surEtat();throw e}
     app.oninputreport=e=>lire(m,e);
     surJournal(main,'Manette ouverte : '+(app.productName||'Joy-Con'));await regler(m);m.derniere=performance.now();
@@ -106,6 +106,8 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
     // rapports reçus par seconde (une manette bien reçue en envoie environ 67)
     cadence:c=>{const m=M[c];if(!m)return 0;const n=performance.now();while(m.recus.length&&n-m.recus[0]>2000)m.recus.shift();return m.recus.length/2},
     actif:c=>!!(M[c]&&M[c].pret&&performance.now()-M[c].vu<1500),
+    // plus grande poussée sentie par cette main depuis l'instant t0 (en g), ou null si la manette n'envoie pas assez
+    pic(c,t0){if(!this.actif(c)||!M[c].un)return null;let p=0,n=0;for(let i=M[c].fs.length-1;i>=0&&M[c].fs[i][0]>=t0;i--){n++;p=Math.max(p,M[c].fs[i][1])}return n>=6?p:null},
     // joystick : x vers la droite, y vers le haut, de -1 à 1. Celui des deux qui est poussé.
     joystick(){let r=[0,0],l=0;for(const c of['G','D'])if(this.actif(c)){const j=M[c].manche,n=lon(j.x,j.y);if(n>l){l=n;r=[j.x,j.y]}}return r},
     async vibrer(c,ms=90,force=.6,f=160){const m=M[c];if(!m||!m.pret)return;const v=vibre(f,force);await envoyer(m,0x10,[...v,...v]);clearTimeout(m.fin);m.fin=setTimeout(()=>envoyer(m,0x10,[...NEUTRE,...NEUTRE]),ms)}

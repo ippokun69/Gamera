@@ -1,15 +1,18 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=57';
+import {TYPES,NOMS,famille} from './coups.js?v=58';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',DUREE=90,PV=100;
 const TENUES=['#2EC4B6','#F6A03C','#8E5CE6','#7BC950','#E86FA8'];
+// Force habituelle de chaque coup, en g, mesurée sur des séances réelles ; elle s'ajuste ensuite au joueur. En dessous de la part
+// FAIBLE de cette force, le coup reste à mi-chemin : c'est une feinte.
+const HABITUDE={'direct-tete':4.2,'direct-corps':2.5,'crochet-tete':4.1,'crochet-corps':5.4,uppercut:5.4},FAIBLE=.47;
 const PUISSANCE={'direct-tete':5,'direct-corps':4.5,'crochet-tete':7.5,'crochet-corps':7,uppercut:9};
 // Le meilleur coup contre chaque ouverture, et la garde que prend alors l'adversaire
 const OUVERTURES=TYPES;
 export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random}){
   const B={},borne=(v,a,b)=>Math.max(a,Math.min(b,v));let cote_=null;
   const nouveau=()=>{B.pvMax=PV+(B.niveau-1)*25;B.pv=B.pvMin=B.pvMax;B.ko=0;B.garde='haute';B.gardeR=1.6;B.sonne=0;B.fatigue=0;B.ouverture=null;B.prochaine=4;B.recus={haute:0,cotes:0,basse:0}};
-  const reset=()=>{Object.assign(B,{duel:true,t:0,temps:DUREE,score:0,serie:0,meilleure:0,reussis:0,rates:0,bloques:0,critiques:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,forceMax:0,cible:null,histoire:[],elan:{},frappe:null,poing:null,touche:0,toucheCote:0,toucheHaut:true,texte:null,effets:[],nombres:[],loin:false,der:{'-1':-9,'1':-9}});nouveau()};
+  const reset=()=>{Object.assign(B,{duel:true,t:0,temps:DUREE,score:0,serie:0,meilleure:0,reussis:0,rates:0,feintes:0,bloques:0,critiques:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,forceMax:0,cible:null,histoire:[],elan:{},frappe:null,poing:null,touche:0,toucheCote:0,toucheHaut:true,texte:null,effets:[],nombres:[],loin:false,der:{'-1':-9,'1':-9}});nouveau()};
   reset();
   const dire=(t,coul,r=.8)=>{B.texte={t,coul,r}};
   // ---------- l'adversaire se protège ----------
@@ -33,14 +36,19 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   };
   // ---------- les coups du joueur ----------
   // arene : { frapper(cote,type,vol), contact(cote,type) } donnée par la scène 3D ; ressentir : vibration de la Joy-Con
-  let arene=null,ressentir=()=>{};
-  const partir=(cote,type,force,vol=.1)=>{
+  let arene=null,ressentir=()=>{},forces={...HABITUDE};try{const f=JSON.parse(localStorage.getItem('c3c-forces'));for(const t in forces)if(f&&f[t]>0)forces[t]=borne(f[t],HABITUDE[t]*.5,HABITUDE[t]*1.8)}catch(e){}
+  // pic : la plus grande poussée sentie par la Joy-Con pendant ce coup, ou null sans Joy-Con. Vrai si le coup va jusqu'au bout.
+  const entier=(type,pic)=>{if(pic==null)return true;const ok=pic>=forces[type]*FAIBLE;forces[type]=borne(forces[type]+(pic-forces[type])*(pic>forces[type]?.08:.04),HABITUDE[type]*.5,HABITUDE[type]*1.8);try{localStorage.setItem('c3c-forces',JSON.stringify(forces))}catch(e){}return ok};
+  const partir=(cote,type,force,vol=.1,plein=true)=>{
     // deux fois le même coup de la même main en moins de 0,4 s : c'est le retour du bras, pas un nouveau coup
     if(B.ko>0||B.temps<=0||B.t-B.der[cote]<(B.dernier&&B.dernier.cote===cote&&B.dernier.type===type?.42:.27))return false;if(B.frappe)resoudre();
-    B.der[cote]=B.t;B.frappe={cote,type,force,t:0,vol};B.poing={cote,type,t:0};B.forceMax=Math.max(B.forceMax,B.elan[cote]?force:0);delete B.elan[cote];if(arene)arene.frapper(cote,type,vol);return true;
+    B.der[cote]=B.t;B.frappe={cote,type,force,t:0,vol,plein};B.poing={cote,type,t:0};B.forceMax=Math.max(B.forceMax,B.elan[cote]?force:0);delete B.elan[cote];if(arene)arene.frapper(cote,type,vol,plein);return true;
   };
   const resoudre=()=>{
-    const f=B.frappe;B.frappe=null;if(!f)return;const r=arene?arene.contact(f.cote,f.type):{quoi:f.type.endsWith('corps')?'corps':'tete',point:null},puis=borne(.55+f.force*.115,.7,1.7),base=PUISSANCE[f.type]*puis;
+    const f=B.frappe;B.frappe=null;if(!f)return;
+    // à mi-chemin, le gant ne touche pas : l'adversaire, lui, peut s'y laisser prendre et protéger cet endroit
+    if(!f.plein){B.dernier={...f,quoi:'feinte'};B.feintes++;dire('Feinte',BLEU,.5);beep(240,.04,'sine',.03);if(B.sonne<=0&&!B.ouverture&&hasard()<.6){B.garde=f.type.endsWith('corps')?'basse':f.type.startsWith('direct')?'haute':'cotes';B.gardeR=.9+hasard()*.5}return}
+    const r=arene?arene.contact(f.cote,f.type):{quoi:f.type.endsWith('corps')?'corps':'tete',point:null},puis=borne(.55+f.force*.115,.7,1.7),base=PUISSANCE[f.type]*puis;
     B.dernier={...f,quoi:r.quoi};const encaisse=x=>arene&&arene.encaisser&&arene.encaisser(f.cote,f.type,x,r.quoi);
     if(r.quoi==='loin'){B.serie=0;dire('Trop loin',BLEU,.6);beep(170,.06,'sine',.04);return}
     const nombre=(t,coul,k)=>B.nombres.push({p:r.point,t:0,txt:t,coul,k}),effet=(coul,k)=>B.effets.push({p:r.point,t:0,coul,k});
@@ -60,12 +68,14 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     }
   };
   // La Joy-Con sent la frappe avant que l'image ait reconnu le geste : on retient sa force, le contact suit.
-  const impact=(cote,force,seuil=3.2)=>{if(B.ko>0||force<seuil*.8)return false;const e=B.elan[cote];B.elan[cote]={force:Math.max(force,e?e.force:0),t:0};return'parti'};
+  const impact=(cote,force,seuil=3.2)=>{if(B.ko>0||force<seuil*.8)return false;if(arene&&B.t-B.der[cote]>.5&&B.t-B.der[-cote]>.2)arene.partir(cote);const e=B.elan[cote];B.elan[cote]={force:Math.max(force,e?e.force:0),t:0};return'parti'};
   const qualifier=()=>null;
   // L'image a reconnu un geste. marge : ce qu'il faut de certitude ; moins si la Joy-Con a senti une vraie frappe.
-  const geste=(cote,x,marge=-.2,m=1)=>{
+  const geste=(cote,x,marge=-.2,m=1,pic=null)=>{
     const e=B.elan[cote],type=x.type||x.proche;if(!type||x.net<marge-(e?.25:0)||x.pic<(e?3.8:4.6)*m)return null;
-    return partir(cote,type,e?e.force:borne(1.6+x.pic*.3,2,6))?NOMS[type]:null;
+    // pendant qu'une main frappe, l'autre ne fait que suivre le corps : elle est ignorée un court instant, sauf si sa Joy-Con sent une vraie frappe (gauche-droite rapide)
+    if(B.t-B.der[cote]<.27||(B.t-B.der[-cote]<.2&&!(pic!=null&&pic>=4)))return null;const f=Math.max(pic||0,e?e.force:0)||null;
+    return partir(cote,type,f||borne(1.6+x.pic*.3,2,6),.1,entier(type,pic==null?null:f))?NOMS[type]:null;
   };
   const coup=(cote,type)=>partir(cote,type,4.5,.13);
   // ---------- dessin par-dessus la scène ----------
