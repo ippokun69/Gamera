@@ -9,7 +9,7 @@ const TITRES={'direct-tete':'DIRECT TÊTE','direct-corps':'DIRECT CORPS','croche
 export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   const B={};
   const nouveau=()=>{B.pvMax=6+B.niveau*2;B.pv=B.pvMax;B.ko=0};
-  const reset=()=>{Object.assign(B,{t:0,temps:DUREE,score:0,attente:null,serie:0,meilleure:0,reussis:0,rates:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,forceMax:0,cible:null,histoire:[],pauseCible:.6,poing:null,touche:0,toucheCote:0,texte:null,effets:[]});nouveau()};
+  const reset=()=>{Object.assign(B,{t:0,temps:DUREE,score:0,attente:null,serie:0,meilleure:0,reussis:0,rates:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,forceMax:0,cible:null,histoire:[],pauseCible:.6,poing:null,touche:0,toucheCote:0,texte:null,effets:[],loin:false});nouveau()};
   reset();
   const delai=()=>Math.max(1.3,2.6-B.niveau*.2);
   const dire=(t,coul)=>{B.texte={t,coul,r:.7}};
@@ -35,7 +35,8 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   // La Joy-Con sent la frappe bien avant que l'image soit jugée : l'impact part tout de suite, la note du geste arrive après.
   // Il faut la bonne main et une vraie frappe. Plus elle est forte, plus l'adversaire perd d'énergie.
   const impact=(cote,force,seuil=3.2)=>{
-    const k=B.cible;if(!k||B.ko>0||k.cote!==cote||k.t<=.12||force<seuil)return false;
+    const k=B.cible;if(B.loin&&B.ko<=0&&force>=seuil)dire('Trop loin','#8FD3FF');
+    if(!k||B.loin||B.ko>0||k.cote!==cote||k.t<=.12||force<seuil)return false;
     const haut=!k.type.endsWith('corps'),pts=NOTES.touche[1]+Math.min(10,Math.floor((B.serie+1)/3)*2);
     B.poing={cote,type:k.type,t:0};B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;B.notes.touche++;B.score+=pts;B.pv-=force>=7?2:force>=5?1.5:1;B.forceMax=Math.max(B.forceMax,force);
     B.touche=.3;B.toucheCote=cote;B.toucheHaut=haut;B.toucheType=k.type;B.force=force;dire('Touché !','#fff');B.texte.r=.95;B.texte.pts=`${force.toFixed(1)} g`;
@@ -51,6 +52,7 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
   const gagne=()=>{B.ko=1.8;B.kos++;B.score+=50;dire('K.-O. !',JAUNE);B.texte.r=1.6;[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle',.08),i*120))};
   const geste=(cote,x,seuil=-.35,m=1)=>{
     const k=B.cible;
+    if(B.loin&&B.ko<=0){if(franc(x,m)&&(x.type||x.net>=seuil)){dire('Trop loin','#8FD3FF');B.poing={cote,type:x.type||x.proche,t:0}}return null}
     if(k&&B.ko<=0&&k.cote===cote&&k.t>.12&&franc(x,m)&&(x.type||x.net>=seuil)){
       const r=noter(k.type,x),N=NOTES[r.n],haut=!k.type.endsWith('corps');
       B.poing={cote,type:k.type,t:0};B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;B.notes[r.n]++;
@@ -74,6 +76,8 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
     if(B.texte&&(B.texte.r-=dt)<=0)B.texte=null;
     if(B.ko>0){B.ko-=dt;if(B.ko<=0){B.niveau++;nouveau();B.pauseCible=.5}return}
     B.temps-=dt;if(B.temps<=0){B.temps=0;fin();return}
+    // hors de portée, la cible attend que les deux boxeurs se rapprochent
+    if(B.loin){B.pauseCible=Math.max(B.pauseCible,.2);return}
     if(B.cible){B.cible.t+=dt;if(B.cible.t>B.cible.dur+.25){retenir(B.cible,false);B.cible=null;B.pauseCible=.45;B.serie=0;B.rates++;dire('Raté','#fff');beep(130,.18,'sawtooth',.05)}}
     else if((B.pauseCible-=dt)<=0)nouvelleCible();
   };
@@ -118,7 +122,7 @@ export function creerBoxe({c,couleurs,symbole,taille,beep,fin}){
     }
     if(viser3&&B.touche>0&&B.toucheType){const p=viser3(B.toucheCote,B.toucheType,W,H),k=1-B.touche/.3;if(p){c.globalAlpha=1-k*k;etoile(p.x,p.y,H*(.05+.09*k)*Math.min(1.6,.7+(B.force||3)*.1),JAUNE);etoile(p.x,p.y,H*(.03+.05*k),'#fff');c.globalAlpha=1}}
     // cible : bleue pour la main gauche, rouge pour la droite ; l'anneau se referme avec le temps
-    if(affichage&&B.cible&&B.ko<=0){
+    if(affichage&&B.cible&&B.ko<=0&&!B.loin){
       const q=B.cible,p=viser3?viser3(q.cote,q.type,W,H)||lieu(q.cote,q.type,W,H):lieu(q.cote,q.type,W,H),[f,ft]=couleurs[q.type],r=H*(viser3?.046:.066),reste=1-q.t/q.dur;
       rond(p.x,p.y,r*1.14,'#fff');rond(p.x,p.y,r,f);symbole(c,p.x,p.y,r,q.type,q.cote<0?'G':'D');c.textAlign='left';
       c.strokeStyle='#fff';c.lineWidth=H*.012;c.beginPath();c.arc(p.x,p.y,r*(1.25+reste*1.1),0,7);c.stroke();

@@ -188,6 +188,19 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 52 : se déplacer, et une caméra de cinéma
+
+- En combat 3D, le joueur se déplace avec le **joystick d'une Joy-Con** (ou les flèches du clavier) : avancer, reculer, tourner autour de l'adversaire. Le centre du joystick est appris tout seul.
+- L'adversaire bouge aussi : il tourne, recule, revient. Trop loin, les coups ne touchent pas.
+- Les pieds restent plantés au sol et font de vrais pas (`ring.js`).
+- La caméra suit avec des ressorts : tour des deux boxeurs avant le combat, petit rapprochement sur un coup, ralliement autour de l'adversaire au K.-O.
+- Ring plus grand, public tout autour.
+
+## À faire plus tard
+
+- Rythme : plus lent, avec une vraie structure. Apprendre les enchaînements un par un, avec des pauses, puis refaire toute la série plusieurs fois en accélérant petit à petit.
+- Boxe : des adversaires qui attaquent, des défenses, un mode carrière.
+
 ## Version 51 : mode Rythme
 
 - Nouveau mode **Rythme** : une ligne en haut, des cercles qui montent en musique, et il faut frapper quand le cercle touche la ligne. Jaune pour les directs, bleu pour les crochets, rose pour les uppercuts, flèche vers le bas pour les coups au corps.

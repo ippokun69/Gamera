@@ -51,6 +51,13 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
     if(ev.reportId===0x3f)m.vu3f=now;
     if(ev.reportId!==0x30||v.byteLength<48)return;
     if(!v.getInt16(12,true)&&!v.getInt16(14,true)&&!v.getInt16(16,true))m.vides++;else m.vides=0;
+    // Joystick : deux valeurs de 12 bits. Le centre et la course sont appris tout seuls, ils changent d'une manette à l'autre.
+    { const o=m.main==='G'?5:8,x=v.getUint8(o)|(v.getUint8(o+1)&15)<<8,y=v.getUint8(o+1)>>4|v.getUint8(o+2)<<4,j=m.manche;
+      if(x>200&&x<3900&&y>200&&y<3900||j.n>=20){
+        if(j.n<20){if(Math.abs(x-2048)<650&&Math.abs(y-2048)<650){j.cx+=(x-j.cx)/(j.n+1);j.cy+=(y-j.cy)/(j.n+1);j.n++}}
+        else{const dx=x-j.cx,dy=y-j.cy;j.rx=Math.max(j.rx,Math.min(1700,Math.abs(dx)));j.ry=Math.max(j.ry,Math.min(1700,Math.abs(dy)));const a=dx/(j.rx*.94),b=dy/(j.ry*.94),l=lon(a,b),k=l<.2?0:Math.min(1,(l-.2)/.75)/l;j.x=a*k;j.y=b*k}
+      }
+    }
     m.vu=now;const recu=ev.timeStamp>0&&ev.timeStamp<=now&&now-ev.timeStamp<1000?ev.timeStamp:now;m.recus.push(recu);while(recu-m.recus[0]>2000)m.recus.shift();
     // Horloge régulière seulement si presque tous les rapports arrivent ; sinon on se fie à l'heure d'arrivée.
     const hr=m.horloge(recu),h=m.recus.length>100?hr:{t:recu,pas:5};surRapport(m.main,recu,v.getUint8(0));
@@ -71,7 +78,7 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
   const brancher=async app=>{
     if(app.vendorId!==MARQUE||![GAUCHE,DROITE].includes(app.productId))return false;
     const main=app.productId===GAUCHE?'G':'D';if(M[main]&&M[main].app===app&&app.opened&&M[main].pret)return true;
-    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],suite:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false,types:{},vu3f:0,vides:0,reponse:null,echecs:0,erreurs:0,relances:0,derniere:performance.now(),occupe:false};
+    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],suite:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false,manche:{x:0,y:0,cx:0,cy:0,rx:950,ry:950,n:0},types:{},vu3f:0,vides:0,reponse:null,echecs:0,erreurs:0,relances:0,derniere:performance.now(),occupe:false};
     try{if(!app.opened)await app.open()}catch(e){M[main]=null;surEtat();throw e}
     app.oninputreport=e=>lire(m,e);
     surJournal(main,'Manette ouverte : '+(app.productName||'Joy-Con'));await regler(m);m.derniere=performance.now();
@@ -99,6 +106,8 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
     // rapports reçus par seconde (une manette bien reçue en envoie environ 67)
     cadence:c=>{const m=M[c];if(!m)return 0;const n=performance.now();while(m.recus.length&&n-m.recus[0]>2000)m.recus.shift();return m.recus.length/2},
     actif:c=>!!(M[c]&&M[c].pret&&performance.now()-M[c].vu<1500),
+    // joystick : x vers la droite, y vers le haut, de -1 à 1. Celui des deux qui est poussé.
+    joystick(){let r=[0,0],l=0;for(const c of['G','D'])if(this.actif(c)){const j=M[c].manche,n=lon(j.x,j.y);if(n>l){l=n;r=[j.x,j.y]}}return r},
     async vibrer(c,ms=90,force=.6,f=160){const m=M[c];if(!m||!m.pret)return;const v=vibre(f,force);await envoyer(m,0x10,[...v,...v]);clearTimeout(m.fin);m.fin=setTimeout(()=>envoyer(m,0x10,[...NEUTRE,...NEUTRE]),ms)}
   };
 }
