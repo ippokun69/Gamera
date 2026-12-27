@@ -1,7 +1,7 @@
 
 :root{color-scheme:light;--sky:#5BC0EB;--ink:#1B2A41;--sun:#FFD23F;--red:#EE4266;--grass:#7BC950;--card:#FFFFFF}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);font:17px/1.4 'Baloo 2',system-ui,sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);font:600 17px/1.4 'Barlow Condensed',system-ui,sans-serif}
 button{font:inherit;cursor:pointer;border:0;border-radius:16px;min-height:52px;padding:8px 22px;font-weight:700;font-size:20px}
 button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 
@@ -39,7 +39,7 @@ h1{margin:0 0 4px;font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:80
 /* ---------- ordinateur et grand écran ---------- */
 .pc{display:none}
 @media (pointer:fine){.pc{display:block}span.pc{display:inline}.mobile{display:none}}
-kbd{font:700 14px 'Baloo 2',sans-serif;background:#E4E9F0;border-radius:6px;padding:1px 7px;border-bottom:2px solid #B9C3D1}
+kbd{font:700 14px sans-serif;background:#E4E9F0;border-radius:6px;padding:1px 7px;border-bottom:2px solid #B9C3D1}
 @media (hover:hover){button{transition:transform .1s,filter .1s}button:hover{transform:translateY(-2px);filter:brightness(1.06)}#bar button:hover{background:#fff}}
 @media (min-width:1100px) and (min-height:650px){
   .card{max-width:980px;padding:36px 44px;border-radius:36px}
@@ -57,7 +57,7 @@ kbd{font:700 14px 'Baloo 2',sans-serif;background:#E4E9F0;border-radius:6px;padd
 
 /* pendant la partie : les boutons du bas disparaissent pour ne pas cacher la route */
 body.joue #bar,body.joue #etat{display:none}
-#bPause{display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);min-height:44px;min-width:56px;padding:4px 16px;font-size:18px;background:rgba(27,42,65,.55);color:#fff;border-radius:14px}
+#bPause{display:none;position:fixed;top:12px;left:12px;min-height:44px;min-width:56px;padding:4px 16px;font-size:18px;background:rgba(27,42,65,.55);color:#fff;border-radius:14px}
 body.joue #bPause{display:block}
 
 /* grands écrans (1440p, 4K, télé) : tout s'agrandit avec la hauteur de l'écran */
@@ -102,7 +102,6 @@ button[hidden],.tip[hidden]{display:none!important}
 .choix button{flex:1;background:transparent;color:var(--ink);border-radius:13px;padding:8px 12px}
 .choix button[aria-pressed=true]{background:var(--ink);color:#fff}
 .moves[hidden],[class*=pour-][hidden]{display:none!important}
-@media (min-width:900px) and (max-height:999px){#menu{padding-top:20px;padding-bottom:20px}#menu .choix button{min-height:50px}#menu .mv{padding:12px}#menu .mv svg{width:56px;height:56px}}
 
 /* apprentissage des coups */
 #apprend{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(27,42,65,.6);z-index:8}
@@ -118,7 +117,6 @@ button[hidden],.tip[hidden]{display:none!important}
 
 #laboListe li{padding:2px 12px}
 @media(max-width:700px){.vidGrille{grid-template-columns:1fr}}
-@media (min-width:900px) and (max-height:999px){#menu .row button{min-height:52px;font-size:20px;padding:8px 20px}}
 #appZone button{justify-self:start}
 #appZone canvas{max-height:46vh}
 #dbg{width:clamp(150px,20vw,320px);height:auto}
@@ -148,35 +146,11 @@ body.sanscam #dbg{visibility:hidden}
 #persoBilan{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:#fff;border-radius:20px;padding:14px 22px;box-shadow:0 8px 30px rgba(27,42,65,.25);max-width:94%}#persoBilan table{border-collapse:collapse;font-size:18px}#persoBilan th,#persoBilan td{padding:6px 12px;text-align:left;border-bottom:1px solid #DDE4EC}#persoBilan td+td{font-weight:800;white-space:nowrap}
 .groupe{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;margin-top:10px}.groupe .row{margin:0}
 @media(max-width:560px){.groupe{grid-template-columns:1fr;gap:4px}}
-@media (min-width:900px) and (max-height:999px){#menu .groupe .row{gap:8px}#menu .groupe .row button{min-height:44px;font-size:17px;padding:6px 14px}#menu .groupe{margin-top:8px;grid-template-columns:84px 1fr}#menu .tip{margin-top:4px;margin-bottom:0;font-size:15px;line-height:1.35}#menu .mv{padding:8px}}
 #persoForce{position:absolute;right:14px;top:64px;z-index:1;background:rgba(27,42,65,.88);color:#fff;border-radius:12px;padding:6px 16px;font-size:22px}#persoForce:empty{display:none}
 #bJoy[aria-pressed=true]{background:#DDF3D2}
 
 #chargerEtat{white-space:pre-line}
 
-/* ---------- version 36 : interface de test, compacte ---------- */
-.card#menu{max-width:520px;padding:18px;border-radius:24px;box-shadow:0 18px 50px rgba(15,22,40,.35)}
-#menu button,#perso button,#menu summary{min-height:44px;font-size:16px;line-height:1.2;padding:8px 14px;border-radius:12px;font-weight:700}
-#menu .tete{display:flex;gap:10px;align-items:center;margin-bottom:12px}
-#menu .choix{flex:1;margin:0;padding:4px;border-radius:14px}#menu .choix button{min-height:40px;border-radius:10px}
-#menu .rond{width:44px;flex:none;padding:0;border-radius:50%;background:#E4E9F0;color:var(--ink);font-size:20px}#menu .rond[aria-expanded=true]{background:var(--ink);color:#fff}
-#menu .go{display:block;width:100%;min-height:60px;font-size:24px;border-radius:16px}
-#menu .tip{font-size:15px;margin:10px 2px 0}#menu .tip:empty{display:none}
-#menu .outils{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-#menu .outils button,#menu .outils a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;font-size:14px;background:#EEF2F8;color:var(--ink)}
-#menu .outils [hidden]{display:none}#menu .outils a{min-height:44px;border-radius:12px;font-weight:700;line-height:1.2;text-decoration:none}#menu .outils a:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
-.outils svg,#bar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-#menu .outils button[aria-pressed=true]{background:#DDF3D2}
-#menu .plus{margin-top:10px}#menu summary{cursor:pointer;color:#41506A;padding:10px 4px;min-height:0;font-size:15px}
-#menu summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#menu .puces{display:flex;flex-wrap:wrap;gap:6px}#menu .puces button{min-height:40px;font-size:14px;padding:6px 12px;background:#EEF2F8;color:var(--ink)}
-#menu .moves{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}#menu .mv{padding:8px;display:flex;align-items:center;gap:8px;text-align:left}#menu .mv svg{width:36px;height:36px;margin:0;flex:none}#menu .mv b{font-size:15px}#menu .mv span{font-size:13px}
-#aide{border-top:1px solid #DDE4EC;margin-top:8px}#aide[hidden]{display:none}#aide .tip{font-size:14px}
-.version{margin:10px 2px 0;font-size:13px;color:#5A6884;text-align:right}
-#bar button{width:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:50%}
-#bar button.tourne svg{animation:tourne 1s linear infinite}@keyframes tourne{to{transform:rotate(360deg)}}
-/* sur un écran assez large, le menu et la barre ne se touchent jamais ; sinon on garde la place de la barre */
-@media (max-width:760px){#menu{padding-bottom:72px!important}}
 /* personnage 3D */
 #perso{background:#141a2e;color:#fff}#perso::after{background:rgba(255,255,255,.18);width:1px;margin:0}
 .pvue{top:14px;font-size:14px;font-weight:700;padding:2px 12px;background:rgba(10,14,28,.6)}
@@ -191,15 +165,13 @@ body.sanscam #dbg{visibility:hidden}
 #animBarre{position:absolute;left:14px;bottom:14px;z-index:2;display:flex;gap:6px;align-items:center}#animBarre input{width:clamp(120px,22vw,340px);accent-color:#FFD23F}
 #animBarre #aLire{width:48px;padding:0}
 @media (max-width:700px),(max-height:560px){#animListe{width:auto;right:14px;top:48px;flex-direction:row;overflow-x:auto}#perso #animListe button{flex:none}}
-@media (min-height:1000px){#perso button{font-size:17px}#animListe{width:180px}#perso #animListe button{font-size:16px;min-height:44px}.card#menu{zoom:1.15}}
-@media (min-height:1300px){.card#menu{zoom:1.35}#persoBoutons,#animListe,#animBarre,#dosage,#persoInfo,.pvue,#persoForce{zoom:1.25}}
+@media (min-height:1000px){#perso button{font-size:17px}#animListe{width:180px}#perso #animListe button{font-size:16px;min-height:44px}}
+@media (min-height:1300px){#persoBoutons,#animListe,#animBarre,#dosage,#persoInfo,.pvue,#persoForce{zoom:1.25}}
 
 /* combat à la 3e personne : la scène 3D sous le jeu */
 #persoVue.fond{position:fixed;inset:0;width:100%;height:100%;z-index:0;cursor:default}#persoVue.fond~#game{background:transparent}
 .mv .ico{width:56px;height:56px;display:inline-block;margin:0 3px 4px;flex:none}@media(max-width:560px){.mv .ico{width:44px;height:44px;margin:0}}
 
-/* fin de combat : la carte se range à gauche, on se voit bouger librement à droite */
-@media (min-width:760px){body.libre #ov{background:none;justify-content:flex-start;align-items:center}body.libre #end{max-width:min(46vw,620px)}}
 body.libre #bar,body.libre #etat{display:none}
 
 #dosage{position:absolute;right:14px;bottom:78px;z-index:1;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:rgba(20,26,46,.78);color:#fff;border-radius:14px;padding:8px 14px;font-weight:700}#dosage[hidden]{display:none}#dosage label{display:flex;gap:8px;align-items:center}#dosage input{width:clamp(90px,14vw,190px);accent-color:#FFD23F}#dosage b{min-width:52px}
@@ -212,3 +184,62 @@ body.libre #bar,body.libre #etat{display:none}
 
 /* dans « Moi en 3D », la deuxième image se pose au-dessus de la première, en bas à gauche */
 #dbg2.perso{left:14px;right:auto;top:auto;bottom:calc(14px + clamp(150px,19vw,340px)*.75 + 16px);width:clamp(150px,19vw,340px);zoom:1;z-index:9}
+
+/* ================= version 77 : la démo ================= */
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(polices/barlow-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url(polices/barlow-condensed-latin-800-normal.woff2) format('woff2')}
+:root{--nuit:#090D1A;--corde:rgba(255,255,255,.16);--craie:#F3F5FA;--brume:#A9B4CB;--or:#FFD23F}
+#menu,#end,#pause{--u:clamp(14px,2.05vh,40px);font:600 var(--u)/1.25 'Barlow Condensed',system-ui,sans-serif;color:var(--craie)}
+#menu button,#menu a,#end button,#pause button{font:inherit;min-height:0;border-radius:.35em;color:inherit;background:none;text-decoration:none}
+#menu button:hover,#end button:hover,#pause button:hover{transform:none}
+/* le menu occupe la gauche, l'adversaire attend à droite */
+body[data-ecran=menu] #ov{padding:0;align-items:stretch;justify-content:flex-start;background:var(--nuit) url(decor/titre.jpg) 68% center/cover no-repeat}
+#menu{width:min(27em,100%);padding:5vh 2em 3vh clamp(20px,6vw,9em);box-sizing:content-box;display:flex;flex-direction:column;justify-content:center;overflow:auto;max-height:100%}
+#menu[hidden],#end[hidden]{display:none}
+#menu:has(#mAtelier:not([hidden])),#menu:has(#mAide:not([hidden])){width:min(38em,100%);background:rgba(9,13,26,.86);justify-content:flex-start}
+.ecran[hidden]{display:none}.ecran{display:flex;flex-direction:column;gap:1em}
+#menu h1{font-size:6.4em;line-height:.82;font-weight:800;text-transform:uppercase;letter-spacing:-.015em;margin:0 0 .22em -.04em}
+#menu h2{font-size:3em;line-height:1;font-weight:800;margin:0 0 .15em}
+#menu .choix{display:flex;gap:1.4em;background:none;padding:0;margin:0;border-radius:0}
+#menu .choix button{flex:none;padding:.1em 0 .18em;font-size:1.55em;color:var(--brume);border-bottom:.14em solid transparent;border-radius:0}
+#menu .choix button[aria-pressed=true]{background:none;color:var(--craie);border-color:var(--red)}
+#menu .go,#end .go,#pause .go{background:var(--red);color:#fff;font-weight:800;font-size:2em;padding:.42em .8em;text-align:left;display:block;width:100%;flex:none}
+#menu .go:hover,#end .go:hover,#pause .go:hover{background:#ff5a7d;filter:none}
+.lignes{display:flex;flex-direction:column;border-top:1px solid var(--corde)}.lignes:not(:has(>button:not([hidden]))){display:none}
+#menu .lignes button{display:flex;justify-content:space-between;align-items:baseline;gap:1em;text-align:left;font-size:1.3em;padding:.5em .55em;margin:0 -.55em;width:calc(100% + 1.1em);border-radius:.3em;box-shadow:0 1px 0 var(--corde)}
+#menu [hidden]{display:none!important}
+#menu .lignes span{color:var(--brume);flex:none}#menu .lignes b{font-weight:600;text-align:right}
+#menu .lignes button:hover{background:rgba(255,255,255,.08);filter:none}
+.duo{display:flex;gap:.8em;align-items:center}#menu .duo button{font-size:1.2em;padding:.45em .9em;background:rgba(255,255,255,.12)}#menu .duo button:hover{background:rgba(255,255,255,.2)}
+#menu .duo .discret{background:none;color:var(--brume);margin-left:auto}.duo .version{margin:0 0 0 auto;color:var(--brume)}
+#menu .tip{font-size:1.05em;line-height:1.35;color:var(--brume);margin:0}#menu>.tip{margin-top:1em}#menu>.tip:empty,#menu .hors{display:none}#err{color:#FF9DB1!important}#chargerEtat{white-space:pre-line;color:var(--craie)!important}
+/* le cadre de la manette, et du clavier */
+.foyer,#menu button:focus-visible,#menu a:focus-visible,#end button:focus-visible,#pause button:focus-visible{outline:3px solid var(--or)!important;outline-offset:3px!important}
+#menu .lignes .foyer,#menu .lignes button:focus-visible{outline-offset:-2px!important;background:rgba(255,210,63,.12)}
+.touchesJoy{margin:1.4em 0 0;color:var(--brume);font-size:1.05em}kbd{font-family:'Barlow Condensed',sans-serif;font-weight:800;background:rgba(255,255,255,.14);color:var(--craie);border:0;border-radius:.3em;padding:.05em .5em;margin:0 .15em 0 .9em}.touchesJoy kbd:first-child{margin-left:0}.tip kbd{margin:0 .15em;font-size:1em}
+/* aide */
+#aide .moves{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7em;margin:0 0 1em}#aide .mv{background:rgba(255,255,255,.08);border-radius:.4em;padding:.6em .7em;display:flex;align-items:center;gap:.6em;text-align:left}#aide .mv svg{width:3em;height:3em;margin:0;flex:none}#aide .mv .ico{width:2.7em;height:2.7em;margin:0}#aide .mv b{font-size:1.15em}#aide .mv span{font-size:1em;line-height:1.2;color:var(--brume)}#aide .tip+.tip{margin-top:.7em}
+/* atelier */
+.outils{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em}#menu .outils button,#menu .outils a{display:flex;align-items:center;gap:.6em;padding:.6em .8em;font-size:1.1em;background:rgba(255,255,255,.1)}#menu .outils button:hover,#menu .outils a:hover{background:rgba(255,255,255,.18)}.outils svg{width:1.4em;height:1.4em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.puces{display:flex;flex-wrap:wrap;gap:.45em}#menu .puces button{font-size:1em;padding:.4em .75em;background:rgba(255,255,255,.07);color:var(--brume)}#menu .puces button:hover{color:#fff}
+/* fin de partie : à gauche, le boxeur reste libre à droite */
+body[data-ecran=end] #ov{padding:0;justify-content:flex-start;align-items:stretch;background:linear-gradient(90deg,rgba(9,13,26,.94) 0,rgba(9,13,26,.82) 30%,rgba(9,13,26,0) 62%)}
+#end{width:min(30em,100%);padding:5vh 2em 5vh clamp(20px,6vw,9em);box-sizing:content-box;display:flex;flex-direction:column;justify-content:center;gap:.9em;overflow:auto}
+#end h1{font-size:4.2em;line-height:.9;font-weight:800;margin:0}#end p{margin:0;font-size:1.25em;color:var(--brume)}#end p:empty{display:none}
+#eC{display:grid;grid-template-columns:repeat(2,auto);justify-content:start;gap:.5em 2.6em;margin:.2em 0}#eC:empty{display:none}#eC dd{margin:0;font-size:3.4em;font-weight:800;line-height:1}#eC dt{font-size:1.1em;color:var(--brume)}#eC div{display:flex;flex-direction:column}
+#end .row{gap:.8em;margin:0;flex-wrap:nowrap}#end .go{flex:1 1 auto;width:auto}#end .alt,#pause .alt{background:rgba(255,255,255,.14);color:#fff;font-size:2em;padding:.42em .8em}
+#end .fichiers{flex-wrap:wrap}#end .fichiers button{font-size:1.05em;color:var(--brume);text-decoration:underline;padding:.2em 0}#end .fichiers:not(:has(>button:not([hidden]))){display:none}
+/* pause */
+#pause{background:rgba(9,13,26,.84);zoom:1!important;z-index:6}#pause .big{font-size:5.4em;font-weight:800;text-shadow:none}#pause .row{gap:.9em;justify-content:center;margin-top:1.6em}#pause .go{width:auto}
+/* messages de départ */
+#mBig,#mSub{font-family:'Barlow Condensed',sans-serif;text-shadow:0 2px 18px rgba(0,0,0,.6)}#mBig{font-size:clamp(48px,15vh,240px);line-height:.95}#mSub{font-size:clamp(20px,4vh,64px);font-weight:600}#msg{zoom:1!important}
+body[data-ecran=msg]:not(.enjeu) #ov{background:rgba(9,13,26,.5)}
+body[data-ecran=menu] #dbg,body[data-ecran=menu] #dbg2,body[data-ecran=menu] #etat{display:none}
+@media (max-width:760px),(max-height:480px){#menu,#end{--u:clamp(13px,3.4vh,18px)}#menu h1{font-size:3.6em}#menu{justify-content:flex-start}}
+body:not([data-jeu=boxe]) .que-boxe,body:not([data-jeu=rythme]) .que-rythme{display:none}
+#menu .lignes b::first-letter{text-transform:uppercase}.tip kbd:first-of-type{margin-left:.15em}
+#etat{display:none}body:has(#labo:not([hidden])) #etat{display:block}
+/* pendant le combat, les images des caméras se font plus petites : elles ne touchent plus les barres de vie */
+body.joue #dbg{width:clamp(120px,13vw,300px)}body.joue #dbg2{--l:clamp(120px,13vw,300px)}
+/* en rythme, la piste de droite doit rester dégagée */
+body.joue[data-jeu=rythme] #dbg{display:none}

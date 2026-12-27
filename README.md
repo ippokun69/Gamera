@@ -1,6 +1,6 @@
-# Gamera — La course des 3 couloirs
+# Gamera
 
-Jeu de course à trois couloirs qui se joue avec le corps, devant la télé.
+Boxe, rythme et course : trois jeux qui se jouent avec le corps, devant une simple webcam.
 La caméra du téléphone (ou une webcam) repère le squelette du joueur grâce à
 [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) :
 tout est calculé dans le navigateur, aucune image n'est envoyée.
@@ -187,6 +187,15 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
+
+## Version 77 : la démo
+
+- **Menu refait** : un écran d'accueil (jeu, Jouer, adversaire, Joy-Con), une page Réglages avec l'essentiel, une page Comment jouer. Tous les outils de fabrication (Moi en 3D, animations, séance, labo, fichiers, IA…) sont rangés dans Réglages > Atelier.
+- **Joy-Con dans les menus** (`navigation.js`, boutons lus dans `joycon.js`) : stick ou croix pour choisir, A pour valider, B pour revenir, + ou − pour jouer et pour la pause, A pour écourter le repos entre deux rounds. Pendant le combat, seuls + et − agissent. Les flèches du clavier font pareil.
+- **Départ rapide** : plus de pose bras tendus. Le jeu attend de voir le joueur puis compte 3, 2, 1 (environ 2 s) en mémorisant sa position. La garde et l'allonge s'apprennent toutes seules en combat et sont retenues (`bras.js`, `memoire`). Rejoué sur cinq vrais combats : sur quatre, le bras du personnage s'étend franchement pour 88 frappes fortes sur 141, contre 35 avec l'ancienne calibration.
+- La détection et le ring se chargent pendant que le joueur est au menu. Le réglage du premier lancement passe d'environ 20 s à 7 s.
+- Écran de fin en quatre chiffres, pause plus claire, bouton pause hors de la barre de vie, caméra plus petite en combat et cachée en rythme (elle couvrait la piste de droite).
+- Police Barlow Condensed fournie avec le jeu : plus rien n'est demandé à Google Fonts.
 
 ## Version 76 : coups refaits, la 2e caméra sert en combat
 

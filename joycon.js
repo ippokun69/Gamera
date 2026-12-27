@@ -18,7 +18,9 @@ export const creerHorloge=()=>{
   };
 };
 export const possible=()=>'hid'in navigator;
-export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{},surEtat=()=>{},surBrut=()=>{},surJournal=()=>{}}){
+// masques : octet propre à la manette, puis octet partagé (moins, plus, sticks enfoncés)
+const BOUTONS_D=[[1,'Y'],[2,'X'],[4,'B'],[8,'A'],[64,'R'],[128,'ZR'],[512,'plus'],[1024,'stick']],BOUTONS_G=[[1,'bas'],[2,'haut'],[4,'droite'],[8,'gauche'],[64,'L'],[128,'ZL'],[256,'moins'],[2048,'stick']];
+export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{},surEtat=()=>{},surBrut=()=>{},surJournal=()=>{},surBouton=()=>{}}){
   const M={G:null,D:null};
   const envoyer=async(m,id,octets)=>{m.n=(m.n+1)&15;try{await m.app.sendReport(id,new Uint8Array([m.n,...octets]));m.echecs=0;return true}catch(e){m.echecs++;m.erreurs++;return false}};
   // Un ordre peut se perdre en Bluetooth : on attend la réponse de la manette, et on le répète si elle ne vient pas.
@@ -58,6 +60,8 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
         else{const dx=x-j.cx,dy=y-j.cy;j.rx=Math.max(j.rx,Math.min(1700,Math.abs(dx)));j.ry=Math.max(j.ry,Math.min(1700,Math.abs(dy)));const a=dx/(j.rx*.94),b=dy/(j.ry*.94),l=lon(a,b),k=l<.2?0:Math.min(1,(l-.2)/.75)/l;j.x=a*k;j.y=b*k}
       }
     }
+    // Boutons : on ne prévient qu'au moment où l'un d'eux s'enfonce.
+    { const g=m.main==='G',b=v.getUint8(g?4:2)|v.getUint8(3)<<8,neufs=b&~(m.boutons??b);m.boutons=b;if(neufs)for(const[k,nom]of g?BOUTONS_G:BOUTONS_D)if(neufs&k)surBouton(nom,m.main) }
     m.vu=now;const recu=ev.timeStamp>0&&ev.timeStamp<=now&&now-ev.timeStamp<1000?ev.timeStamp:now;m.recus.push(recu);while(recu-m.recus[0]>2000)m.recus.shift();
     // Horloge régulière seulement si presque tous les rapports arrivent ; sinon on se fie à l'heure d'arrivée.
     const hr=m.horloge(recu),h=m.recus.length>100?hr:{t:recu,pas:5};surRapport(m.main,recu,v.getUint8(0));

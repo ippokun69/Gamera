@@ -2,13 +2,13 @@
 // Fichiers du jeu : réseau d'abord (pour recevoir les mises à jour), cache si pas de réseau.
 // Fichiers de l'IA (MediaPipe, polices) : cache d'abord, car ils ne changent pas.
 
-const VERSION = 'v76';
+const VERSION = 'v77';
 const CACHE = `gamera-${VERSION}`;
 const APP = [
-  './', './index.html', './style.css', './jeu.js', './rythme.js','./coach.js', './ring.js', './zones.js', './duel.js', './defense.js', './postures.js', './dosage.js', './acteur.js', './film.js', './seconde.js', './adversaires.js', './sons.js', './fusion3d.js', './decor/salle-boxe.jpg', './decor/arene.jpg', './decor/stade.jpg', './coups.js', './comparer.js', './avatar.js', './joycon.js', './joycon.html', './deux-cameras.html', './deux-cameras.js', './test-joycon.js', './bras.js', './profondeur.js', './poids-profondeur.js', './aimant.js', './poses-boxe.js', './modele.js', './animations.js', './animations-boxe.js', './modele/boxeur.glb', './modele/boxeur-realiste.glb', './modele/boxeur-pbr.glb', './base-coups.js', './detection.js', './ia.js',
+  './', './index.html', './style.css', './jeu.js', './rythme.js','./coach.js', './ring.js', './zones.js', './duel.js', './defense.js', './postures.js', './dosage.js', './acteur.js', './film.js', './seconde.js', './adversaires.js', './sons.js', './fusion3d.js', './navigation.js', './decor/titre.jpg', './polices/barlow-condensed-latin-600-normal.woff2', './polices/barlow-condensed-latin-800-normal.woff2', './decor/salle-boxe.jpg', './decor/arene.jpg', './decor/stade.jpg', './coups.js', './comparer.js', './avatar.js', './joycon.js', './joycon.html', './deux-cameras.html', './deux-cameras.js', './test-joycon.js', './bras.js', './profondeur.js', './poids-profondeur.js', './aimant.js', './poses-boxe.js', './modele.js', './animations.js', './animations-boxe.js', './modele/boxeur.glb', './modele/boxeur-realiste.glb', './modele/boxeur-pbr.glb', './base-coups.js', './detection.js', './ia.js',
   './manifest.webmanifest', './icons/icone-192.png', './icons/icone-512.png',
 ];
-const EXTERNES = ['cdn.jsdelivr.net', 'storage.googleapis.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const EXTERNES = ['cdn.jsdelivr.net', 'storage.googleapis.com'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(APP)).then(() => self.skipWaiting()));

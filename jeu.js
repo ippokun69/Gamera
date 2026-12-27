@@ -1,21 +1,22 @@
-import * as D from './detection.js?v=76';
-import {creerRythme} from './rythme.js?v=76';
-import {creerRing} from './ring.js?v=76';
-import {creerDuel,ATTAQUES,VOL,RETOUR} from './duel.js?v=76';
-import {creerActeur,IMPACT} from './acteur.js?v=76';
-import {creerDefense} from './defense.js?v=76';
-import {allure,doser,estCoup,lire as lireDosage,regler as reglerDosage} from './dosage.js?v=76';
-import {creerFilm,possible as filmPossible} from './film.js?v=76';
-import {STYLES,NOMS_STYLE} from './adversaires.js?v=76';
-import {creerSons} from './sons.js?v=76';
-import {creerFusion} from './fusion3d.js?v=76';
-import {creerSeconde,possible as secondePossible} from './seconde.js?v=76';
-import {creerJoycons,possible as joyconPossible} from './joycon.js?v=76';
-import {COUPS as A_COPIER,modeleDe,mesure,comparer} from './comparer.js?v=76';
-import {creerMocap,creerStable} from './bras.js?v=76';
-import {creerAimant} from './aimant.js?v=76';
-import {BASE} from './base-coups.js?v=76';
-import {creerCoups,exemple,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=76';
+import * as D from './detection.js?v=77';
+import {creerRythme} from './rythme.js?v=77';
+import {creerRing} from './ring.js?v=77';
+import {creerDuel,ATTAQUES,VOL,RETOUR} from './duel.js?v=77';
+import {creerActeur,IMPACT} from './acteur.js?v=77';
+import {creerDefense} from './defense.js?v=77';
+import {allure,doser,estCoup,lire as lireDosage,regler as reglerDosage} from './dosage.js?v=77';
+import {creerFilm,possible as filmPossible} from './film.js?v=77';
+import {STYLES,NOMS_STYLE} from './adversaires.js?v=77';
+import {creerSons} from './sons.js?v=77';
+import {creerFusion} from './fusion3d.js?v=77';
+import {creerSeconde,possible as secondePossible} from './seconde.js?v=77';
+import {creerJoycons,possible as joyconPossible} from './joycon.js?v=77';
+import {COUPS as A_COPIER,modeleDe,mesure,comparer} from './comparer.js?v=77';
+import {creerMocap,creerStable} from './bras.js?v=77';
+import {creerNavigation} from './navigation.js?v=77';
+import {creerAimant} from './aimant.js?v=77';
+import {BASE} from './base-coups.js?v=77';
+import {creerCoups,exemple,exemplesDeSeance,definirBase,fabriquer,demo,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=77';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -157,7 +158,7 @@ const drawObj=o=>{
     c.fillStyle='#1B2A41';c.beginPath();c.arc(-u*.23,-u*.14+b,u*.08,0,7);c.arc(u*.23,-u*.14+b,u*.08,0,7);c.fill();
     c.strokeStyle='#1B2A41';c.lineWidth=Math.max(1,u*.07);c.lineCap='round';c.beginPath();c.moveTo(-u*.45,-u*.42+b);c.lineTo(-u*.12,-u*.32+b);c.moveTo(u*.45,-u*.42+b);c.lineTo(u*.12,-u*.32+b);c.stroke();
     c.fillStyle='#1B2A41';rr(-u*.3,u*.2+b,u*.6,u*.2,u*.08);c.fill();c.fillStyle='#fff';c.fillRect(-u*.2,u*.2+b,u*.12,u*.09);c.fillRect(u*.08,u*.2+b,u*.12,u*.09);
-    if(o.ko){c.fillStyle='#FFD23F';c.font=`800 ${u*.6}px 'Baloo 2',sans-serif`;c.textAlign='center';c.fillText('POW !',0,-u*1.3);c.textAlign='left'}
+    if(o.ko){c.fillStyle='#FFD23F';c.font=`800 ${u*.6}px 'Barlow Condensed',sans-serif`;c.textAlign='center';c.fillText('POW !',0,-u*1.3);c.textAlign='left'}
     c.restore();return}
   if(o.k==='mur'){const w=u*1.75,h=u*2.3;c.fillStyle='#F9A03F';rr(x-w/2,y-h,w,h,u*.25);c.fill();c.fillStyle='#FFE3B8';rr(x-w*.36,y-h*.82,w*.72,h*.32,u*.12);c.fill();c.fillStyle='#1B2A41';c.beginPath();c.arc(x-w*.25,y-h*.12,u*.12,0,7);c.arc(x+w*.25,y-h*.12,u*.12,0,7);c.fill()}
 };
@@ -186,7 +187,7 @@ const heart=(x,y,s,on)=>{c.fillStyle=on?'#EE4266':'rgba(255,255,255,.55)';c.begi
 const drawHud=()=>{
   if(G.mode!=='play'&&G.mode!=='pause')return;
   const s=Math.max(22,Math.min(W,H)*.06);
-  c.font=`800 ${s}px 'Baloo 2',sans-serif`;c.textBaseline='top';
+  c.font=`800 ${s}px 'Barlow Condensed',sans-serif`;c.textBaseline='top';
   c.fillStyle='rgba(27,42,65,.82)';rr(12,12,s*6.4,s*1.4,s*.5);c.fill();c.fillStyle='rgba(27,42,65,.82)';rr(W-24-s*2.6,10,s*2.6+12,s*1.4,s*.5);c.fill();
   c.fillStyle='#fff';c.fillText(`${Math.floor(G.dist)} m`,s*.6,12+s*.18);
   c.fillStyle='#FFD23F';c.beginPath();c.arc(s*4.3,12+s*.7,s*.36,0,7);c.fill();c.fillStyle='#fff';c.fillText(`${G.coins}`,s*4.85,12+s*.18);
@@ -232,7 +233,7 @@ const drawConsigne=()=>{
     else{const l=G.lane===0?2:0;t=l?'Tout à droite !':'Tout à gauche !';ic=[l?'droite':'gauche']}
   }
   const pres=1-o.d/.72,s=Math.min(W,H)*(o.k==='mur'?.05+.022*pres:tot?.042:.078),cx=W/2,cy=Math.max(H*.17,88);
-  c.font=`800 ${s}px 'Baloo 2',sans-serif`;c.textBaseline='middle';c.textAlign='center';
+  c.font=`800 ${s}px 'Barlow Condensed',sans-serif`;c.textBaseline='middle';c.textAlign='center';
   const tw=c.measureText(t).width,w=tw+s*(ic.length>1?4.4:3.4),dec=ic.length>1?0:s*.8;
   c.fillStyle=tot?'rgba(27,42,65,.88)':ACTIONS[o.k][0];rr(cx-w/2,cy-s*.85,w,s*1.7,s*.85);c.fill();c.strokeStyle='#fff';c.lineWidth=s*.09;c.stroke();
   c.fillStyle='#fff';c.fillText(t,cx+dec,cy+s*.06);
@@ -329,7 +330,7 @@ const montrerCam2=()=>{
   const v=seconde&&camOn&&(G.mode==='perso'||voirCam&&!$('dbg').hidden)?seconde.video:null;if(dbg2.hidden===!!v)dbg2.hidden=!v;dbg2.classList.toggle('perso',G.mode==='perso');if(!v)return;const n=performance.now();if(n-tCam2<33)return;tCam2=n;
   const h=Math.round(dbg2.width*v.videoHeight/v.videoWidth)||240;if(dbg2.height!==h)dbg2.height=h;d2.save();d2.translate(dbg2.width,0);d2.scale(-1,1);d2.drawImage(v,0,0,dbg2.width,h);const p=seconde.points;
   if(p){d2.strokeStyle='#8FD3FF';d2.lineWidth=3;d2.lineCap='round';d2.beginPath();for(const[a,b]of OS){const A=p[a],B=p[b];if(!A||!B||A[2]<.4||B[2]<.4)continue;d2.moveTo(A[0]*dbg2.width,A[1]*h);d2.lineTo(B[0]*dbg2.width,B[1]*h)}d2.stroke()}d2.restore();
-  if(!seconde.voit){d2.fillStyle='rgba(16,21,42,.72)';d2.fillRect(0,h*.36,dbg2.width,h*.28);d2.fillStyle='#FFD23F';d2.font=`700 ${Math.round(dbg2.width*.052)}px 'Baloo 2',sans-serif`;d2.textAlign='center';d2.textBaseline='middle';d2.fillText('Elle ne te voit pas.',dbg2.width/2,h*.45);d2.fillText('Déverrouille le téléphone ?',dbg2.width/2,h*.55)}
+  if(!seconde.voit){d2.fillStyle='rgba(16,21,42,.72)';d2.fillRect(0,h*.36,dbg2.width,h*.28);d2.fillStyle='#FFD23F';d2.font=`700 ${Math.round(dbg2.width*.052)}px 'Barlow Condensed',sans-serif`;d2.textAlign='center';d2.textBaseline='middle';d2.fillText('Elle ne te voit pas.',dbg2.width/2,h*.45);d2.fillText('Déverrouille le téléphone ?',dbg2.width/2,h*.55)}
 };
 // Avant le combat : on l'ouvre si elle est là. Si elle manque, on joue normalement.
 const preparerCam2=async()=>{
@@ -340,7 +341,7 @@ const debutFilm=()=>{combatFilme=null;$('bFilm').hidden=$('bMesures').hidden=tru
   if(seance&&seconde&&cam2)seance.images2=[]};
 const finFilm=async()=>{
   if(!film.actif)return;const s=seance&&seance.combat?seance:null;if(s){s.actif=false;seance=null}const e=film.evenements(),video=await film.arreter();if(!video)return;
-  combatFilme={video,date:new Date().toISOString().slice(0,16).replace(/[:T]/g,'-'),mesures:s?{format:'gamera-combat-1',version:76,garde:gaucher?'gaucher':'droitier',aspect:+aspect().toFixed(3),vue:vueFps?'fps':'3e',sensibilite:sensi,profil:!!profilCoups,seances:nbSeances(),ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),ips:fps},bilan:{score:duel.B.score,touches:duel.B.reussis,bloques:duel.B.bloques,feintes:duel.B.feintes,issue:duel.B.issue,esquives:duel.B.esquives,parades:duel.B.parades,pris:duel.B.pris,contres:duel.B.contres},evenements:e,calib:{longueurs:mocap.longueurs,ref:mocap.ref},impacts:s.impacts||[],vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],images:s.images,...(s.images2&&s.images2.length>60?{camera2:{nom:seconde.nom,taille:seconde.taille(),precision:1e4,ips:seconde.ips},images2:s.images2}:{})}:null};
+  combatFilme={video,date:new Date().toISOString().slice(0,16).replace(/[:T]/g,'-'),mesures:s?{format:'gamera-combat-1',version:77,garde:gaucher?'gaucher':'droitier',aspect:+aspect().toFixed(3),vue:vueFps?'fps':'3e',sensibilite:sensi,profil:!!profilCoups,seances:nbSeances(),ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),ips:fps},bilan:{score:duel.B.score,touches:duel.B.reussis,bloques:duel.B.bloques,feintes:duel.B.feintes,issue:duel.B.issue,esquives:duel.B.esquives,parades:duel.B.parades,pris:duel.B.pris,contres:duel.B.contres},evenements:e,calib:{longueurs:mocap.longueurs,ref:mocap.ref},impacts:s.impacts||[],vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],images:s.images,...(s.images2&&s.images2.length>60?{camera2:{nom:seconde.nom,taille:seconde.taille(),precision:1e4,ips:seconde.ips},images2:s.images2}:{})}:null};
   $('bFilm').textContent=`Télécharger la vidéo (${Math.max(1,Math.round(video.size/1e6))} Mo)`;$('bFilm').hidden=false;$('bMesures').hidden=!combatFilme.mesures;
   if(cam2){const m=combatFilme.mesures,n=m&&m.images2?m.images2.length:0;$('bMesures').textContent=n?'Télécharger les mesures (2 caméras)':'Télécharger les mesures';if(!n)$('eS').textContent+=' · 2e caméra non enregistrée'}
 };
@@ -351,7 +352,10 @@ requestAnimationFrame(loop);
 
 /* ---------- écrans ---------- */
 const ov=$('ov'),menu=$('menu'),msg=$('msg'),end=$('end');
-const screen=n=>{if(n==='menu'){fermerCombat3();if(rythme.B.enPause)rythme.pause(false);rythme.arreter()}ov.hidden=n==='none';menu.hidden=n!=='menu';msg.hidden=n!=='msg';end.hidden=n!=='end'};
+const screen=n=>{document.body.dataset.ecran=n;if(n==='menu'){sousMenu('mAccueil');fermerCombat3();if(rythme.B.enPause)rythme.pause(false);rythme.arreter()}ov.hidden=n==='none';menu.hidden=n!=='menu';msg.hidden=n!=='msg';end.hidden=n!=='end';if(n!==ecranVu){ecranVu=n;nav?.ecran()}};
+var ecranVu='',nav=null;
+const ECRANS=['mAccueil','mReglages','mAide','mAtelier'];
+const sousMenu=id=>{for(const e of ECRANS)$(e).hidden=e!==id;document.body.dataset.menu=id;const f=$('filmTip');f.classList.toggle('hors',id!=='mAccueil');menu.scrollTop=0;nav?.ecran()};
 const say=(a,b='')=>{screen('msg');$('mBig').textContent=a;$('mSub').textContent=b};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 // Combat à la 3e personne : la scène 3D passe derrière le jeu, qui ne dessine plus que les cibles et les points.
@@ -361,7 +365,7 @@ var coach3=null,coachPret=null;
 const fermerCoach=()=>{if(!coach3)return;coach3=null;avatar.vueCoach=false;avatar.gantsCoach=null;const p=$('persoVue');p.classList.remove('fond');$('perso').prepend(p);avatar.remise();majMiroir()};
 const ouvrirCoach=async()=>{
   if(coach3)return;if(!(await preparerAvatar())||!avatar.aModele){$('err').textContent='';return}
-  try{if(!coachPret){const[m,k]=await Promise.all([import('./animations.js?v=76'),import('./coach.js?v=76')]);coachPret=k.creerCoach(m.creerLecteur(avatar.V),ANIM_COUP)}}catch(e){console.warn('[coach]',e);return}
+  try{if(!coachPret){const[m,k]=await Promise.all([import('./animations.js?v=77'),import('./coach.js?v=77')]);coachPret=k.creerCoach(m.creerLecteur(avatar.V),ANIM_COUP)}}catch(e){console.warn('[coach]',e);return}
   avatar.remise();avatar.guide=null;avatar.vueCoach=true;coach3=coachPret;const p=$('persoVue');p.classList.add('fond');document.body.insertBefore(p,cv);t3=performance.now();
 };
 const dessinerCoach=()=>{
@@ -373,7 +377,7 @@ const dessinerCoach=()=>{
 const fermerCombat3=()=>{fermerCoach();if(!combat3)return;combat3=false;sons.arreter();avatar.vue3=false;avatar.sortir();const p=$('persoVue');p.classList.remove('fond');$('perso').prepend(p);avatar.remise();majMiroir()};
 const ouvrirCombat3=async()=>{
   if(combat3)return;if(!(await preparerAvatar())||!avatar.aModele){$('err').textContent='';return}
-  try{await avatar.preparerAdversaire(boxeurs[boxeur==='classique'?'pbr':'classique']);if(!lecteurAdv){const m=await import('./animations.js?v=76');lecteurAdv=m.creerLecteur(avatar.V);lecteurMoi=m.creerLecteur(avatar.V)}}catch(e){console.warn('[combat 3D]',e);return}
+  try{await avatar.preparerAdversaire(boxeurs[boxeur==='classique'?'pbr':'classique']);if(!lecteurAdv){const m=await import('./animations.js?v=77');lecteurAdv=m.creerLecteur(avatar.V);lecteurMoi=m.creerLecteur(avatar.V)}}catch(e){console.warn('[combat 3D]',e);return}
   // vu de dos, la main gauche du joueur doit être à gauche de l'écran : c'est la vue sans miroir
   avatar.remise();avatar.inverser(true);avatar.gaucher=gaucher;avatar.guide=null;avatar.vue3=combat3=true;ring.reset();niveauVu=1;avatar.entrer(ring);avatar.acteur=creerActeur({V:avatar.V,lecteur:lecteurMoi,anims:()=>gestesFilmes?ANIM_MOI:ANIM_COUP,...avatar.outils});boxe=duel;duel.reset();avatar.fps=vueFps;duel.brancher({son:(n,...a)=>sons[n](...a),partir:cote=>avatar.acteur&&avatar.acteur.partir(cote),frapper:(...a)=>avatar.frapper3(...a),allure:(cote,type,vif,avance)=>avatar.acteur?allure(avatar.acteur.choisir(type,cote,!!avatar.gaucher),vif,avance):null,contact:(...a)=>avatar.contact3(...a),encaisser:(...a)=>avatar.encaisser(...a),defense:lireDefense,recevoir:(type,cote,quoi)=>{avatar.recevoir(type,cote,quoi);ring.pousse(quoi==='bloque'?.7:1.6)}},(cote,ms,f)=>{if(cote)joy.vibrer(cote<0?'G':'D',ms,f);else for(const k of['G','D'])joy.vibrer(k,ms,f)});defense.remise();poseAdv=null;const p=$('persoVue');p.classList.add('fond');document.body.insertBefore(p,cv);t3=performance.now();
 };
@@ -456,27 +460,32 @@ $('bDecor').addEventListener('click',async()=>{await chargerMonDecor();const l=D
 $('bMonDecor').addEventListener('click',()=>$('fDecor').click());
 $('fDecor').addEventListener('change',async()=>{const f=$('fDecor').files[0];$('fDecor').value='';if(!f)return;$('err').textContent='';monDecor=f;try{(await coffre('readwrite')).put(f,'image')}catch(e){}choisirDecor('perso');beep(700,.08,'triangle',.05)});
 $('bVue3').addEventListener('click',changerVue);majVue3();
-const countdown=async(text,sub,n)=>{for(let i=n;i>0;i--){say(`${text} ${i}`,sub);beep(440,.08,'triangle');await sleep(1000)}};
+const countdown=async(text,sub,n,ms=1000)=>{for(let i=n;i>0;i--){say(`${text} ${i}`,sub);beep(440,.08,'triangle');await sleep(ms)}};
 
-const play=async()=>{document.activeElement?.blur?.();reset();boxe.reset();gestesCombat.length=0;if(G.jeu==='boxe'&&enRythme){if(combat3)fermerCombat3();await ouvrirCoach()}else if(G.jeu==='boxe'){fermerCoach();await ouvrirCombat3();if(combat3)avatar.libre=false;if(!combat3){screen('menu');$('err').textContent='Le combat 3D n’a pas pu démarrer. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return}}else fermerCombat3();await preparerCam2();await countdown('Prêt ?',G.jeu==='boxe'?(G.input==='cam'?'Poings levés. Bleu : esquive ou protège-toi':PC?'Coups : A Z E R T et Q S D F G · Esquive : W X B · Garde basse : Espace':'Touche, ou glisse pour crochet et uppercut'):G.input==='cam'?'Reste au centre, debout':(matchMedia('(pointer:coarse)').matches?'Glisse le doigt : gauche, droite, haut, bas':'Flèches pour jouer · Échap pour la pause'),3);beep(880,.2,'triangle');screen('none');G.mode='play';debutFilm()};
+const play=async()=>{document.activeElement?.blur?.();reset();boxe.reset();gestesCombat.length=0;if(G.jeu==='boxe'&&enRythme){if(combat3)fermerCombat3();await ouvrirCoach()}else if(G.jeu==='boxe'){fermerCoach();await ouvrirCombat3();if(combat3)avatar.libre=false;if(!combat3){screen('menu');$('err').textContent='Le combat 3D n’a pas pu démarrer. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return}}else fermerCombat3();if(G.input==='cam'){const p2=preparerCam2();p2.then(()=>{if(G.mode==='menu')seconde?.fermer()});if(seconde&&cam2&&!seconde.active)await Promise.race([p2,sleep(2500)]);if(!(await sePlacer(true))){fermerCombat3();fermerCoach();G.mode='menu';seconde?.fermer();screen('menu');return}}else{seconde?.fermer();await countdown('Prêt ?',G.jeu==='boxe'?(PC?'Coups : A Z E R T et Q S D F G · Esquive : W X B · Garde basse : Espace':'Touche, ou glisse pour crochet et uppercut'):(PC?'Flèches pour jouer · Échap pour la pause':'Glisse le doigt : gauche, droite, haut, bas'),3,700)}mocap.auto=G.jeu==='boxe'&&!enRythme&&G.input==='cam';beep(880,.2,'triangle');screen('none');G.mode='play';debutFilm()};
+const chiffres=l=>{$('eC').innerHTML=l.map(([v,un,des])=>`<div><dd>${v}</dd><dt>${v>1?des:un}</dt></div>`).join('')};
 const over=()=>{
+  if(mocap.auto){mocap.auto=false;try{localStorage.setItem('c3c-bras',JSON.stringify(mocap.memoire()))}catch(e){}}
   finFilm();if(enRythme){if(rythme.B.enPause)rythme.pause(false);rythme.arreter()}
   if(G.jeu==='boxe'){
     G.mode='over';const b=boxe.B;if(combat3&&G.input==='cam')avatar.libre=true;let r=0;const cle=enRythme?'c3c-record-rythme':'c3c-record-boxe';try{r=+localStorage.getItem(cle)||0;if(b.score>r)localStorage.setItem(cle,b.score)}catch(e){}
-    beep(880,.3,'triangle');$('eT').textContent=b.score>r&&b.score>0?'Nouveau record !':enRythme?'Fin de la musique !':'Fin du combat !';
-    $('eS').textContent=`${b.score} points${enRythme?'':` · ${b.kos} K.-O.`} · ${b.reussis} coup${b.reussis>1?'s':''} : ${b.notes.parfait} parfait${b.notes.parfait>1?'s':''}, ${b.notes.bien} bien, ${b.notes.presque} presque, ${b.notes.touche} ${enRythme?'OK':b.notes.touche>1?'touchés':'touché'} · ${b.rates} ${enRythme?'cercle':'cible'}${b.rates>1?'s':''} raté${enRythme?'':'e'}${b.rates>1?'s':''} · meilleure série : ${b.meilleure}${b.forceMax?` · frappe la plus forte : ${b.forceMax.toFixed(1)} g`:''} · record : ${Math.max(r,b.score)} points`;
+    beep(880,.3,'triangle');$('eT').textContent=b.score>r&&b.score>0?'Nouveau record':'Bien joué';
+    chiffres(enRythme?[[b.reussis,'touché','touchés'],[b.notes.parfait,'parfait','parfaits'],[b.rates,'raté','ratés'],[b.meilleure,'meilleure série','meilleure série']]:[]);$('eStyle').textContent='';
+    $('eS').textContent=`${b.score} points · record ${Math.max(r,b.score)}`;
     if(b.duel){
-      const n=(v,un,des)=>`${v} ${v>1?des:un}`;$('eT').textContent={gagne:'Gagné par K.-O. !',perdu:'K.-O., tu as perdu','points+':'Gagné aux points !','points-':'Perdu aux points',egalite:'Match nul'}[b.issue]||'Fin du combat !';
-      $('eS').textContent=`${b.style?b.style.nom+' · round '+b.round+' · ':''}Tu as touché ${n(b.reussis,'fois','fois')}, dont ${n(b.contres,'contre réussi','contres réussis')} · ${n(b.esquives,'esquive','esquives')} · ${n(b.parades,'blocage','blocages')} · ${n(b.pris,'coup pris','coups pris')}${b.luiEsquives?` · il a lu ${n(b.luiEsquives,'coup','coups')}`:''}${b.forceMax?` · frappe la plus forte : ${b.forceMax.toFixed(1)} g`:''} · ${b.score} points (record : ${Math.max(r,b.score)})`;
+      $('eT').textContent={gagne:'Victoire par K.-O.',perdu:'K.-O. Défaite','points+':'Victoire aux points','points-':'Défaite aux points',egalite:'Match nul'}[b.issue]||'Combat arrêté';
+      $('eStyle').textContent=(b.style?`Contre ${b.style.nom.toLowerCase()} · `:'')+`round ${b.round}`;
+      chiffres([[b.reussis,'coup placé','coups placés'],[b.contres,'contre','contres'],[b.esquives+b.parades,'esquive ou blocage','esquives et blocages'],[b.pris,'coup pris','coups pris']]);
+      $('eS').textContent=`${b.score} points · record ${Math.max(r,b.score)}${b.forceMax?` · frappe la plus forte ${b.forceMax.toFixed(1).replace('.',',')} g`:''}`;
     }
-    screen('end');$('bRecal').hidden=G.input!=='cam';
-    if(G.input==='cam')setTimeout(()=>{let n=0;try{n=apprendreCombat()}catch(e){console.warn('[apprentissage]',e)}if(n&&G.mode==='over')$('eS').textContent+=` · le jeu a appris ${n} de tes coups`},120);
+    screen('end');
+    if(G.input==='cam')setTimeout(()=>{let n=0;try{n=apprendreCombat()}catch(e){console.warn('[apprentissage]',e)}},120);
     return;
   }
-  G.mode='over';G.best=Math.max(G.best,Math.floor(G.dist));try{localStorage.setItem('c3c-record',G.best)}catch(e){}$('eT').textContent=Math.floor(G.dist)>=G.best?'Nouveau record !':'Bien couru !';$('eS').textContent=`${Math.floor(G.dist)} m parcourus · ${G.coins} pièces · ${G.ennemis} ennemi${G.ennemis>1?'s':''} tapé${G.ennemis>1?'s':''}${viesIllimitees?` · ${G.touches} obstacle${G.touches>1?'s':''} touché${G.touches>1?'s':''}`:''} · record : ${G.best} m`;screen('end');$('bRecal').hidden=G.input!=='cam'};
+  G.mode='over';G.best=Math.max(G.best,Math.floor(G.dist));try{localStorage.setItem('c3c-record',G.best)}catch(e){}$('eT').textContent=Math.floor(G.dist)>=G.best?'Nouveau record':'Bien couru';$('eStyle').textContent='';chiffres([[Math.floor(G.dist),'mètre','mètres'],[G.coins,'pièce','pièces'],[G.ennemis,'monstre tapé','monstres tapés'],...(viesIllimitees?[[G.touches,'obstacle touché','obstacles touchés']]:[])]);$('eS').textContent=`Record ${G.best} m`;screen('end');$('bRecal').hidden=G.input!=='cam'};
 
 /* ---------- clavier (test) ---------- */
-const pause=()=>{if(G.mode==='play'){G.mode='pausePC';sons.public(0);$('pause').hidden=false}else if(G.mode==='pausePC'){G.mode='play';$('pause').hidden=true}};
+const pause=()=>{nav.ecran();if(G.mode==='play'){G.mode='pausePC';sons.public(0);$('pause').hidden=false}else if(G.mode==='pausePC'){G.mode='play';$('pause').hidden=true}};
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(G.mode==='play'&&document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
@@ -489,9 +498,10 @@ addEventListener('keydown',e=>{
   if(k==='escape'&&G.mode==='labo'){$('bLaboFin').click();return}
   if(k==='escape'&&(G.mode==='perso'||G.mode==='anim')){$('bPersoFin').click();return}
   if(k==='escape'&&(G.mode==='apprend'||G.mode==='seance')){$('bAppFin').click();return}
-  if(k==='escape'||k==='p'){if(G.mode==='play'||G.mode==='pausePC'){pause();e.preventDefault()}else if(G.mode==='over'){$('bMenu').click()}return}
+  if(k==='escape'||k==='p'){if(G.mode==='play'||G.mode==='pausePC'){pause();e.preventDefault()}else if(k==='escape')reculer();return}
   if(k==='enter'&&G.mode==='play'&&combat3&&duel.B.repos>0){duel.passer();e.preventDefault();return}
-  if(k==='enter'){if(G.mode==='menu'&&!menu.hidden){$('bCam').click();e.preventDefault()}else if(G.mode==='over'){$('bAgain').click();e.preventDefault()}return}
+  if(G.mode!=='play'&&zoneMenu()&&e.target.type!=='range'){const d={ArrowLeft:'gauche',ArrowRight:'droite',ArrowUp:'haut',ArrowDown:'bas'}[e.key];if(d){nav.aller(d);e.preventDefault();return}
+    if(k==='enter'&&!(document.activeElement&&zoneMenu().contains(document.activeElement))){nav.agir();e.preventDefault();return}}
   if(G.mode!=='play')return;
   if(G.jeu==='boxe'){if(e.key.startsWith('Arrow')){fleches.add(e.key);e.preventDefault()}return}
   if(e.key==='ArrowLeft')setLane(G.lane-1);
@@ -502,6 +512,14 @@ addEventListener('keydown',e=>{
   else return;
   e.preventDefault();
 });
+// ce que la manette ou les flèches commandent en ce moment ; rien pendant le combat, où le stick sert à se déplacer
+const zoneMenu=()=>!$('pause').hidden?$('pause'):!ov.hidden&&!end.hidden?end:!ov.hidden&&!menu.hidden?$(document.body.dataset.menu):!$('perso').hidden?$('perso'):!$('apprend').hidden?$('apprend'):!$('labo').hidden?$('labo'):null;
+const reculer=()=>{if(G.mode==='pausePC'){pause();return}if(depart&&depart.attend){depart.annule=true;return}if(G.mode==='over'){$('bMenu').click();return}if(G.mode==='perso'||G.mode==='anim'){$('bPersoFin').click();return}if(G.mode==='apprend'||G.mode==='seance'){$('bAppFin').click();return}if(G.mode==='labo'){$('bLaboFin').click();return}
+  if(!ov.hidden&&!menu.hidden&&document.body.dataset.menu!=='mAccueil')$(document.body.dataset.menu).querySelector('.retour').click()};
+nav=creerNavigation({zone:zoneMenu,retour:reculer,pause:()=>{if(G.mode==='play'||G.mode==='pausePC')pause();else if(G.mode==='menu'&&!menu.hidden&&!ov.hidden)$('bCam').click()},
+  valider:()=>{if(G.mode==='play'&&combat3&&duel.B.repos>0){duel.passer();return true}return false},
+  bip:n=>beep(n?460:520,.035,'triangle',.035),sentir:()=>{for(const c of['G','D'])if(joy.actif(c))joy.vibrer(c,22,.18)}});
+setInterval(()=>{if(zoneMenu())nav.stick(...joy.joystick())},33);
 $('bReprendre').addEventListener('click',pause);
 $('bPause').addEventListener('click',()=>{if(G.mode==='play')pause()});
 $('bQuitter').addEventListener('click',()=>{$('pause').hidden=true;over()});
@@ -520,8 +538,9 @@ cv.addEventListener('pointerup',e=>{
 cv.addEventListener('pointercancel',()=>{doigt=null});
 const PC=matchMedia('(pointer:fine)').matches;
 if(!PC)$('bKey').textContent='Tester au doigt';
-else{$('bKey').textContent='Jouer au clavier';$('bCam').title='Entrée'}
-$('bAide').addEventListener('click',()=>{const o=$('aide').hidden;$('aide').hidden=!o;$('bAide').setAttribute('aria-expanded',o)});
+else $('bKey').textContent='Jouer au clavier';
+for(const[b,e]of[['bAide','mAide'],['bReglages','mReglages'],['bAtelier','mAtelier']])$(b).addEventListener('click',()=>{beep(520,.05,'triangle',.05);sousMenu(e);nav.choix()});
+for(const b of document.querySelectorAll('.retour'))b.addEventListener('click',()=>{beep(420,.05,'triangle',.05);const d=document.body.dataset.menu,de={mAide:'bAide',mReglages:'bReglages',mAtelier:'bAtelier'}[d];sousMenu(d==='mAtelier'?'mReglages':'mAccueil');nav.montrer($(de))});
 
 /* ---------- caméra + MediaPipe ---------- */
 const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
@@ -561,6 +580,7 @@ let impact=null;const aimant=creerAimant();try{const f=localStorage.getItem('c3c
 const mocap=creerMocap(aimant),stable=creerStable(),aspect=()=>V.videoWidth/Math.max(1,V.videoHeight);
 const joy=creerJoycons({
   surRapport:(c,t,n)=>{if(seance&&seance.actif)(seance.rapports=seance.rapports||[]).push([Math.round(t-seance.t0),c==='G'?0:1,n])},
+  surBouton:nom=>{if(nom!=='stick'||G.mode!=='over')nav.bouton(nom)},
   surDonnee:(c,t,b)=>{mocap.J[c].capteur(t,b);if(seance&&seance.actif)(seance.imu=seance.imu||[]).push([Math.round(t-seance.t0),c==='G'?0:1,...b])},
   surImpact:(c,x)=>{
     if(seance&&seance.actif)(seance.impacts=seance.impacts||[]).push([Math.round(x.t-seance.t0),c,+x.force.toFixed(1)]);
@@ -572,8 +592,8 @@ const joy=creerJoycons({
   surEtat:()=>{majJoy();if(['G','D'].some(c=>joy.M[c]&&joy.M[c].pret))setTimeout(()=>verifierSignal(false),300)}
 });
 const majJoy=()=>{
-  const n=c=>joy.M[c]&&joy.M[c].pret,l=['G','D'].filter(n);$('bJoy').lastChild.textContent=l.length===2?'Joy-Con ✓':l.length?`Joy-Con : + ${n('G')?'droite':'gauche'}`:'Joy-Con';
-  $('bJoy').setAttribute('aria-pressed',l.length===2);
+  const n=c=>joy.M[c]&&joy.M[c].pret,l=['G','D'].filter(n),bat=l.map(c=>joy.M[c].batterie).filter(v=>v!=null);$('joyVal').textContent=l.length===2?'connectées'+(bat.length&&Math.min(...bat)<=25?' · batterie faible':''):l.length?`ajouter la ${n('G')?'droite':'gauche'}`:'connecter';
+  $('touchesJoy').hidden=!l.length;$('bJoy').setAttribute('aria-pressed',l.length===2);
 };
 // La Joy-Con sent le coup (la main, le moment) ; l'image dit seulement lequel. Un coup que l'image seule jugeait trop
 // peu net est donc compté si la manette l'a senti au même moment.
@@ -627,7 +647,7 @@ const dessinerAvancee=(x,k,p)=>{
     const a=avancees[c],X=w.x*k.width,Y=w.y*k.height;
     x.fillStyle=a==null?'#C9D6E3':`hsl(${Math.round(210-210*Math.min(1,a))} 85% 52%)`;x.strokeStyle='#fff';x.lineWidth=1.5*u;x.beginPath();x.arc(X,Y,(5+(a||0)*9)*u,0,7);x.fill();x.stroke();
     if(a==null)continue;
-    x.font=`800 ${13*u}px 'Baloo 2',sans-serif`;x.textBaseline='alphabetic';x.textAlign='left';x.lineWidth=3*u;x.strokeStyle='#1B2A41';x.lineJoin='round';
+    x.font=`800 ${13*u}px 'Barlow Condensed',sans-serif`;x.textBaseline='alphabetic';x.textAlign='left';x.lineWidth=3*u;x.strokeStyle='#1B2A41';x.lineJoin='round';
     const t=`${Math.round(a*100)} %`,tw=x.measureText(t).width,tx=Math.max(2*u,Math.min(k.width-tw-2*u,X-tw/2)),ty=Math.max(14*u,Y-18*u);x.strokeText(t,tx,ty);x.fillStyle='#fff';x.fillText(t,tx,ty);
   }
 };
@@ -636,7 +656,7 @@ const dessinerSquelette=p=>{
   fondCamera(dx,dbg);
   // Derniers coups vus (vert) ou ignorés (gris), avec la raison.
   const nw=performance.now();
-  requestAnimationFrame(()=>{let y=dbg.height-8;dx.font="700 15px 'Baloo 2',sans-serif";dx.textBaseline='alphabetic';for(const e of derniersCoups){if(nw-e.t>4000)continue;const w=dx.measureText(e.txt).width+12;dx.fillStyle=e.ok?'rgba(60,150,50,.92)':'rgba(27,42,65,.85)';dx.fillRect(4,y-16,Math.min(w,dbg.width-8),21);dx.fillStyle='#fff';dx.fillText(e.txt,10,y,dbg.width-20);y-=24}});
+  requestAnimationFrame(()=>{let y=dbg.height-8;dx.font="700 15px 'Barlow Condensed',sans-serif";dx.textBaseline='alphabetic';for(const e of derniersCoups){if(nw-e.t>4000)continue;const w=dx.measureText(e.txt).width+12;dx.fillStyle=e.ok?'rgba(60,150,50,.92)':'rgba(27,42,65,.85)';dx.fillRect(4,y-16,Math.min(w,dbg.width-8),21);dx.fillStyle='#fff';dx.fillText(e.txt,10,y,dbg.width-20);y-=24}});
   if(!p)return;
   dx.strokeStyle='#7BC950';dx.lineWidth=3;dx.lineCap='round';
   for(const [a,b] of OS){const A=p.points[a],B=p.points[b];if(A.v<.4||B.v<.4)continue;dx.beginPath();dx.moveTo(A.x*dbg.width,A.y*dbg.height);dx.lineTo(B.x*dbg.width,B.y*dbg.height);dx.stroke()}
@@ -763,13 +783,13 @@ const optimiser=async()=>{
   const avant=G.mode;G.mode='optim';
   const image=()=>new Promise(r=>rvfc?V.requestVideoFrameCallback(r):requestAnimationFrame(r));
   const ips=async ms=>{let n=0;const t=performance.now();while(performance.now()-t<ms){await image();n++}return n*1000/(performance.now()-t)};
-  const temps=async ms=>{await sleep(900);const l=[],t=performance.now();while(performance.now()-t<ms){await sleep(35);l.push(D.duree)}l.sort((a,b)=>a-b);return l[Math.floor(l.length*.8)]||99};
+  const temps=async ms=>{await sleep(500);const l=[],t=performance.now();while(performance.now()-t<ms){await sleep(35);l.push(D.duree)}l.sort((a,b)=>a-b);return l[Math.floor(l.length*.8)]||99};
   try{
-    if(D.mode==='CPU'){say('Réglage de la caméra','Passage sur la carte graphique');try{await D.changerMode('GPU')}catch(e){}}
-    say('Réglage de la caméra','1 sur 3 : nombre d’images par seconde');
-    await D.changerCadence(V,60);await sleep(900);let cam=await ips(1500);
-    say('Réglage de la caméra','2 sur 3 : modèle normal');await D.changerModele('full');const tF=await temps(1500);
-    say('Réglage de la caméra','3 sur 3 : modèle le plus précis (téléchargement la première fois)');const ok=D.mode==='GPU'&&await D.changerModele('heavy'),tH=ok?await temps(1500):99;
+    if(D.mode==='CPU'){say('Premier lancement','Je règle la caméra, quelques secondes');try{await D.changerMode('GPU')}catch(e){}}
+    say('Premier lancement','Je règle la caméra, quelques secondes');
+    await D.changerCadence(V,60);await sleep(600);let cam=await ips(900);
+    await D.changerModele('full');const tF=await temps(900);
+    const ok=D.mode==='GPU'&&await D.changerModele('heavy'),tH=ok?await temps(900):99;
     // Il faut finir chaque image avant la suivante, avec de la marge. À 60 images/s, un poing rapide est bien mieux suivi.
     const rapide=cam>45,lourd=tH<(rapide?12:24);
     if(rapide&&!lourd&&tF>13){await D.changerCadence(V,30);await sleep(500);cam=await ips(1000)}
@@ -780,7 +800,7 @@ const optimiser=async()=>{
     const conseils=[];if(moy<85)conseils.push('Image sombre : ajoute de la lumière devant toi, le flou diminuera.');if(brule>.12)conseils.push('Une zone est trop claire : ferme le rideau ou tourne-toi.');if(cam<=45)conseils.push('Ta webcam ne donne pas 60 images par seconde : les coups très rapides seront un peu flous.');
     reglage=`Capture : ${Math.round(cam)} images par seconde, ${D.mode==='GPU'?'carte graphique':'processeur (plus lent)'}, modèle ${prend==='heavy'?'très précis':'normal'} (${Math.round(prend==='heavy'?tH:tF)} ms par image). ${conseils.join(' ')||'Lumière correcte.'}`;
     try{localStorage.setItem('c3c-reglage2',reglage)}catch(e){}
-    beep(880,.2,'triangle');say('Caméra réglée',reglage);await sleep(5500);
+    beep(880,.2,'triangle');if(conseils.length&&brule>.12||moy<85){say('Un conseil',conseils[0]);await sleep(2600)}
   }finally{G.mode=avant;lissage=null;coups.remise()}
 };
 // Pendant que les bras sont tendus : attend que chaque manette soit à la verticale et envoie des mesures (6 s au plus).
@@ -794,6 +814,32 @@ const verifierManettes=async l=>{
 let calPose=false;
 // Longueurs des os du personnage : celles du joueur (en largeurs d'épaules, le torse valant 1,85 largeur).
 const majMesures=()=>{const L=mocap.longueurs;avatar.mesures=Object.fromEntries(['G','D'].map(c=>[c,{haut:L[c][0]*1.85,avant:L[c][1]*1.85}]))};
+// Mise en place rapide : dès que le joueur est vu, 3, 2, 1, et sa position est mémorisée pendant le décompte.
+// L'allonge et la garde ne se mesurent plus bras tendus : le jeu les apprend pendant les combats (voir bras.js) et les retient.
+try{mocap.reprendre(JSON.parse(localStorage.getItem('c3c-bras')))}catch(e){}
+var depart=null;
+const milieu=l=>{l=l.slice().sort((a,b)=>a-b);return l[l.length>>1]};
+const memoriserPlace=l=>{
+  const m=k=>milieu(l.map(x=>x[k])),h=l.filter(x=>x.hy!=null).map(x=>x.hy-x.ey),ex=m('ex'),ey=m('ey'),el=m('el');
+  // Hauteur du torse : épaules → hanches si les hanches sont vues, sinon estimée avec la largeur des épaules.
+  base={ex,ey,torse:h.length>l.length/2?Math.max(.06,milieu(h)):Math.max(.06,el*1.3),el};ref={ex,ey};voieVue=1;tVoie=0;enBas=false;tEtat=0;verrou=0;prevRise=false;eyPrec=null;voie=1;
+};
+const sePlacer=async()=>{
+  if(!reglage)await optimiser();
+  const moi=depart={attend:true,annule:false},boxeur_=G.jeu==='boxe',titre=boxeur_?'En garde !':'Place-toi au centre',aide=boxeur_?'Poings levés devant ton visage':'Debout, face à l’écran';
+  G.mode='calib';base=null;ref=null;G.objs=[];if(avatar)majMesures();
+  try{
+    say(titre,aide);
+    for(;;){
+      // on attend de bien voir le joueur
+      let vu=0,t0=performance.now();while(vu<5){await sleep(50);if(moi.annule)return false;vu=lissage?vu+1:0;if(performance.now()-t0>2500)say('Je ne te vois pas','Recule : ta tête et tes épaules doivent être dans l’image')}
+      const l=[];let perdu=0;
+      for(let i=3;i>0&&perdu<8;i--){say(String(i),titre+' '+aide);beep(440,.08,'triangle');for(let k=0;k<14&&perdu<8;k++){await sleep(50);if(moi.annule)return false;if(lissage){perdu=0;if(i<3)l.push({...lissage})}else perdu++}}
+      if(perdu>=8||l.length<8)continue;
+      memoriserPlace(l);for(const c of['G','D'])if(joy.actif(c))mocap.J[c].figer();return true;
+    }
+  }finally{moi.attend=false}
+};
 const calibrer=async(pourBoxe=false)=>{
   if(!reglage)await optimiser();
   G.mode='calib';base=null;ref=null;G.objs=[];
@@ -824,12 +870,15 @@ const calibrer=async(pourBoxe=false)=>{
   base={ex:x/n,ey:ey/n,torse,el:el/n};ref={ex:base.ex,ey:base.ey};voieVue=1;tVoie=0;enBas=false;tEtat=0;verrou=0;prevRise=false;eyPrec=null;voie=1;
 };
 
+let promIA=null;const chargerDetection=()=>promIA||(promIA=D.chargerIA().then(()=>{iaPrete=true}).catch(e=>{promIA=null;throw e}));
+// Pendant que le joueur est au menu, le jeu charge déjà la détection (si la caméra est autorisée) et le ring : « Jouer » démarre alors tout de suite.
+setTimeout(async()=>{if(G.mode!=='menu')return;try{const p=await navigator.permissions.query({name:'camera'});if(p.state==='granted'&&reglage)await chargerDetection()}catch(e){}if(G.mode==='menu'&&G.jeu==='boxe'&&!enRythme&&!avatar)creerLe3D().catch(()=>{})},900);
 const demarrerCamera=async()=>{
   $('err').textContent='';
   var etape='';
   try{
     var etape='IA';
-    if(!iaPrete){say('Chargement…','Préparation de l’IA de détection (quelques secondes)');await D.chargerIA();iaPrete=true}
+    if(!iaPrete){say('Chargement…','Quelques secondes');await chargerDetection()}
     etape='caméra';
     if(!camOn){await D.ouvrirCamera(V,cam1);camOn=true;cam1=camPrincipale()||cam1;try{localStorage.setItem('c3c-cam1',cam1||'')}catch(e){};if(rvfc)V.requestVideoFrameCallback(surImage)}
     return true;
@@ -843,10 +892,10 @@ const demarrerCamera=async()=>{
 const garderEcranAllume=async()=>{try{await navigator.wakeLock?.request('screen')}catch(e){}};
 const paysage=async()=>{try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen()}catch(e){}try{await screen.orientation?.lock?.('landscape')}catch(e){}};
 
-$('bCam').addEventListener('click',async()=>{beep(600,.05);paysage();if(!(await demarrerCamera()))return;G.input='cam';garderEcranAllume();await calibrer();play()});
+$('bCam').addEventListener('click',async()=>{beep(600,.05);paysage();if(!(await demarrerCamera()))return;G.input='cam';garderEcranAllume();play()});
 $('bKey').addEventListener('click',()=>{beep(600,.05);G.input='key';play()});
 $('bAgain').addEventListener('click',()=>play());
-$('bRecal').addEventListener('click',async()=>{await calibrer();play()});
+$('bRecal').addEventListener('click',async()=>{beep(600,.05);if(!(await demarrerCamera()))return;if(!(await preparerAvatar()))return;G.input='cam';await calibrer(true);try{localStorage.setItem('c3c-bras',JSON.stringify(mocap.memoire()))}catch(e){}G.mode='menu';screen('menu');$('chargerEtat').hidden=false;$('chargerEtat').textContent='Calibration enregistrée.'});
 $('bMenu').addEventListener('click',()=>{G.mode='menu';seconde?.fermer();G.objs=[];screen('menu')});
 $('bDbg').addEventListener('click',()=>montrerVue(dbg.hidden));
 $('bFs').addEventListener('click',async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){}});
@@ -864,7 +913,7 @@ addEventListener('appinstalled',()=>{$('bInstall').hidden=true});
 
 /* ---------- recharger la page (et récupérer la dernière version) ---------- */
 $('bMaj').addEventListener('click',async()=>{
-  $('bMaj').classList.add('tourne');$('bMaj').disabled=true;
+  $('bMaj').textContent='Un instant…';$('bMaj').disabled=true;
   try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(e){}
   try{for(const k of await caches.keys())if(k.startsWith('gamera-'))await caches.delete(k)}catch(e){}
   location.replace(location.pathname+'?maj='+Date.now());
@@ -961,7 +1010,7 @@ const dessinLabo=()=>{if(G.mode!=='labo')return;requestAnimationFrame(dessinLabo
 $('bLabo').addEventListener('click',async()=>{
   beep(600,.05);
   if(!(await demarrerCamera()))return;
-  G.input='cam';await calibrer();
+  G.input='cam';if(!(await sePlacer())){G.mode='menu';screen('menu');return}
   for(const [id] of GESTES){compte[id]=0;$('g-'+id).querySelector('b').textContent='0'}
   journal.length=0;$('laboJournal').innerHTML='<li>Frappe : chaque coup vu ou ignoré s’écrit ici.</li>';$('laboPoings').textContent=['G','D'].filter(c=>joy.M[c]).map(c=>`Joy-Con ${mainDe(c)} : ${Math.round(joy.cadence(c))} mesures/s`).join(' · ')||'Avancée des poings mesurée par l’image.';$('laboProfil').textContent=profilCoups?'Tes coups sont appris.':'Tes coups ne sont pas encore appris : fais une séance d’apprentissage.';
   screen('none');$('labo').hidden=false;G.mode='labo';dessinLabo();
@@ -973,7 +1022,7 @@ const choisir=m=>{
   const n=m==='rythme'?'boxe':m;enRythme=m==='rythme';boxe=enRythme?rythme:duel;try{localStorage.setItem('c3c-rythme',enRythme?'oui':'non')}catch(e){}
   G.jeu=n;try{localStorage.setItem('c3c-jeu',n)}catch(e){}
   $('jeu-rythme').setAttribute('aria-pressed',m==='rythme');for(const x of ['course','boxe']){$('jeu-'+x).setAttribute('aria-pressed',x===m);for(const el of document.querySelectorAll('.pour-'+x))el.hidden=x!==n}
-  majJoueur();
+  $('bStyle').hidden=m!=='boxe';document.body.dataset.jeu=m;majJoueur();
 };
 for(const x of ['course','boxe','rythme'])$('jeu-'+x).addEventListener('click',()=>{beep(520,.05,'triangle');choisir(x)});
 choisir(G.jeu==='boxe'&&enRythme?'rythme':G.jeu);
@@ -1026,20 +1075,20 @@ const dessinPiste=()=>{
   for(const s of [-1,1]){
     const moi=t0&&(t0.bras==='G'?-1:1)===s;
     x.fillStyle=coup&&moi?'#2E9E3F':'#0F1A2B';x.beginPath();x.arc(xc(s),cy,R*(coup&&moi?1.25:1.12),0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=6;x.stroke();
-    x.fillStyle='rgba(255,255,255,.55)';x.textAlign='center';x.textBaseline='middle';x.font=`800 ${R*.8}px 'Baloo 2',sans-serif`;x.fillText(s<0?'G':'D',xc(s),cy+2);
+    x.fillStyle='rgba(255,255,255,.55)';x.textAlign='center';x.textBaseline='middle';x.font=`800 ${R*.8}px 'Barlow Condensed',sans-serif`;x.fillText(s<0?'G':'D',xc(s),cy+2);
   }
   piste.notes.forEach((q,i)=>{
     const dt=(piste.t+i*piste.pas-n)/1000,s=q.bras==='G'?-1:1,X=xc(s)+s*Math.max(0,dt)*190;if(X>w+R||X<-R||dt<-.35)return;
     const z=dt<0?1+dt*2:1;x.globalAlpha=dt<0?Math.max(0,1+dt/.35):1;
     x.fillStyle=COULEURS[q.type][0];x.beginPath();x.arc(X,cy,R*.95*z,0,7);x.fill();
     symbole(x,X,cy,R*.95*z,q.type,q.bras);
-    x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font=`700 ${h*.17}px 'Baloo 2',sans-serif`;x.fillText(COURT[q.type],Math.max(R*1.6,Math.min(w-R*1.6,X)),h*.88);x.globalAlpha=1;
+    x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font=`700 ${h*.17}px 'Barlow Condensed',sans-serif`;x.fillText(COURT[q.type],Math.max(R*1.6,Math.min(w-R*1.6,X)),h*.88);x.globalAlpha=1;
   });
 };
 const signal=(t,cl='')=>{const e=$('appSignal');e.hidden=!t;e.textContent=t||'';e.className=cl};
 const faireSeance=async()=>{
   if(!(await demarrerCamera()))return;
-  G.input='cam';garderEcranAllume();await calibrer(true);
+  G.input='cam';garderEcranAllume();if(!(await sePlacer())){G.mode='menu';screen('menu');return}
   screen('none');annule=false;passer=false;G.mode='seance';demoT0=-1e9;$('apprend').hidden=false;$('appFin').hidden=true;$('seaFin').hidden=true;$('appZone').hidden=false;
   const brut=[],c2=creerCoups({surCoup:()=>{}});c2.ecouter(x=>brut.push(x));
   const s=seance={actif:true,t0:performance.now(),images:[],vus:[],essais:[]};
@@ -1116,7 +1165,7 @@ const analyserSeance=s=>{
   $('appSous').textContent=`${bons} coups bien reconnus sur ${s.essais.length} · ${vus} vus · ${trop} en trop`;
   $('seaBilan').innerHTML=Object.values(res).map(o=>`<li class="${o.ok===o.n?'on':''}"><span>${NOMS[o.type]}, ${mainDe(o.bras)}</span><b>${o.ok}/${o.n}</b><em>${Object.entries(o.autres).map(([m,n])=>`${n} × ${m}`).join(', ')}</em></li>`).join('');
   $('bSeaApprendre').disabled=!ex.some(e=>e.type!=='rien');$('bSeaApprendre').textContent='Ajouter à mon profil';
-  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:76,date:new Date().toISOString(),sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profilSeances:profilCoups?(profilCoups.seances||[0]).length:0,essais:s.essais,repos:s.repos,vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],aimant:aimant.force,seances:nbSeances(),ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},images:s.images};
+  s.garde=gaucher?'gaucher':'droitier';s.fichier={format:'gamera-seance-1',version:77,date:new Date().toISOString(),sensibilite:sensi,garde:gaucher?'gaucher':'droitier',aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profilSeances:profilCoups?(profilCoups.seances||[0]).length:0,essais:s.essais,repos:s.repos,vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],aimant:aimant.force,seances:nbSeances(),ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},images:s.images};
 };
 $('bSeance').addEventListener('click',()=>{beep(600,.05);faireSeance()});
 $('bSeaFichier').addEventListener('click',()=>{if(seance&&seance.fichier)telecharger(`gamera-seance-${seance.fichier.date.slice(0,16).replace(/[:T]/g,'-')}.json`,seance.fichier)});
@@ -1148,7 +1197,7 @@ $('bAimant').addEventListener('click',()=>{aimant.force=aimant.force>=1?0:Math.r
 let tPerso=0;const bouclePerso=()=>{if(G.mode!=='perso')return;requestAnimationFrame(bouclePerso);const n=performance.now();if(n-tPerso<14)return;avatar.dessiner(Math.min(.1,(n-tPerso)/1000));tPerso=n};
 // Personnage 3D : le modèle du jeu, ou le fichier .glb choisi par le joueur (gardé seulement dans cette page).
 // Deux boxeurs au choix ; l'adversaire prend l'autre, pour qu'on ne les confonde pas
-const boxeurs={realiste:'./modele/boxeur-realiste.glb?v=76',classique:'./modele/boxeur.glb?v=76',pbr:'./modele/boxeur-pbr.glb?v=76'};
+const boxeurs={realiste:'./modele/boxeur-realiste.glb?v=77',classique:'./modele/boxeur.glb?v=77',pbr:'./modele/boxeur-pbr.glb?v=77'};
 var boxeur='realiste',boxeurVu=null,monBoxeur=null;try{const b=localStorage.getItem('c3c-boxeur');if(b==='classique'||b==='mien'||b==='pbr')boxeur=b}catch(e){}
 // Le fichier .glb choisi par le joueur est rangé dans son navigateur, comme son décor : il ne quitte jamais son appareil
 const chargerMonBoxeur=async()=>{if(monBoxeur)return monBoxeur;try{const s=await coffre('readonly');monBoxeur=await new Promise(ok=>{const q=s.get('boxeur');q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){}return monBoxeur};
@@ -1160,9 +1209,10 @@ const majSons=()=>{sons.reg.effets=sonVoulu!=='non';sons.reg.voix=sonVoulu==='co
 $('bSons').addEventListener('click',()=>{sonVoulu=SONS[(SONS.findIndex(x=>x[0]===sonVoulu)+1)%3][0];try{localStorage.setItem('c3c-sons',sonVoulu)}catch(e){}majSons();sons.coup(1,'tete');});majSons();
 const majBoxeur=()=>{$('bBoxeur').textContent='Boxeur : '+{realiste:'réaliste',pbr:'musclé',classique:'classique',mien:'le mien'}[boxeur]};
 $('bBoxeur').addEventListener('click',async()=>{{const l=['realiste','pbr','classique',...(await chargerMonBoxeur()?['mien']:[])];boxeur=l[(l.indexOf(boxeur)+1)%l.length]}try{localStorage.setItem('c3c-boxeur',boxeur)}catch(e){}beep(500,.05,'triangle',.05);majBoxeur();if(avatar)await habiller()});majBoxeur();
+let promAvatar=null;const creerLe3D=()=>promAvatar||(promAvatar=import('./avatar.js?v=77').then(m=>m.creerAvatar($('persoVue'))).catch(e=>{promAvatar=null;throw e}));
 const preparerAvatar=async()=>{
-  if(avatar){await habiller();return true}say('Chargement…','Préparation du personnage 3D');
-  try{avatar=await (await import('./avatar.js?v=76')).creerAvatar($('persoVue'))}
+  if(avatar){await habiller();return true}say('Chargement…','Le ring se prépare');
+  try{avatar=await creerLe3D()}
   catch(e){screen('menu');$('err').textContent='Le personnage 3D n’a pas pu se charger. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return false}
   await mettreLeDecor();await habiller();
   return true;
@@ -1170,7 +1220,7 @@ const preparerAvatar=async()=>{
 $('bModele').addEventListener('click',()=>$('fModele').click());
 // Essaie le fichier ; s'il a un squelette reconnu, il devient le boxeur du joueur, dans les combats aussi
 const adopter=async(f,dire)=>{
-  if(!f)return;try{const d=await f.arrayBuffer();if(avatar)await avatar.charger(d);else await(await import('./modele.js?v=76')).chargerModele(await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'),d);
+  if(!f)return;try{const d=await f.arrayBuffer();if(avatar)await avatar.charger(d);else await(await import('./modele.js?v=77')).chargerModele(await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'),d);
     monBoxeur=f;boxeur='mien';boxeurVu=avatar?'mien':null;try{localStorage.setItem('c3c-boxeur','mien');(await coffre('readwrite')).put(f,'boxeur')}catch(e){}majBoxeur();dire('Ton boxeur est prêt','go')}
   catch(e){dire(`Modèle refusé : ${e.message}. Envoie-le à Claude pour qu’il ajoute le squelette.`,'attente')}
 };
@@ -1182,7 +1232,7 @@ const ecran3D=mode=>{fermerCombat3();const a=mode==='anim';screen('none');$('per
 $('bAnim').addEventListener('click',async()=>{
   beep(600,.05);if(!(await preparerAvatar()))return;
   if(!lecteur){
-    const m=await import('./animations.js?v=76');lecteur=m.creerLecteur(avatar.V);
+    const m=await import('./animations.js?v=77');lecteur=m.creerLecteur(avatar.V);
     for(const c of m.CLIPS){const b=document.createElement('button');b.type='button';b.textContent=c.nom;b.dataset.id=c.id;b.addEventListener('click',()=>{lecteur.choisir(c.id);lecteur.joue=true;majLecteur()});$('animListe').append(b)}
   }
   avatar.remise();ecran3D('anim');majLecteur();boucleAnim();
@@ -1212,7 +1262,7 @@ $('bPerso').addEventListener('click',async()=>{
   G.input='cam';garderEcranAllume();avatar.remise();avatar.gaucher=gaucher;
   if(seconde&&cam2&&!seconde.active){say('Un instant…','Ouverture de la 2e caméra');await ouvrirCam2()}
   suivreCam2();
-  await calibrer('perso');
+  if(!(await sePlacer())){seconde?.fermer();G.mode='menu';screen('menu');return}
   etatPerso.t=0;
   majMiroir();ecran3D('perso');bouclePerso();
 });
@@ -1260,7 +1310,7 @@ const lancerTest=async(liste,buste)=>{
   const vu=c=>{const l=mes.map(m=>m[c]);return l.length?Math.round(100*l.filter(v=>v!=null).length/l.length):0};
   if(buste)$('persoBilan').innerHTML='<p style="margin:6px 0;font-size:18px">Merci ! Télécharge le test et envoie-le à Claude.</p>';else $('persoBilan').innerHTML=`<table><tr><th>Position</th><th>Gauche</th><th>Droite</th></tr>${lignes.map(([n,[g,d],f])=>`<tr><td>${n}</td><td>${pc_(val([g],'G',f))}</td><td>${pc_(val([d],'D',f))}</td></tr>`).join('')}<tr><td>Poing mesuré pendant le test</td><td>${vu('G')} %</td><td>${vu('D')} %</td></tr></table>`;
   $('persoBilan').hidden=false;$('bPersoTest').hidden=$('bBuste').hidden=$('bCopie').hidden=false;$('bPersoFichier').hidden=false;
-  fichierGants={nom:buste?'buste':'gants',format:'gamera-gants-1',version:76,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+(V.videoWidth/Math.max(1,V.videoHeight)).toFixed(3),aimant:aimant.force,seances:nbSeances(),ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},etapes,mesures:mes.map(m=>({id:m.id,t:m.t,eG:m.eG,eD:m.eD,G:m.G==null?null:+m.G.toFixed(2),D:m.D==null?null:+m.D.toFixed(2)})),vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],images:s.images};
+  fichierGants={nom:buste?'buste':'gants',format:'gamera-gants-1',version:77,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+(V.videoWidth/Math.max(1,V.videoHeight)).toFixed(3),aimant:aimant.force,seances:nbSeances(),ia:{mode:D.mode,modele:D.modele,ms:Math.round(D.duree),apart:D.apart,ips:fps},etapes,mesures:mes.map(m=>({id:m.id,t:m.t,eG:m.eG,eD:m.eD,G:m.G==null?null:+m.G.toFixed(2),D:m.D==null?null:+m.D.toFixed(2)})),vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref,axes:{G:mocap.J.G.axe,D:mocap.J.D.axe}},impacts:s.impacts||[],images:s.images};
   seance=null;
 };
 $('bPersoTest').addEventListener('click',()=>lancerTest(ETAPES,false));$('bBuste').addEventListener('click',()=>lancerTest(ETAPES_BUSTE,true));
@@ -1270,7 +1320,7 @@ let modelesCopie=null;
 const finCopie=()=>{copie=null;if(avatar)avatar.guide=null;$('vueDroite').textContent='Côté';$('bPersoTest').hidden=$('bBuste').hidden=$('bCopie').hidden=false};
 $('bCopie').addEventListener('click',async()=>{
   const moi=++testGants,pris=()=>moi!==testGants;for(const n of['bCopie','bBuste','bPersoTest','bPersoFichier','persoBilan'])$(n).hidden=true;
-  const {creerLecteur}=await import('./animations.js?v=76'),L=creerLecteur(avatar.V);if(!modelesCopie)modelesCopie=Object.fromEntries(A_COPIER.map(c=>[c.id,modeleDe(L,c)]));if(pris())return;
+  const {creerLecteur}=await import('./animations.js?v=77'),L=creerLecteur(avatar.V);if(!modelesCopie)modelesCopie=Object.fromEntries(A_COPIER.map(c=>[c.id,modeleDe(L,c)]));if(pris())return;
   const s=seance={actif:true,t0:performance.now(),images:[],vus:[],essais:[]},notes=[],etapes=[];copie={l:[],ep:0};$('vueDroite').textContent='Le modèle';
   // le modèle attend en garde ; depart = moment où il commence son coup, v = vitesse
   let depart=null,v=1;L.joue=false;avatar.guide=()=>{L.miroir=!miroir3D;L.t=depart==null?0:Math.min(L.duree-.03,Math.max(0,(performance.now()-depart)/1000*v));return L.pose()};
@@ -1289,7 +1339,7 @@ $('bCopie').addEventListener('click',async()=>{
   s.actif=false;finCopie();consignePerso('Terminé','go');beep(880,.3,'triangle');setTimeout(()=>{if(!pris())consignePerso('')},1500);
   $('persoBilan').innerHTML=`<table><tr><th>Coup</th><th>Ressemblance</th><th>À corriger</th></tr>${notes.map(n=>`<tr><td>${n.nom}</td><td>${n.note==null?'–':n.note+' %'}</td><td>${n.conseil}</td></tr>`).join('')}</table>`;
   $('persoBilan').hidden=false;$('bPersoFichier').hidden=false;
-  fichierGants={nom:'copie',format:'gamera-copie-1',version:76,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+aspect().toFixed(3),comparaison:notes,etapes,vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],impacts:s.impacts||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref},images:s.images};
+  fichierGants={nom:'copie',format:'gamera-copie-1',version:77,date:new Date().toISOString(),garde:gaucher?'gaucher':'droitier',aspect:+aspect().toFixed(3),comparaison:notes,etapes,vus:s.vus,imu:s.imu||[],rapports:s.rapports||[],impacts:s.impacts||[],calib:{longueurs:mocap.longueurs,ref:mocap.ref},images:s.images};
   seance=null;
 });
 $('bPersoFin').addEventListener('click',()=>{if(G.mode==='perso'&&seconde){seconde.ecouter(null);seconde.fermer()}testGants++;seance=null;finCopie();consignePerso('');$('persoBilan').hidden=true;$('bPersoTest').hidden=false;$('bPersoTest').textContent='Série de tests';$('bPersoFichier').hidden=true;$('perso').hidden=true;G.mode='menu';screen('menu')});
@@ -1333,3 +1383,7 @@ $('bJoy').addEventListener('click',async()=>{
 });
 // Manettes déjà autorisées : reprises seules à l'ouverture, avec un contrôle discret qui ne parle qu'en cas de problème.
 if(joyconPossible())joy.reprendre().then(()=>verifierSignal(false));majJoy();
+
+// Les réglages s'écrivent « Nom : valeur » : on les met en deux colonnes, la valeur à droite.
+const enLigne=b=>{const t=b.textContent,i=t.indexOf(' : ');if(i<0||b.querySelector('b'))return;const n=document.createElement('span'),v=document.createElement('b');n.textContent=t.slice(0,i);v.textContent=t.slice(i+3);b.replaceChildren(n,v)};
+for(const b of document.querySelectorAll('.lignes .cycle')){enLigne(b);new MutationObserver(()=>enLigne(b)).observe(b,{childList:true,characterData:true,subtree:true})}

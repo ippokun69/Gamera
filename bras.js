@@ -1,4 +1,4 @@
-import {creerProfondeur} from './profondeur.js?v=76';
+import {creerProfondeur} from './profondeur.js?v=77';
 // Avant-bras mesuré par la Joy-Con ET la caméra. La manette, serrée dans la main, tourne avec l'avant-bras : son gyroscope et
 // la pesanteur donnent sa direction dans l'espace. L'image montre cette même direction à plat (gauche-droite, haut-bas).
 // En comparant les deux en continu, on trouve comment la manette est tenue et où est la caméra ; la profondeur s'en déduit.
@@ -82,7 +82,7 @@ export function creerMocap(aimant=null){
   const J={G:creerBras(),D:creerBras()},ref={G:{garde:.45,tendu:.92},D:{garde:.45,tendu:.92}},res={G:null,D:null};
   // Longueurs du bras et de l'avant-bras, en hauteurs de torse. Point de départ : proportions courantes ; ensuite le jeu
   // retient les plus grandes longueurs vues à l'image, car un os ne paraît entier que s'il est de profil.
-  const DEPART=[.57,.54],vues={G:[[],[]],D:[[],[]]};let longs={G:[...DEPART],D:[...DEPART]},taille=null,tp=0,tl=0,note=null;
+  const DEPART=[.57,.54],vues={G:[[],[]],D:[[],[]]};let longs={G:[...DEPART],D:[...DEPART]},auto=false;const suite={G:[],D:[]};let taille=null,tp=0,tl=0,note=null;
   const plat=(P,a,b,asp)=>[(P[a].x-P[b].x)*asp,-(P[a].y-P[b].y)];
   const torse=(P,asp)=>[23,24].every(i=>P[i]&&P[i].v>.5)?lon((P[11].x+P[12].x-P[23].x-P[24].x)/2*asp,(P[11].y+P[12].y-P[23].y-P[24].y)/2):null;
   return{
@@ -110,6 +110,8 @@ export function creerMocap(aimant=null){
           accord=d?1-borne((lon(d[0]-a[0],d[1]-a[1])-.35)/.35,0,1)*(1-colle):0,kz=k*accord*(.6+.4*cache);
         const za=zi+((d?borne(d[2],-.2,1):0)-zi)*kz,brut=(L1*zh+L2*za)/(L1+L2),r=ref[c];
         if(note)note[c].push(brut);
+        if(apprend&&auto&&vis>.6){const l=suite[c];l.push(brut);if(l.length>500)l.shift();
+          if(l.length>=50&&l.length%5===0){const o=l.slice().sort((x,y)=>x-y),g=borne(o[o.length>>1],.36,.58),e=borne(o[o.length*.97|0]+.03,.78,.95);r.garde+=(g-r.garde)*.06;r.tendu+=(e-r.tendu)*.06}}
         const av=borne((brut-r.garde)/Math.max(.2,r.tendu-r.garde),-.2,1.15),o=res[c]&&t-res[c].t<300?res[c]:null,q=o?1-Math.exp(-dt/(Math.abs(av-o.av)>.25?.012:.05)):1;
         res[c]={t,net:!!v3,zh,za,h:[h[0],h[1],zh],a:[a[0],a[1],za],part:kz,cad,brut,av:o?o.av+(av-o.av)*q:av,dir:d&&k*accord>.3&&(vis<.4||colle>0)?d:null,dw:vis<.4?1:colle,aim:null};
         // Aimant : de combien déplacer le coude et le poing, en hauteurs de torse
@@ -117,6 +119,10 @@ export function creerMocap(aimant=null){
       }
       return res;
     },
+    // Pendant un combat, le jeu apprend tout seul la garde (position la plus fréquente) et l'allonge (les plus grandes avancées).
+    get auto(){return auto},set auto(v){auto=v},
+    // ce qu'il faut garder d'une partie à l'autre
+    memoire(){return{ref,longs}},reprendre(m){if(!m)return;for(const c of['G','D']){const r=m.ref&&m.ref[c],l=m.longs&&m.longs[c];if(r&&r.garde>.1&&r.tendu>r.garde+.15&&r.tendu<=1)Object.assign(ref[c],{garde:r.garde,tendu:r.tendu});if(l&&l.length===2&&l.every((x,i)=>x>DEPART[i]*.8&&x<DEPART[i]*1.25)){longs[c][0]=l[0];longs[c][1]=l[1]}}},
     noter(){note={G:[],D:[]}},
     fixer(nom){const n=note;note=null;if(!n)return;for(const c of['G','D']){const m=med(n[c]);if(m==null)continue;if(nom==='tendu')ref[c].tendu=borne(m,.75,1);else ref[c].garde=borne(m,.15,ref[c].tendu-.25)}},
     // direction de l'avant-bras vue à l'image, supposée vers l'avant : sert de position connue pour calibrer la manette

@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Course et boxe en mouvement</title>
-<meta name="description" content="Jeu de course à trois couloirs contrôlé par les mouvements du corps grâce à la caméra et à MediaPipe.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=76">
+<title>Gamera</title>
+<meta name="description" content="Boxe, rythme et course : tu joues avec ton corps, devant une simple webcam.">
+<link rel="preload" href="polices/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="decor/titre.jpg" as="image">
+<link rel="stylesheet" href="style.css?v=77">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#5BC0EB">
+<meta name="theme-color" content="#090D1A">
 <link rel="icon" href="icons/icone-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -22,7 +22,6 @@
 <p id="etat" aria-live="polite"></p>
 <div id="tourne"><div class="big">Tourne le téléphone</div><div class="sub">à l’horizontale, caméra vers toi</div></div>
 <button id="bPause" type="button" aria-label="Pause">❚❚</button>
-<div id="bar"><button id="bFs" type="button" aria-label="Plein écran" title="Plein écran (F)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="bMaj" type="button" aria-label="Recharger" title="Recharger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg></button></div>
 
 <div id="labo" hidden>
 <div class="lcard">
@@ -53,23 +52,33 @@
 <div id="appFin" hidden><p class="tip" id="appBilan"></p><div class="row"><button class="go" id="bAppJouer" type="button">Jouer à la boxe</button></div></div>
 </div>
 </div>
-<div id="pause" hidden><div class="big">Pause</div><div class="sub">Échap pour reprendre</div><div class="row" style="justify-content:center;margin-top:20px"><button class="go" id="bReprendre" type="button" style="flex:0 1 auto">Reprendre</button><button class="alt" id="bQuitter" type="button">Terminer</button></div></div>
+<div id="pause" hidden><div class="big">Pause</div><div class="row"><button class="go" id="bReprendre" type="button">Reprendre</button><button class="alt" id="bQuitter" type="button">Arrêter</button></div></div>
 <div id="ov">
-<div class="card" id="menu">
-<div class="tete"><div class="choix" role="group" aria-label="Choix du jeu"><button id="jeu-boxe" type="button" aria-pressed="false">Boxe</button><button id="jeu-rythme" type="button" aria-pressed="false">Rythme</button><button id="jeu-course" type="button" aria-pressed="true">Course</button></div><button class="rond" id="bAide" type="button" aria-expanded="false" aria-controls="aide" aria-label="Aide">?</button></div>
+<div id="menu">
+<div class="ecran" id="mAccueil">
+<h1>Gamera</h1>
+<div class="choix" role="group" aria-label="Choix du jeu"><button id="jeu-boxe" type="button" aria-pressed="false">Boxe</button><button id="jeu-rythme" type="button" aria-pressed="false">Rythme</button><button id="jeu-course" type="button" aria-pressed="true">Course</button></div>
 <button class="go" id="bCam" type="button">Jouer</button>
-<p class="tip" id="sansProfil" hidden>Le jeu doit d’abord apprendre tes coups : fais une <b>séance</b>, ou joue à <b>Rythme</b>.</p><p class="tip" id="filmTip" hidden>● Tes combats seront filmés : le jeu et ta caméra. Le film reste sur ton appareil, tu le télécharges à la fin si tu veux.</p><p class="tip" id="chargerEtat" role="status" hidden></p><p class="tip" id="err" role="alert"></p>
-<div class="outils">
-<button id="bPerso" class="pour-boxe" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6M5 21v-4a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v4"/></svg>Moi en 3D</button>
-<button id="bAnim" class="pour-boxe" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>Animations</button>
-<button id="bSeance" class="pour-boxe" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg>Séance</button>
-<button id="bJoy" class="pour-boxe" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h5v18H9a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4M10 8h.01M10 15h.01M18 7v10"/></svg>Joy-Con</button><a class="pour-boxe" id="lJoy" href="joycon.html" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Test Joy-Con</a><a class="pour-boxe" id="bDeux" href="./deux-cameras.html" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9v7H3zM12 9l4-2v7l-4-2M9 17h12M18 14l3 3-3 3"/></svg>Deux caméras</a>
-<button id="bLabo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16l4-5 3 3 5-8"/></svg>Labo</button>
+<div class="lignes"><button class="cycle" id="bStyle" type="button" hidden></button>
+<button class="pour-boxe" id="bJoy" type="button" hidden><span>Joy-Con</span><b id="joyVal">connecter</b></button></div>
+<div class="duo"><button id="bReglages" type="button">Réglages</button><button id="bAide" type="button">Comment jouer</button></div>
 </div>
-<details class="plus"><summary>Réglages</summary><div class="puces">
-<button class="pour-boxe" id="bVue3" type="button" hidden></button><button class="pour-boxe" id="bGestes" type="button" hidden></button><button class="pour-boxe" id="bDecor" type="button" hidden></button><button class="pour-boxe" id="bMonDecor" type="button" hidden>Mon image 360°…</button><input id="fDecor" type="file" accept="image/*,.hdr" hidden><button id="bFilmer" type="button">Filmer mes combats : non</button><button class="pour-boxe" id="bCam2" type="button" hidden></button><button class="pour-boxe" id="bStyle" type="button" hidden></button><button class="pour-boxe" id="bSons" type="button" hidden></button><button class="pour-boxe" id="bBoxeur" type="button" hidden></button><button class="pour-boxe" id="bMonBoxeur" type="button" hidden>Mon boxeur .glb…</button><input id="fMonBoxeur" type="file" accept=".glb,model/gltf-binary" hidden><button class="pour-boxe" id="bGarde" type="button" hidden></button><button class="pour-boxe bSensi" type="button" hidden></button><button id="bVies" type="button">Vies : illimitées</button><button id="bCouloir" type="button">Couloirs : par position</button><button id="bReglage" type="button">Régler la caméra</button><button class="pour-boxe" id="bCharger" type="button" hidden>Charger des séances</button><button class="pour-boxe" id="bOublier" type="button" hidden>Oublier mes coups</button><button id="bIA" type="button">IA : auto</button><button id="bDbg" type="button">Voir la détection</button><button id="bVoirCam" type="button">Voir ma caméra</button><button id="bKey" type="button">Clavier</button><button id="bInstall" type="button" hidden>Installer l’appli</button><input id="seaCharger" type="file" accept=".json,application/json" multiple hidden>
-</div></details>
-<div id="aide" hidden><div class="moves pour-boxe" hidden>
+<div class="ecran" id="mReglages" hidden>
+<h2>Réglages</h2>
+<div class="lignes"><button class="pour-boxe cycle" id="bVue3" type="button" hidden></button><button class="pour-boxe cycle" id="bDecor" type="button" hidden></button><button class="pour-boxe cycle" id="bBoxeur" type="button" hidden></button><button class="pour-boxe cycle" id="bGarde" type="button" hidden></button><button class="pour-boxe cycle" id="bSons" type="button" hidden></button><button class="pour-boxe cycle" id="bCam2" type="button" hidden></button><button class="cycle" id="bVies" type="button">Vies : illimitées</button><button class="cycle" id="bCouloir" type="button">Couloirs : par position</button></div>
+<div class="duo"><button class="retour" type="button">Retour</button><button class="discret" id="bAtelier" type="button">Atelier</button></div>
+</div>
+<div class="ecran" id="mAide" hidden>
+<h2>Comment jouer</h2>
+<div id="aide"><div class="moves que-boxe">
+<div class="mv"><div><b>Frappe pour de vrai</b><span>Directs, crochets, uppercuts, à la tête ou au corps.</span></div></div>
+<div class="mv"><div><b>Protège-toi</b><span>Poings devant le visage, ou coude baissé sur le ventre.</span></div></div>
+<div class="mv"><div><b>Esquive</b><span>Penche-toi ou baisse-toi quand il lance son coup, puis contre.</span></div></div>
+<div class="mv"><div><b>Déplace-toi</b><span>Avec le stick de la Joy-Con. Trop loin, tes coups sont dans le vide.</span></div></div>
+<div class="mv"><div><b>Coup court</b><span>Rapide, difficile à éviter, mais fait peu de dégâts.</span></div></div>
+<div class="mv"><div><b>Coup ample</b><span>Fait très mal, mais il le voit venir et tu te fatigues.</span></div></div>
+</div>
+<div class="moves que-rythme">
 <div class="mv"><canvas class="ico" width="112" height="112" data-coup="direct-tete"></canvas><canvas class="ico" width="112" height="112" data-coup="direct-corps"></canvas><div><b>Direct</b><span>rouge, flèche vers l’avant</span></div></div>
 <div class="mv"><canvas class="ico" width="112" height="112" data-coup="crochet-tete"></canvas><canvas class="ico" width="112" height="112" data-coup="crochet-corps"></canvas><div><b>Crochet</b><span>orange, flèche sur le côté</span></div></div>
 <div class="mv"><canvas class="ico" width="112" height="112" data-coup="uppercut"></canvas><div><b>Uppercut</b><span>jaune, flèche qui monte</span></div></div>
@@ -82,21 +91,44 @@
 <div class="mv"><svg viewBox="0 0 56 56" aria-hidden="true"><ellipse cx="38" cy="30" rx="13" ry="15" fill="#8E5CE6"/><circle cx="34" cy="27" r="3" fill="#fff"/><circle cx="42" cy="27" r="3" fill="#fff"/><path d="M6 30h16M16 24l7 6-7 6" stroke="#1B2A41" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>Tape</b><span>les monstres violets d’un coup de poing</span></div></div>
 </div>
 <p class="tip mobile">Pose le téléphone à l’horizontale sous la télé, caméra vers toi, recule de 2 à 3 m dans une pièce bien éclairée, puis diffuse l’écran du téléphone sur la télé. Pour tester sans caméra : glisse le doigt à gauche, à droite, vers le haut (sauter) ou vers le bas (se baisser), et touche l’écran pour taper.</p>
-<p class="tip pc">Webcam posée en haut de l’écran, tournée vers toi. Recule de 2 à 3 m : tes épaules et ta tête doivent rester bien visibles (les pieds peuvent sortir du champ). <span class="pour-course">Sans caméra : flèches gauche et droite, haut pour sauter, bas pour se baisser, X pour taper.</span><span class="pour-boxe" hidden>Pour la boxe, mets-toi de trois quarts, en garde, et la caméra à hauteur du ventre, un peu inclinée vers le haut. Ramène le bras après chaque coup. Sans caméra, direct tête, direct corps, crochet tête, crochet corps, uppercut : A Z E R T à gauche, Q S D F G à droite.</span></p>
-<p class="tip pc touches"><kbd>Entrée</kbd> jouer avec la caméra · <kbd>Échap</kbd> pause · <kbd>F</kbd> plein écran · <kbd>D</kbd> voir la détection · <kbd>V</kbd> voir ma caméra</p>
-<p class="tip">La première fois, autorise la caméra : l’image reste sur ton appareil, rien n’est envoyé.</p>
+<p class="tip pc">Pose la webcam en haut de l’écran et recule de 2 à 3 m : ta tête et tes épaules doivent rester dans l’image. L’image ne quitte jamais ton appareil.</p>
+<p class="tip pc">Joy-Con dans les menus : <kbd>stick</kbd> choisir, <kbd>A</kbd> valider, <kbd>B</kbd> revenir, <kbd>+</kbd> pause.</p>
+<p class="tip pc">Clavier : <kbd>Entrée</kbd> valider, <kbd>Échap</kbd> pause, <kbd>F</kbd> plein écran, <kbd>V</kbd> ma caméra.</p>
 </div>
-<p class="version"><b>Version 76</b></p>
+<div class="duo"><button class="retour" type="button">Retour</button></div>
+</div>
+<div class="ecran large" id="mAtelier" hidden>
+<h2>Atelier</h2>
+<p class="tip">Les outils qui servent à fabriquer le jeu. Tu n’en as pas besoin pour jouer.</p>
+<p class="tip" id="sansProfil" hidden>Le jeu ne connaît pas encore tes coups : il les apprend en combat, ou plus vite avec une séance.</p>
+<div class="outils">
+<button id="bPerso" class="pour-boxe" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6M5 21v-4a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v4"/></svg>Moi en 3D</button>
+<button id="bAnim" class="pour-boxe" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>Animations</button>
+<button id="bSeance" class="pour-boxe" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg>Séance</button>
+<a class="pour-boxe" id="lJoy" href="joycon.html" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Test Joy-Con</a>
+<a class="pour-boxe" id="bDeux" href="./deux-cameras.html" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9v7H3zM12 9l4-2v7l-4-2M9 17h12M18 14l3 3-3 3"/></svg>Deux caméras</a>
+<button id="bLabo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16l4-5 3 3 5-8"/></svg>Labo</button>
+</div>
+<div class="puces">
+<button id="bFilmer" type="button">Filmer mes combats : non</button><button class="pour-boxe" id="bGestes" type="button" hidden></button><button class="pour-boxe bSensi" type="button" hidden></button><button class="pour-boxe" id="bRecal" type="button" hidden>Calibration complète</button><button id="bReglage" type="button">Régler la caméra</button><button class="pour-boxe" id="bMonDecor" type="button" hidden>Mon image 360°…</button><input id="fDecor" type="file" accept="image/*,.hdr" hidden><button class="pour-boxe" id="bMonBoxeur" type="button" hidden>Mon boxeur .glb…</button><input id="fMonBoxeur" type="file" accept=".glb,model/gltf-binary" hidden><button class="pour-boxe" id="bCharger" type="button" hidden>Charger des séances</button><button class="pour-boxe" id="bOublier" type="button" hidden>Oublier mes coups</button><button id="bIA" type="button">IA : auto</button><button id="bDbg" type="button">Voir la détection</button><button id="bVoirCam" type="button">Voir ma caméra</button><button id="bKey" type="button">Clavier</button><button id="bFs" type="button">Plein écran</button><button id="bMaj" type="button">Recharger le jeu</button><button id="bInstall" type="button" hidden>Installer l’appli</button><input id="seaCharger" type="file" accept=".json,application/json" multiple hidden>
+</div>
+<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 77</b></p></div>
+</div>
+<p class="tip" id="filmTip" hidden>● Combat filmé. Le film reste sur ton appareil.</p><p class="tip" id="chargerEtat" role="status" hidden></p><p class="tip" id="err" role="alert"></p>
+<p class="touchesJoy" id="touchesJoy" hidden><kbd>stick</kbd> choisir <kbd>A</kbd> valider <kbd>B</kbd> retour</p>
 </div>
 <div id="msg" hidden><div class="big" id="mBig"></div><div class="sub" id="mSub"></div></div>
-<div class="card" id="end" hidden>
+<div id="end" hidden>
 <h1 id="eT">Bien couru !</h1>
-<p style="margin:0;font-size:22px" id="eS"></p>
-<div class="row"><button class="go" id="bAgain" type="button">Rejouer <span class="pc">(Entrée)</span></button><button class="alt" id="bFilm" type="button" hidden>Télécharger ce combat</button><button class="alt" id="bMesures" type="button" hidden>Télécharger les mesures</button><button class="alt" id="bRecal" type="button">Recalibrer la caméra</button><button class="alt" id="bMenu" type="button">Menu</button></div>
+<p id="eStyle"></p>
+<dl id="eC"></dl>
+<p id="eS"></p>
+<div class="row"><button class="go" id="bAgain" type="button">Rejouer</button><button class="alt" id="bMenu" type="button">Menu</button></div>
+<div class="row fichiers"><button id="bFilm" type="button" hidden>Télécharger ce combat</button><button id="bMesures" type="button" hidden>Télécharger les mesures</button></div>
 </div>
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
-<script type="module" src="jeu.js?v=76"></script>
+<script type="module" src="jeu.js?v=77"></script>
 </body>
 </html>

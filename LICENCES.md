@@ -39,3 +39,11 @@ Fourni par l'auteur du jeu. D'après les noms de ses matières (« MI_Superhero_
 
 Personnage créé par l'auteur du jeu dans Blender avec MPFB, l'outil de la communauté MakeHuman. Les éléments de base de MPFB (corps, cibles, matières fournies avec) sont en CC0 : https://static.makehumancommunity.org/about/license.html
 À vérifier par l'auteur : peau, barbe ou cheveux pris dans un paquet ajouté à part peuvent être en CC-BY, et demandent alors de citer leur auteur.
+
+## Police (`polices/`)
+
+Barlow Condensed, © 2017 The Barlow Project Authors, licence SIL Open Font License 1.1 : usage commercial permis, la police ne peut pas être vendue seule. https://github.com/jpt/barlow
+
+## Image du menu (`decor/titre.jpg`)
+
+Capture du jeu lui-même.
