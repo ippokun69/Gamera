@@ -129,3 +129,4 @@ button[hidden],.tip[hidden]{display:none!important}
 @media (min-width:900px) and (max-height:999px){#menu .row button{min-height:52px;font-size:20px;padding:8px 20px}}
 #appZone button{justify-self:start}
 #appZone canvas{max-height:46vh}
+#dbg{width:clamp(150px,20vw,320px);height:auto}

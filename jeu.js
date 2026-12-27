@@ -1,7 +1,7 @@
-import * as D from './detection.js?v=20';
-import {creerBoxe} from './boxe.js?v=20';
-import {BASE} from './base-coups.js?v=20';
-import {creerCoups,definirBase,fabriquer,noter,demo,exemple,trier,TYPES,NOMS} from './coups.js?v=20';
+import * as D from './detection.js?v=21';
+import {creerBoxe} from './boxe.js?v=21';
+import {BASE} from './base-coups.js?v=21';
+import {creerCoups,definirBase,fabriquer,noter,demo,exemple,trier,TYPES,NOMS} from './coups.js?v=21';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -246,6 +246,7 @@ addEventListener('keydown',e=>{
   if(G.mode==='play'&&G.jeu==='boxe'){const i='azert'.indexOf(k),n='qsdfg'.indexOf(k);if(k.length===1&&(i>=0||n>=0)){boxe.coup(i>=0?-1:1,TYPES[i>=0?i:n]);e.preventDefault();return}}
   if(k==='f'){$('bFs').click();return}
   if(k==='d'){$('bDbg').click();return}
+  if(k==='v'){$('bVoirCam').click();return}
   if(k==='escape'&&G.mode==='labo'){$('bLaboFin').click();return}
   if(k==='escape'&&G.mode==='apprend'){$('bAppFin').click();return}
   if(k==='escape'&&G.mode==='video'){$('bVidFin').click();return}
@@ -318,9 +319,21 @@ const surImage=()=>{nouvelleImage=true;V.requestVideoFrameCallback(surImage)};
 const lisser=p=>{const h=p.hanches;if(!lissage){lissage={ex:p.epaules.x,ey:p.epaules.y,el:p.epaules.l,hy:h?h.y:null};return lissage}const a=enfant?.55:.8;lissage.ex+=(p.epaules.x-lissage.ex)*a;lissage.ey+=(p.epaules.y-lissage.ey)*a;lissage.el+=(p.epaules.l-lissage.el)*a;lissage.hy=h?(lissage.hy==null?h.y:lissage.hy+(h.y-lissage.hy)*a):null;return lissage};
 
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+// Image de la caméra derrière le squelette (en miroir), seulement à l'écran : rien n'est enregistré ni envoyé.
+let voirCam=true;try{voirCam=localStorage.getItem('c3c-voircam')!=='non'}catch(e){}
+const fondCamera=(x,k)=>{
+  x.fillStyle='#1B2A41';x.fillRect(0,0,k.width,k.height);
+  if(!voirCam||!camOn||V.readyState<2)return;
+  x.save();x.translate(k.width,0);x.scale(-1,1);x.drawImage(V,0,0,k.width,k.height);x.restore();
+  x.fillStyle='rgba(27,42,65,.25)';x.fillRect(0,0,k.width,k.height);
+};
+const majVoirCam=()=>{$('bVoirCam').textContent=(voirCam?'Cacher ma caméra':'Voir ma caméra')+(PC?' (V)':'')};
+const montrerVue=on=>{dbg.hidden=!on;$('bDbg').textContent=(on?'Cacher la détection':'Voir la détection')+(PC?' (D)':'')};
+$('bVoirCam').addEventListener('click',()=>{voirCam=!voirCam;try{localStorage.setItem('c3c-voircam',voirCam?'oui':'non')}catch(e){}if(voirCam)montrerVue(true);majVoirCam()});
+majVoirCam();if(voirCam)montrerVue(true);
 const dessinerSquelette=p=>{
   if(dbg.hidden)return;
-  dx.fillStyle='#1B2A41';dx.fillRect(0,0,dbg.width,dbg.height);
+  fondCamera(dx,dbg);
   if(!p)return;
   dx.strokeStyle='#7BC950';dx.lineWidth=3;dx.lineCap='round';
   for(const [a,b] of OS){const A=p.points[a],B=p.points[b];if(A.v<.4||B.v<.4)continue;dx.beginPath();dx.moveTo(A.x*dbg.width,A.y*dbg.height);dx.lineTo(B.x*dbg.width,B.y*dbg.height);dx.stroke()}
@@ -437,7 +450,7 @@ $('bKey').addEventListener('click',()=>{beep(600,.05);G.input='key';play()});
 $('bAgain').addEventListener('click',()=>play());
 $('bRecal').addEventListener('click',async()=>{await calibrer();play()});
 $('bMenu').addEventListener('click',()=>{G.mode='menu';G.objs=[];screen('menu')});
-$('bDbg').addEventListener('click',()=>{dbg.hidden=!dbg.hidden;$('bDbg').textContent=(dbg.hidden?'Voir la détection':'Cacher la détection')+(PC?' (D)':'')});
+$('bDbg').addEventListener('click',()=>montrerVue(dbg.hidden));
 $('bFs').addEventListener('click',async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){}});
 
 /* ---------- record ---------- */
@@ -498,7 +511,7 @@ const majLabo=g=>{
 };
 const peindreCorps=(lx,lc)=>peindrePose(lx,lc,dernierePose);
 const peindrePose=(lx,lc,p)=>{
-  lx.fillStyle='#1B2A41';lx.fillRect(0,0,lc.width,lc.height);
+  if(lc===fc){lx.fillStyle='#1B2A41';lx.fillRect(0,0,lc.width,lc.height)}else fondCamera(lx,lc);
   if(!p)return;
   lx.strokeStyle='#7BC950';lx.lineWidth=6;lx.lineCap='round';
   for(const [a,b] of OS){const A=p.points[a],B=p.points[b];if(A.v<.4||B.v<.4)continue;lx.beginPath();lx.moveTo(A.x*lc.width,A.y*lc.height);lx.lineTo(B.x*lc.width,B.y*lc.height);lx.stroke()}

@@ -7,7 +7,7 @@
 <meta name="description" content="Jeu de course à trois couloirs contrôlé par les mouvements du corps grâce à la caméra et à MediaPipe.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#5BC0EB">
 <link rel="icon" href="icons/icone-192.png">
@@ -17,11 +17,11 @@
 <body>
 <canvas id="game" aria-label="Terrain de jeu : trois couloirs et le coureur"></canvas>
 <video id="cam" playsinline muted></video>
-<canvas id="dbg" width="160" height="120" hidden aria-label="Squelette détecté par la caméra"></canvas>
+<canvas id="dbg" width="320" height="240" hidden aria-label="Squelette détecté par la caméra"></canvas>
 <p id="etat" aria-live="polite"></p>
 <div id="tourne"><div class="big">Tourne le téléphone</div><div class="sub">à l’horizontale, caméra vers toi</div></div>
 <button id="bPause" type="button" aria-label="Pause">❚❚</button>
-<div id="bar"><button id="bDbg" type="button">Voir la détection</button><button id="bFs" type="button">Plein écran</button><button id="bMaj" type="button">Recharger</button><button id="bIA" type="button">IA : auto</button></div>
+<div id="bar"><button id="bDbg" type="button">Voir la détection</button><button id="bVoirCam" type="button">Voir ma caméra</button><button id="bFs" type="button">Plein écran</button><button id="bMaj" type="button">Recharger</button><button id="bIA" type="button">IA : auto</button></div>
 
 <div id="labo" hidden>
 <div class="lcard">
@@ -70,8 +70,8 @@
 <div class="row"><button class="go" id="bCam" type="button">Jouer avec la caméra</button><button class="alt pour-boxe" id="bApprendre" type="button" hidden>Apprendre mes coups</button><button class="alt pour-boxe" id="bVideo" type="button" hidden>Apprendre avec une vidéo</button><button class="alt pour-boxe bSensi" type="button" hidden></button><button class="alt" id="bLabo" type="button">Labo de détection</button><button class="alt" id="bKey" type="button">Tester au clavier</button><button class="alt" id="bJoueur" type="button">Joueur : adulte</button><button class="alt" id="bVies" type="button">Vies : illimitées</button><button class="alt" id="bCouloir" type="button">Couloirs : par position</button><button class="alt" id="bInstall" type="button" hidden>Installer l’appli</button></div>
 <p class="tip mobile">Pose le téléphone à l’horizontale sous la télé, caméra vers toi, recule de 2 à 3 m dans une pièce bien éclairée, puis diffuse l’écran du téléphone sur la télé. Pour tester sans caméra : glisse le doigt à gauche, à droite, vers le haut (sauter) ou vers le bas (se baisser), et touche l’écran pour taper.</p>
 <p class="tip pc">Webcam posée en haut de l’écran, tournée vers toi. Recule de 2 à 3 m : tes épaules et ta tête doivent rester bien visibles (les pieds peuvent sortir du champ). <span class="pour-course">Sans caméra : flèches gauche et droite, haut pour sauter, bas pour se baisser, X pour taper.</span><span class="pour-boxe" hidden>Pour la boxe, mets plutôt la caméra à hauteur du ventre, un peu inclinée vers le haut. Ramène le bras après chaque coup. Sans caméra, direct tête, direct corps, crochet tête, crochet corps, uppercut : A Z E R T à gauche, Q S D F G à droite.</span></p>
-<p class="tip pc touches"><kbd>Entrée</kbd> jouer avec la caméra · <kbd>Échap</kbd> pause · <kbd>F</kbd> plein écran · <kbd>D</kbd> voir la détection</p>
-<p class="tip">La première fois, autorise la caméra : l’image reste sur ton appareil, rien n’est envoyé. <b>Version 20</b></p>
+<p class="tip pc touches"><kbd>Entrée</kbd> jouer avec la caméra · <kbd>Échap</kbd> pause · <kbd>F</kbd> plein écran · <kbd>D</kbd> voir la détection · <kbd>V</kbd> voir ma caméra</p>
+<p class="tip">La première fois, autorise la caméra : l’image reste sur ton appareil, rien n’est envoyé. <b>Version 21</b></p>
 <p class="tip" id="err" role="alert"></p>
 <p class="tip" id="tipEnfant" hidden><b>Mode enfant :</b> colle 3 repères au sol, un par couloir, à environ 35 cm l’un de l’autre. Le jeu ralentit et montre une flèche si l’enfant va trop loin.</p>
 </div>
@@ -83,6 +83,6 @@
 </div>
 </div>
 
-<script type="module" src="jeu.js?v=20"></script>
+<script type="module" src="jeu.js?v=21"></script>
 </body>
 </html>

@@ -74,3 +74,6 @@ Chaque geste a deux seuils : un haut pour entrer, un bas pour sortir (tableau `S
 - Moteur de coups réécrit et mesuré sur 39 vrais coups filmés (projet shadow-box, voir `LICENCES.md`) : mesures à plat dans l'image, un seul coup par aller-retour, comparaison à des exemples réels. Bouton « Sensibilité des coups » : faible, normale, forte.
 - Crochet à la tête ou au corps. Clavier : A Z E R T (gauche), Q S D F G (droite).
 - **Apprendre avec une vidéo** : une vidéo par type de coup, filmée de face. Les gestes trouvés s'ajoutent aux exemples du joueur. Le fichier est lu dans le navigateur, sans envoi. Les types non appris utilisent les exemples de base.
+
+## Version 21 : voir sa caméra
+Bouton « Voir ma caméra » (touche V) : l'image de la caméra s'affiche derrière le squelette, dans la vignette du jeu, le labo et l'apprentissage. Elle n'est ni enregistrée ni envoyée.
