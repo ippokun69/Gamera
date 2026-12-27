@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5BC0EB">
+<link rel="icon" href="icons/icone-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
 </head>
 <body>
 <canvas id="game" aria-label="Terrain de jeu : trois couloirs et le coureur"></canvas>
@@ -26,7 +31,7 @@
 <div class="mv"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="40" width="40" height="10" rx="3" fill="#EE4266"/><circle cx="28" cy="14" r="8" fill="#FF8C42"/><path d="M28 30V6M21 13l7-7 7 7" stroke="#1B2A41" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>Saute</b><span>par-dessus les barrières</span></div></div>
 <div class="mv"><svg viewBox="0 0 56 56" aria-hidden="true"><rect x="6" y="8" width="44" height="8" rx="3" fill="#2EC4B6"/><circle cx="28" cy="42" r="8" fill="#FF8C42"/><path d="M28 20v14M21 27l7 7 7-7" stroke="#1B2A41" stroke-width="3" fill="none" stroke-linecap="round"/></svg><div><b>Baisse-toi</b><span>sous les barres</span></div></div>
 </div>
-<div class="row"><button class="go" id="bCam" type="button">Jouer avec la caméra</button><button class="alt" id="bKey" type="button">Tester au clavier</button></div>
+<div class="row"><button class="go" id="bCam" type="button">Jouer avec la caméra</button><button class="alt" id="bKey" type="button">Tester au clavier</button><button class="alt" id="bInstall" type="button" hidden>Installer l’appli</button></div>
 <p class="tip">Pose le téléphone à l’horizontale sous la télé, caméra vers toi, recule de 2 à 3 m dans une pièce bien éclairée, puis diffuse l’écran du téléphone sur la télé. La première fois, autorise la caméra : l’image reste dans le téléphone, rien n’est envoyé. Au clavier : flèches gauche et droite, haut pour sauter, bas pour se baisser.</p>
 <p class="tip" id="err" role="alert"></p>
 </div>

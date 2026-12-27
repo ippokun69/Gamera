@@ -243,3 +243,10 @@ $('bFs').addEventListener('click',async()=>{try{document.fullscreenElement?await
 /* ---------- record ---------- */
 try{G.best=+localStorage.getItem('c3c-record')||0}catch(e){}
 screen('menu');
+
+/* ---------- appli installable (PWA) ---------- */
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+let invite=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;$('bInstall').hidden=false});
+$('bInstall').addEventListener('click',async()=>{if(!invite)return;invite.prompt();try{await invite.userChoice}catch(e){}invite=null;$('bInstall').hidden=true});
+addEventListener('appinstalled',()=>{$('bInstall').hidden=true});

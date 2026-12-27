@@ -21,12 +21,18 @@ Au clavier (pour tester) : flèches gauche/droite, haut pour sauter, bas pour se
 3. Reculer de 2 à 3 m, corps entier visible (hanches comprises), pièce éclairée.
 4. Diffuser l'écran du téléphone sur la télé.
 
+## Installer comme une appli
+
+Dans Chrome sur Android : bouton « Installer l’appli » dans le menu du jeu, ou menu ⋮ → « Ajouter à l’écran d’accueil ».
+L’appli s’ouvre alors en plein écran, à l’horizontale, et marche hors ligne après un premier lancement.
+
 ## Fichiers
 
 - `index.html` : la page et les écrans (menu, messages, fin de partie)
 - `style.css` : l'apparence
 - `jeu.js` : le jeu (dessin, obstacles, score) et la traduction des mouvements en commandes
 - `detection.js` : la caméra et MediaPipe
+- `manifest.webmanifest`, `sw.js`, `icons/` : l’appli installable (PWA) et le fonctionnement hors ligne
 
 ## Réglages de la détection (dans `jeu.js`)
 
