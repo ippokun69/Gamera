@@ -1,6 +1,6 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=60';
+import {TYPES,NOMS,famille} from './coups.js?v=61';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',DUREE=120,PV=240,PVJ=100;
 const TENUES=['#2EC4B6','#F6A03C','#8E5CE6','#7BC950','#E86FA8'];
 // Force habituelle de chaque coup, en g, mesurée sur des séances réelles ; elle s'ajuste ensuite au joueur. En dessous de la part
@@ -93,7 +93,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     if(r.quoi==='loin'){B.serie=0;dire('Trop loin',BLEU,.6);beep(170,.06,'sine',.04);return}
     const nombre=(t,coul,k)=>B.nombres.push({p:r.point,t:0,txt:t,coul,k}),effet=(coul,k)=>B.effets.push({p:r.point,t:0,coul,k});
     if(r.quoi==='garde'){
-      B.bloques++;B.serie=0;const d=base*.12;B.pv-=d;B.fatigue+=base*.35;effet('#C9D3E4',.6);nombre('Bloqué','#C9D3E4',.7);beep(140,.07,'square',.05);encaisse(f.force);B.touche=.09;B.toucheCote=f.cote;B.toucheHaut=!f.type.endsWith('corps');B.force=1.2;ressentir(f.cote,60,.35);
+      B.bloques++;B.serie=0;const d=base*.12;B.pv=Math.max(1,B.pv-d);B.fatigue+=base*.35;effet('#C9D3E4',.6);nombre('Bloqué','#C9D3E4',.7);beep(140,.07,'square',.05);encaisse(f.force);B.touche=.09;B.toucheCote=f.cote;B.toucheHaut=!f.type.endsWith('corps');B.force=1.2;ressentir(f.cote,60,.35);
     }else{
       const o=B.ouverture,juste=o&&o.type===f.type&&o.cote===f.cote;let d=base*(juste?4:o?2.2:1)*(B.sonne>0?1.35:1);
       B.serie++;B.meilleure=Math.max(B.meilleure,B.serie);B.reussis++;d*=1+Math.min(.4,(B.serie-1)*.05);B.pv-=d;B.fatigue+=d;B.score+=Math.round(d*(juste?2:1));

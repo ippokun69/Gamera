@@ -188,7 +188,7 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
-## Version 60 : un vrai combat, contre un adversaire qui attaque
+## Version 61 : un vrai combat, contre un adversaire qui attaque
 
 - Un combat de 2 minutes. Énergie et souffle des deux côtés : victoire ou
   défaite par K.-O., sinon aux points.

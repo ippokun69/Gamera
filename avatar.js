@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=60';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=60';
-import {GARDES,zonesDe,contact} from './zones.js?v=60';
+import {chargerModele} from './modele.js?v=61';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=61';
+import {GARDES,zonesDe,contact} from './zones.js?v=61';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
