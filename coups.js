@@ -48,7 +48,7 @@ export function classer(g,bras,profil,rayon=R.rayon){
 
 export function creerCoups({profil=()=>null,sensibilite=()=>1,surCoup,surRejet=()=>{}}){
   const neuf=()=>({h:[],etat:'repos',anc:null,g:null,max:0,im:0,pic:0,t0:0,calme:0,dernier:-1e9,sorti:false,dir:null});
-  let bras={G:neuf(),D:neuf()},larg=null,tl=0,libre=null;
+  let bras={G:neuf(),D:neuf()},larg=null,tl=0,libre=null,sens=0;
   const conclure=(b,nom,t,fin)=>{
     const g=b.g.slice(0,b.im+1),k=sensibilite(),autre=bras[nom==='G'?'D':'G'].h;
     const info={bras:nom,g,pic:b.pic,ampleur:b.max};
@@ -68,13 +68,15 @@ export function creerCoups({profil=()=>null,sensibilite=()=>1,surCoup,surRejet=(
   };
   return{
     ecouter:f=>{libre=f},
-    remise:()=>{bras={G:neuf(),D:neuf()};larg=null},
+    remise:()=>{bras={G:neuf(),D:neuf()};larg=null;sens=0},
     // points : les 33 points du corps ; aspect : largeur / hauteur de l'image
     image(t,points,aspect=4/3){
       const A=points[11],B=points[12],l=lon((A.x-B.x)*aspect,A.y-B.y);if(l<.02)return;
       // La largeur d'épaules rétrécit quand le buste tourne : on la suit lentement.
       larg=larg==null||t-tl>1000?l:larg+(l-larg)*(1-Math.exp(-(t-tl)/1000));tl=t;
-      const mil={x:(A.x+B.x)*aspect/2,y:(A.y+B.y)/2,s:A.x<B.x?1:-1};
+      // De trois quarts, une épaule peut passer un instant devant l'autre : on garde le côté habituel.
+      sens+=(Math.sign(B.x-A.x)-sens)*(sens?.05:1);
+      const mil={x:(A.x+B.x)*aspect/2,y:(A.y+B.y)/2,s:sens>=0?1:-1};
       for(const nom of ['G','D']){
         let b=bras[nom];const m=lire(points,aspect,mil,larg,nom==='G'?-1:1),p=b.h[b.h.length-1];
         if(!m){if(p&&t-p.t>250)bras[nom]=neuf();continue}

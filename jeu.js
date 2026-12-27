@@ -1,7 +1,7 @@
-import * as D from './detection.js?v=24';
-import {creerBoxe} from './boxe.js?v=24';
-import {BASE} from './base-coups.js?v=24';
-import {creerCoups,definirBase,fabriquer,noter,demo,exemple,trier,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=24';
+import * as D from './detection.js?v=25';
+import {creerBoxe} from './boxe.js?v=25';
+import {BASE} from './base-coups.js?v=25';
+import {creerCoups,definirBase,fabriquer,noter,demo,exemple,trier,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=25';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -497,16 +497,18 @@ const tick=()=>{
 };
 requestAnimationFrame(tick);
 
-const calibrer=async()=>{
+const calibrer=async(pourBoxe=false)=>{
   G.mode='calib';base=null;ref=null;G.objs=[];
-  say('Mets-toi au centre','Debout, en face du téléphone, à 2 ou 3 mètres');
+  // En boxe on se calibre dans sa vraie garde, de trois quarts.
+  const garde=pourBoxe||G.jeu==='boxe';
+  say(garde?'Mets-toi en garde':'Mets-toi au centre',garde?'De trois quarts, poings levés, à 2 ou 3 mètres. Garde cette position ensuite.':'Debout, en face de l’écran, à 2 ou 3 mètres');
   let vu=0;for(let i=0;i<60&&vu<20;i++){await sleep(50);if(lissage)vu++;else vu=0}
-  if(vu<20){say('Je ne te vois pas','Recule un peu : tes épaules et ta tête doivent être bien visibles');await sleep(2500);return calibrer()}
+  if(vu<20){say('Je ne te vois pas','Recule un peu : tes épaules et ta tête doivent être bien visibles');await sleep(2500);return calibrer(pourBoxe)}
   await countdown('Ne bouge plus','Je mémorise ta position',2);
   let n=0,x=0,ey=0,hy=0;
   let el=0,nh=0;
   for(let i=0;i<20;i++){await sleep(40);if(lissage){x+=lissage.ex;ey+=lissage.ey;el+=lissage.el;if(lissage.hy!=null){hy+=lissage.hy;nh++}n++}}
-  if(n<10)return calibrer();
+  if(n<10)return calibrer(pourBoxe);
   // Hauteur du torse : épaules → hanches si les hanches sont vues, sinon estimée avec la largeur des épaules.
   const torse=nh>n/2?Math.max(.06,hy/nh-ey/n):Math.max(.06,el/n*1.3);
   base={ex:x/n,ey:ey/n,torse,el:el/n};ref={ex:base.ex,ey:base.ey};voieVue=1;tVoie=0;tLoin=0;enBas=false;tEtat=0;position.off=0;position.loin=0;verrou=0;prevRise=false;eyPrec=null;voie=1;
@@ -654,7 +656,7 @@ const afficherConsigne=(t,s,fait,total)=>{$('appTitre').textContent=t;const kc=c
 const AIDE={'direct-tete':'Tends le bras droit devant toi, à hauteur d’épaule','direct-corps':'Tends le bras devant toi, à hauteur du ventre','crochet-tete':'Coude levé et plié, le poing arrive de côté à hauteur de tête','crochet-corps':'Bras plié, le poing arrive de côté à hauteur du ventre',uppercut:'Bras plié, le poing part du ventre et monte vers le menton'};
 const apprendre=async()=>{
   if(!(await demarrerCamera()))return;
-  G.input='cam';garderEcranAllume();await calibrer();
+  G.input='cam';garderEcranAllume();await calibrer(true);
   screen('none');annule=false;G.mode='apprend';$('apprend').hidden=false;$('appFin').hidden=true;$('seaFin').hidden=true;$('appZone').hidden=false;
   const ex=[],brut=[];let tDebut=0,tFin=0;
   coups.remise();coups.ecouter(x=>{const t=performance.now();if(!brut.length)tDebut=t;tFin=t;brut.push(x)});
@@ -784,7 +786,7 @@ const dessinPiste=()=>{
 const signal=(t,cl='')=>{const e=$('appSignal');e.hidden=!t;e.textContent=t||'';e.className=cl};
 const faireSeance=async()=>{
   if(!(await demarrerCamera()))return;
-  G.input='cam';garderEcranAllume();await calibrer();
+  G.input='cam';garderEcranAllume();await calibrer(true);
   screen('none');annule=false;passer=false;G.mode='seance';demoT0=-1e9;$('apprend').hidden=false;$('appFin').hidden=true;$('seaFin').hidden=true;$('appZone').hidden=false;
   const brut=[],c2=creerCoups({surCoup:()=>{}});c2.ecouter(x=>brut.push(x));
   const s=seance={actif:true,t0:performance.now(),images:[],vus:[],essais:[]};
@@ -803,7 +805,7 @@ const faireSeance=async()=>{
   for(let i=0;i<ordre.length;i++){
     const {type,bras}=ordre[i],titre=`${NOMS[type]}, main ${mainDe(bras)}`;
     consigne={type,bras};passer=false;
-    afficherConsigne(titre,`Série ${i+1} sur ${ordre.length+2}. Regarde d’abord le modèle, puis frappe en même temps que lui, au « FRAPPE ! ».`,0,SEA_REPS);await montrer();
+    afficherConsigne(titre,`Série ${i+1} sur ${ordre.length+2}. Reste en garde de trois quarts. Regarde d’abord le modèle, puis frappe en même temps que lui, au « FRAPPE ! ».`,0,SEA_REPS);await montrer();
     for(let n=0;n<SEA_REPS&&!passer&&!annule;n++){afficherConsigne(titre,'Frappe quand c’est vert, en même temps que le modèle.',n,SEA_REPS);await demander(type,bras,'serie',Array(SEA_REPS-n).fill({type,bras}),SEA_CYCLE)}
     piste=null;
     if(annule)return;
@@ -850,7 +852,7 @@ const analyserSeance=s=>{
   $('appSous').textContent=`${bons} coups bien reconnus sur ${s.essais.length} · ${vus} vus · ${trop} en trop`;
   $('seaBilan').innerHTML=Object.values(res).map(o=>`<li class="${o.ok===o.n?'on':''}"><span>${NOMS[o.type]}, ${mainDe(o.bras)}</span><b>${o.ok}/${o.n}</b><em>${Object.entries(o.autres).map(([m,n])=>`${n} × ${m}`).join(', ')}</em></li>`).join('');
   $('bSeaApprendre').disabled=!ex.some(e=>e.type!=='rien');$('bSeaApprendre').textContent='Améliorer mon profil';
-  s.fichier={format:'gamera-seance-1',version:24,date:new Date().toISOString(),joueur:enfant?'enfant':'adulte',sensibilite:sensi,aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,images:s.images};
+  s.fichier={format:'gamera-seance-1',version:25,date:new Date().toISOString(),joueur:enfant?'enfant':'adulte',sensibilite:sensi,aspect:+asp.toFixed(3),profilAppris:!!profilCoups,profil:profilCoups,essais:s.essais,repos:s.repos,vus:s.vus,images:s.images};
 };
 $('bSeance').addEventListener('click',()=>{beep(600,.05);faireSeance()});
 $('bSeaFichier').addEventListener('click',()=>{

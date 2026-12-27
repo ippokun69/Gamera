@@ -88,3 +88,6 @@ Bouton « Voir ma caméra » (touche V) : l'image de la caméra s'affiche derri�
 Le modèle ne frappe qu'au signal, en même temps que le joueur : 2, 1, FRAPPE ! (vert + son aigu), puis En garde. Avant chaque série, le modèle montre le coup deux fois.
 Une piste façon jeu de rythme montre les coups à venir : ils glissent vers le cercle, on frappe quand ils sont dedans.
 Une couleur par type de coup, partout : direct tête jaune, direct corps orange, crochet tête bleu, crochet corps violet, uppercut rose. La lettre G ou D indique la main.
+
+## Version 25 : garde de trois quarts
+Les exemples de base sont aussi tournés de 30° de chaque côté. Sur 39 vrais coups rejoués dans 6 orientations (234 essais) : 175 du bon type, 11 en trop. En boxe, la calibration se fait en garde.
