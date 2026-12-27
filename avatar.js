@@ -1,0 +1,61 @@
+// Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
+const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
+export async function creerAvatar(cv){
+  const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(2,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+  const sc=new T.Scene();sc.background=new T.Color('#dceaf5');
+  sc.add(new T.HemisphereLight('#ffffff','#8aa0b8',1.5));const so=new T.DirectionalLight('#ffffff',2.2);so.position.set(-3,6,5);so.castShadow=true;so.shadow.mapSize.set(1024,1024);Object.assign(so.shadow.camera,{left:-4,right:4,top:4,bottom:-4});sc.add(so);
+  const SOL=-3.35,sol=new T.Mesh(new T.CircleGeometry(3.4,48),new T.MeshStandardMaterial({color:'#b9cbdc',roughness:.9}));sol.rotation.x=-Math.PI/2;sol.position.y=SOL;sol.receiveShadow=true;sc.add(sol);
+  const gr=new T.GridHelper(6,12,'#7f95ab','#a3b7ca');gr.position.y=SOL+.01;sc.add(gr);
+  const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.55,...o}),PEAU=mat('#e2a77f'),TENUE=mat('#1f8f86'),SHORT=mat('#22324d'),BOTTE=mat('#f4f6fa');
+  const ajoute=m=>{m.castShadow=true;sc.add(m);return m},boule=(R,m)=>ajoute(new T.Mesh(new T.SphereGeometry(R,28,20),m));
+  const os=(R,R2,m)=>{const o=ajoute(new T.Mesh(new T.CylinderGeometry(R2,R,1,20),m));o.userData.a=boule(R,m);o.userData.b=boule(R2,m);return o};
+  const Y=new T.Vector3(0,1,0),d=new T.Vector3(),place=(o,a,b)=>{d.subVectors(b,a);const l=d.length()||.001;o.position.addVectors(a,b).multiplyScalar(.5);o.scale.set(1,l,1);o.quaternion.setFromUnitVectors(Y,d.divideScalar(l));o.userData.a.position.copy(a);o.userData.b.position.copy(b)};
+  const tronc=os(.36,.46,TENUE),bassin=boule(.38,SHORT),tete=boule(.38,PEAU),cou=os(.15,.15,PEAU),bandeau=ajoute(new T.Mesh(new T.TorusGeometry(.365,.055,12,36),mat('#ffd23f')));
+  const yeux=[-1,1].map(()=>boule(.055,mat('#1b2a41',{roughness:.2}))),nez=boule(.06,PEAU);
+  const B={};for(const c of['G','D'])B[c]={epaule:boule(.21,TENUE),haut:os(.16,.13,PEAU),avant:os(.13,.11,PEAU),gant:boule(.27,mat(c==='G'?'#2e9be6':'#ee4266')),pouce:boule(.12,mat(c==='G'?'#2e9be6':'#ee4266')),cuisse:os(.2,.16,SHORT),tibia:os(.15,.11,PEAU),pied:boule(.17,BOTTE)};
+  const cam=new T.PerspectiveCamera(32,1,.1,50),cote=new T.PerspectiveCamera(32,1,.1,50);let az=0,el=.08,drag=null,lisse=null,eclat={G:null,D:null};
+  cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!drag)return;az-=(e.clientX-drag[0])*.008;el=borne(el+(e.clientY-drag[1])*.006,-.2,1.2);drag=[e.clientX,e.clientY]});
+  for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>{drag=null});
+  // Deux os de longueur connue entre a et b, le coude (ou genou) du côté indiqué.
+  const plier=(a,b,L1,L2,cote_)=>{const v=b.clone().sub(a);let l=v.length();const max=(L1+L2)*.995;if(l>max){b.copy(a).addScaledVector(v,max/l);l=max}l=Math.max(l,Math.abs(L1-L2)+.05);v.normalize();const x=(L1*L1-L2*L2+l*l)/(2*l),h=Math.sqrt(Math.max(0,L1*L1-x*x)),n=cote_.clone().sub(a);n.addScaledVector(v,-n.dot(v));if(n.lengthSq()<1e-4)n.set(0,-1,0);return a.clone().addScaledVector(v,x).addScaledVector(n.normalize(),h)};
+  const V=(x,y,z)=>new T.Vector3(x,y,z);let larg=null,angle=0;
+  return{
+    // p : pose ; asp : largeur/hauteur ; av : avancée des poings (0 à 1, ou null) ; ref : position de départ
+    poser(p,asp,av,ref,dt=.033){
+      const P=p.points,q=(i)=>[P[i].x*asp,P[i].y],[ax,ay]=q(11),[bx,by]=q(12),l=Math.hypot(ax-bx,ay-by);if(l<.02)return;
+      if(p.monde){const m=p.monde,a=Math.atan2(m[12].z-m[11].z,Math.max(.05,Math.abs(m[11].x-m[12].x)));angle+=(borne(a,-1.2,1.2)-angle)*Math.min(1,dt*3)}
+      const w=l/Math.max(.55,Math.cos(angle));larg=larg==null?w:larg+(w-larg)*Math.min(1,dt*1.2);
+      const mx=(ax+bx)/2,my=(ay+by)/2,ox=ref?borne((mx-ref.ex*asp)/larg,-1.5,1.5):0,oy=ref?borne((ref.ey-my)/larg,-1.5,.8):0,c=V(ox,oy,0),co=Math.cos(angle),si=Math.sin(angle);
+      const pt=(i,z)=>V((P[i].x*asp-mx)/larg+ox,(my-P[i].y)/larg+oy,z),E={};
+      const J={c,nez:pt(0,.4),bassin:V(ox*.9,oy*.75-1.45,-.08)};
+      for(const[k,s,e,g,h]of[['G',-1,11,13,15],['D',1,12,14,16]]){
+        const S=V(ox+s*.5*co,oy+(my-P[e].y)/larg,-s*.5*si*-1),L1=.85,L2=.95,a=av&&av[k];
+        const dc=Math.hypot(pt(g,0).x-S.x,pt(g,0).y-S.y),ze=S.z+Math.sqrt(Math.max(0,L1*L1-dc*dc))*.8,pg=pt(g,ze),ph=pt(h,0),df=Math.hypot(ph.x-pg.x,ph.y-pg.y);
+        // avec un gant mesuré, l'avancée vient de sa taille ; sinon elle est seulement devinée
+        ph.z=a!=null?S.z+.5+a*1.25:ze+Math.sqrt(Math.max(0,L2*L2-df*df))*.6;
+        J['s'+k]=S;J['p'+k]=ph;J['c'+k]=pg;
+      }
+      if(!lisse)lisse=J;else{const f=1-Math.exp(-dt/.035);for(const k in J)lisse[k].lerp(J[k],f)}
+      const s=lisse,avant=V(Math.sin(-angle)*.0,0,1);
+      place(tronc,s.bassin.clone().add(V(0,.25,0)),s.c.clone().add(V(0,-.28,0)));bassin.position.copy(s.bassin);
+      const t=V(s.c.x+(s.nez.x-s.c.x)*.75,s.c.y+borne((s.nez.y-s.c.y)*.9,.45,.85)+.05,.08);tete.position.copy(t);place(cou,s.c.clone().add(V(0,-.05,0)),t);
+      const inc=borne((s.nez.x-s.c.x)*.5,-.5,.5);bandeau.position.copy(t).add(V(0,.13,0));bandeau.rotation.set(Math.PI/2-.12,0,0);yeux.forEach((y,i)=>y.position.copy(t).add(V((i?1:-1)*.14+inc*.2,-.02,.35)));nez.position.copy(t).add(V(inc*.2,-.1,.38));
+      const mt=performance.now();
+      for(const[k,g]of[['G',-1],['D',1]]){
+        const b=B[k],S=s['s'+k],H=s['p'+k].clone(),C=plier(S,H,.85,.95,s['c'+k].clone().add(V(g*.05,-.15,0)));b.epaule.position.copy(S);place(b.haut,S,C);place(b.avant,C,H);
+        const dir=H.clone().sub(C).normalize();b.gant.position.copy(H).addScaledVector(dir,.12);b.pouce.position.copy(b.gant.position).add(V(-g*.2,.08,.06));
+        const f=eclat[k];const on=f&&mt-f.t<700;b.gant.material.color.set(on?f.c:(k==='G'?'#2e9be6':'#ee4266'));b.pouce.material.color.copy(b.gant.material.color);b.gant.material.emissive.set(on?f.c:'#000');b.gant.material.emissiveIntensity=on?.5*(1-(mt-f.t)/700):0;b.gant.scale.setScalar(on?1.18:1);
+        const ha=s.bassin.clone().add(V(g*.22,-.1,0)),saut=Math.max(0,oy-.25),pi=V(ha.x+g*.18,SOL+.15+saut,(k==='G'?1:-1)*.32*(this.gaucher?-1:1)),ge=plier(ha,pi,.95,.95,ha.clone().add(V(g*.3,-.9,1.2)));place(b.cuisse,ha,ge);place(b.tibia,ge,pi);b.pied.position.copy(pi).add(V(0,0,.1));b.pied.scale.set(1,.65,1.6);
+      }
+    },
+    frappe(c,couleur){eclat[c]={t:performance.now(),c:couleur}},
+    dessiner(){
+      const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;const n=r.getSize(new T.Vector2());if(n.x!==w||n.y!==h)r.setSize(w,h,false);
+      const R=9.6,m=w/2|0;cam.aspect=cote.aspect=m/h;cam.position.set(Math.sin(az)*Math.cos(el)*R,-1+Math.sin(el)*R,Math.cos(az)*Math.cos(el)*R);cam.lookAt(0,-1.15,.2);cote.position.set(-R,-.7,.5);cote.lookAt(0,-1.15,.5);
+      r.setScissorTest(true);for(const[c,x]of[[cam,0],[cote,m]]){c.updateProjectionMatrix();r.setViewport(x,0,m,h);r.setScissor(x,0,m,h);r.render(sc,c)}
+    },
+    remise(){lisse=null;larg=null;angle=0;az=0;el=.08}
+  };
+}

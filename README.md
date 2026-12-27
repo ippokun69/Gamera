@@ -100,3 +100,6 @@ Les exemples de base sont aussi tournés de 30° de chaque côté. Sur 39 vrais 
 
 ## Version 27 : avancée des poings (essai)
 `poings.js` : calibration bras tendus puis en garde. La couleur du gant est lue automatiquement, sa taille à l'image donne une avancée de 0 à 100 %. Affichée et enregistrée dans la séance, pas encore utilisée pour juger les coups. Apprentissage par vidéo et profondeur de l'IA retirés.
+
+## Version 28 : personnage 3D
+`avatar.js` (three.js) : le personnage copie le joueur en miroir, de face et de côté, et ses gants s'allument quand un coup est reconnu. L'avancée des poings vient de la taille des gants ; sans gants elle est devinée. Les jambes ne suivent pas le joueur : elles s'adaptent seulement à la hauteur du buste.
