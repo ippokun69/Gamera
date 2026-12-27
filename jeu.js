@@ -1,4 +1,4 @@
-import * as D from './detection.js?v=4';
+import * as D from './detection.js?v=5';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -144,7 +144,7 @@ const say=(a,b='')=>{screen('msg');$('mBig').textContent=a;$('mSub').textContent
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const countdown=async(text,sub,n)=>{for(let i=n;i>0;i--){say(`${text} ${i}`,sub);beep(440,.08,'triangle');await sleep(1000)}};
 
-const play=async()=>{reset();await countdown('Prêt ?',G.input==='cam'?'Reste au centre, debout':'Flèches pour jouer',3);beep(880,.2,'triangle');screen('none');G.mode='play'};
+const play=async()=>{reset();await countdown('Prêt ?',G.input==='cam'?'Reste au centre, debout':(matchMedia('(pointer:coarse)').matches?'Glisse le doigt : gauche, droite, haut, bas':'Flèches pour jouer'),3);beep(880,.2,'triangle');screen('none');G.mode='play'};
 const over=()=>{G.mode='over';G.best=Math.max(G.best,Math.floor(G.dist));try{localStorage.setItem('c3c-record',G.best)}catch(e){}$('eT').textContent=Math.floor(G.dist)>=G.best?'Nouveau record !':'Bien couru !';$('eS').textContent=`${Math.floor(G.dist)} m parcourus · ${G.coins} pièces · record : ${G.best} m`;screen('end');$('bRecal').hidden=G.input!=='cam'};
 
 /* ---------- clavier (test) ---------- */
@@ -157,6 +157,19 @@ addEventListener('keydown',e=>{
   else return;
   e.preventDefault();
 });
+
+/* ---------- glisser du doigt (test sur téléphone) ---------- */
+let doigt=null;
+cv.addEventListener('pointerdown',e=>{doigt={x:e.clientX,y:e.clientY}});
+cv.addEventListener('pointerup',e=>{
+  if(!doigt||G.mode!=='play'){doigt=null;return}
+  const dx=e.clientX-doigt.x,dy=e.clientY-doigt.y;doigt=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<30)return;
+  if(Math.abs(dx)>Math.abs(dy))setLane(G.lane+(dx>0?1:-1));
+  else if(dy<0)jump();else G.crouchT=.7;
+});
+cv.addEventListener('pointercancel',()=>{doigt=null});
+if(matchMedia('(pointer:coarse)').matches)$('bKey').textContent='Tester en glissant le doigt';
 
 /* ---------- caméra + MediaPipe ---------- */
 const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
