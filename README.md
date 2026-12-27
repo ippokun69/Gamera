@@ -63,3 +63,9 @@ Bouton « Joueur : adulte / enfant » dans le menu. En mode enfant :
 ## Version 18 : hystérésis partout
 Chaque geste a deux seuils : un haut pour entrer, un bas pour sortir (tableau `SEUILS` dans `jeu.js`, adulte et enfant). Entre les deux, l'état ne change pas. Valable pour les couloirs, le saut, l'accroupi et l'alerte « trop loin ». Un état tenu plus de 2,5 s recale la hauteur, pour ne jamais rester bloqué.
 - **Mode boxe** (`boxe.js`) : 60 secondes, cibles bleue (main gauche) ou rouge (main droite), à la tête ou au corps. Un coup est reconnu si le bras se tend vite (vu à plat ou en 3D grâce à `worldLandmarks`) ; il faut ramener le bras avant le coup suivant. Clavier : A/Z tête, Q/S corps.
+
+## Version 19 : direct, crochet, uppercut
+- `coups.js` suit la trajectoire du poignet et du coude (image + profondeur estimée en 3D), la découpe en gestes et la classe : direct à la tête, direct au corps, crochet, uppercut, pour chaque main.
+- **Apprendre mes coups** : 3 répétitions de chaque coup par main, puis quelques secondes à bouger sans frapper. Le profil (adulte et enfant séparés) reste dans le navigateur, sous forme de nombres.
+- Le labo affiche un journal des coups vus et ignorés, avec la raison.
+- Clavier en boxe : A Z E R (gauche) et Q S D F (droite), dans l'ordre direct tête, direct corps, crochet, uppercut.

@@ -1,5 +1,6 @@
-import * as D from './detection.js?v=18';
-import {creerBoxe} from './boxe.js?v=18';
+import * as D from './detection.js?v=19';
+import {creerBoxe} from './boxe.js?v=19';
+import {creerCoups,mesurer,fabriquer,noter,demo,TYPES,NOMS} from './coups.js?v=19';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -180,7 +181,7 @@ const drawHud=()=>{
 };
 
 const draw=()=>{
-  if(G.jeu==='boxe'){boxe.dessin(G.mode!=='menu'&&G.mode!=='labo');return}
+  if(G.jeu==='boxe'){boxe.dessin(['play','pause','pausePC','over'].includes(G.mode));return}
   c.save();
   if(G.shake>0)c.translate((Math.random()-.5)*14*G.shake,(Math.random()-.5)*14*G.shake);
   drawWorld();
@@ -225,7 +226,7 @@ const say=(a,b='')=>{screen('msg');$('mBig').textContent=a;$('mSub').textContent
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const countdown=async(text,sub,n)=>{for(let i=n;i>0;i--){say(`${text} ${i}`,sub);beep(440,.08,'triangle');await sleep(1000)}};
 
-const play=async()=>{document.activeElement?.blur?.();reset();boxe.reset();await countdown('Prêt ?',G.jeu==='boxe'?(G.input==='cam'?'Lève les poings devant toi':PC?'A et Z : tête · Q et S : corps':'Touche les cibles'):G.input==='cam'?'Reste au centre, debout':(matchMedia('(pointer:coarse)').matches?'Glisse le doigt : gauche, droite, haut, bas':'Flèches pour jouer · Échap pour la pause'),3);beep(880,.2,'triangle');screen('none');G.mode='play'};
+const play=async()=>{document.activeElement?.blur?.();reset();boxe.reset();await countdown('Prêt ?',G.jeu==='boxe'?(G.input==='cam'?'Lève les poings devant toi':PC?'Gauche : A Z E R · Droite : Q S D F':'Touche, ou glisse pour crochet et uppercut'):G.input==='cam'?'Reste au centre, debout':(matchMedia('(pointer:coarse)').matches?'Glisse le doigt : gauche, droite, haut, bas':'Flèches pour jouer · Échap pour la pause'),3);beep(880,.2,'triangle');screen('none');G.mode='play'};
 const over=()=>{
   if(G.jeu==='boxe'){
     G.mode='over';const b=boxe.B;let r=0;try{r=+localStorage.getItem('c3c-record-boxe')||0;if(b.score>r)localStorage.setItem('c3c-record-boxe',b.score)}catch(e){}
@@ -241,13 +242,15 @@ addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(G.mode==='play'&&document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
   if(e.repeat&&G.mode==='play'&&e.key!=='ArrowDown')return;
+  if(G.mode==='play'&&G.jeu==='boxe'){const i='azer'.indexOf(k),n='qsdf'.indexOf(k);if(k.length===1&&(i>=0||n>=0)){boxe.coup(i>=0?-1:1,TYPES[i>=0?i:n]);e.preventDefault();return}}
   if(k==='f'){$('bFs').click();return}
   if(k==='d'){$('bDbg').click();return}
   if(k==='escape'&&G.mode==='labo'){$('bLaboFin').click();return}
+  if(k==='escape'&&G.mode==='apprend'){$('bAppFin').click();return}
   if(k==='escape'||k==='p'){if(G.mode==='play'||G.mode==='pausePC'){pause();e.preventDefault()}else if(G.mode==='over'){$('bMenu').click()}return}
   if(k==='enter'){if(G.mode==='menu'&&!menu.hidden){$('bCam').click();e.preventDefault()}else if(G.mode==='over'){$('bAgain').click();e.preventDefault()}return}
   if(G.mode!=='play')return;
-  if(G.jeu==='boxe'){const t={a:[-1,true],z:[1,true],q:[-1,false],s:[1,false]}[k];if(t){boxe.coup(...t);e.preventDefault()}return}
+  if(G.jeu==='boxe')return;
   if(e.key==='ArrowLeft')setLane(G.lane-1);
   else if(e.key==='ArrowRight')setLane(G.lane+1);
   else if(e.key==='ArrowUp'||e.key===' ')jump();
@@ -266,7 +269,7 @@ cv.addEventListener('pointerdown',e=>{doigt={x:e.clientX,y:e.clientY}});
 cv.addEventListener('pointerup',e=>{
   if(!doigt||G.mode!=='play'){doigt=null;return}
   const dx=e.clientX-doigt.x,dy=e.clientY-doigt.y;doigt=null;
-  if(G.jeu==='boxe'){boxe.coup(e.clientX<innerWidth/2?-1:1,e.clientY<innerHeight*.5);return}
+  if(G.jeu==='boxe'){const cote=(e.clientX-dx)<innerWidth/2?-1:1;boxe.coup(cote,Math.max(Math.abs(dx),Math.abs(dy))<30?(e.clientY<innerHeight*.5?'direct-tete':'direct-corps'):Math.abs(dx)>Math.abs(dy)?'crochet':'uppercut');return}
   if(Math.max(Math.abs(dx),Math.abs(dy))<30){taper(e.clientX<innerWidth/2?-1:1);return}
   if(Math.abs(dx)>Math.abs(dy))setLane(G.lane+(dx>0?1:-1));
   else if(dy<0)jump();else baisser();
@@ -279,8 +282,17 @@ else{$('bKey').textContent='Jouer au clavier';$('bFs').textContent='Plein écran
 /* ---------- caméra + MediaPipe ---------- */
 const V=$('cam'),dbg=$('dbg'),dx=dbg.getContext('2d');
 let camOn=false,base=null,lane=1,lost=0,prevRise=0,lissage=null,iaPrete=false,derniere=0,derniereImage=-1,imgs=0,fps=0,tFps=0,eyPrec=null,ref=null,verrou=0,nouvelleImage=false,voie=1;
-const mains={G:null,D:null};
-const extension=(m,e,c_,w)=>{if(!m)return 0;const d=(a,b)=>Math.hypot(m[a].x-m[b].x,m[a].y-m[b].y,m[a].z-m[b].z);return d(e,w)/Math.max(.01,d(e,c_)+d(c_,w))};let dernierePose=null;
+// Coups : profil appris par joueur (seulement des nombres, gardés sur cet appareil).
+const cleCoups=()=>'c3c-coups-'+(enfant?'enfant':'adulte');
+let profilCoups=null;
+const lireProfil=()=>{profilCoups=null;try{const p=JSON.parse(localStorage.getItem(cleCoups()));if(p&&Array.isArray(p.ex)&&p.ex.length)profilCoups=p}catch(e){}};
+const coupsVus=[],journal=[];
+const noterJournal=t=>{journal.unshift(t);journal.length=Math.min(journal.length,6);$('laboJournal').innerHTML=journal.map(x=>`<li>${x}</li>`).join('')};
+const mainDe=b=>b==='G'?'gauche':'droite';
+const coups=creerCoups({profil:()=>profilCoups,
+  surCoup:x=>{coupsVus.push(x);if(G.mode==='labo')noterJournal(`<b>${NOMS[x.type]}, main ${mainDe(x.bras)}</b> · sûr à ${x.sur} % · vitesse ${x.pic.toFixed(1)}`)},
+  surRejet:x=>{if(G.mode==='labo')noterJournal(`Ignoré, main ${mainDe(x.bras)} : ${x.raison} · vitesse ${x.pic.toFixed(1)} · ampleur ${x.ampleur.toFixed(2)}`)}});
+let dernierePose=null;
 // Mode enfant : gestes parasites filtrés, centre fixe, et le jeu ralentit si le joueur s'éloigne trop sur le côté.
 let enfant=false;try{enfant=localStorage.getItem('c3c-joueur')==='enfant'}catch(e){}
 let voieVue=1,tVoie=0,tLoin=0;
@@ -322,7 +334,7 @@ const tick=()=>{
   lost=0;
   if(G.mode==='pause'){G.mode='play';screen('none')}
   const s=lisser(p);
-  const jeu=G.mode==='play'&&G.jeu==='course', combat=G.mode==='play'&&G.jeu==='boxe', labo=G.mode==='labo';
+  const jeu=G.mode==='play'&&G.jeu==='course', combat=G.mode==='play'&&G.jeu==='boxe', labo=G.mode==='labo'||G.mode==='apprend';
   if(base&&ref&&!jeu&&!labo&&!combat){if(modeCouloir==='pas'&&!enfant)ref.ex=s.ex;else ref.ex=base.ex;ref.ey=s.ey;voieVue=1;tVoie=0;tLoin=0;enBas=false;tEtat=0;position.off=0;position.loin=0;eyPrec=null;prevRise=false;voie=1}
   if(!base||!ref||(!jeu&&!labo&&!combat))return;
   const echelle=Math.min(2.5,Math.max(.4,s.el/base.el));
@@ -366,42 +378,17 @@ const tick=()=>{
   if((!enSaut&&!accroupi&&G.jumpT===0)||tEtat>2.5)ref.ey+=(s.ey-ref.ey)*Math.min(1,dtc/1.2); // au-delà de 2,5 s, la hauteur se recale pour ne pas rester bloqué
   // Bras : coups de poing (poignet qui part vite en s'éloignant de l'épaule), mains levées, buste penché.
   const P_=p.points, nez=P_[0], gestes={voie,saut,accroupi};
-  for(const [cote,iw,ie,ic] of [[-1,15,11,13],[1,16,12,14]]){
-    const w=P_[iw],e=P_[ie],nom=cote<0?'G':'D';
-    if(w.v<.4){mains[nom]=null;continue}
-    // dist : bras vu à plat. ext : bras tendu en 3D (1 = tendu), indispensable pour un coup droit vers la caméra.
-    const dist=Math.hypot(w.x-e.x,w.y-e.y)/torse, haut=(w.y-e.y)/torse, ext=extension(p.monde,ie,ic,iw);
-    const m=mains[nom]||(mains[nom]={histo:[],arme:true,dernier:0,pic:0,picExt:0,attente:0});
-    const h=m.histo;while(h.length&&now-h[0].t>250)h.shift();
-    const minExt=Math.min(ext,...h.map(q=>q.ext)),avant=h[h.length-1];
-    const v=avant?Math.hypot(w.x-avant.x,w.y-avant.y)/torse/Math.max(.016,(now-avant.t)/1000):0;
-    // Bras le long du corps ou main levée au ciel : ce n'est pas un coup.
-    const zone=haut<.75&&haut>-.7;
-    const aPlat=avant&&v>3.2&&dist>avant.dist+.02&&dist>.55, droit=ext>.8&&ext-minExt>.16;
-    let coup=false;
-    if(m.arme){if(zone&&(aPlat||droit)&&now-m.dernier>250){coup=true;m.arme=false;m.dernier=now;m.pic=dist;m.picExt=ext;m.attente=now}}
-    else{
-      // Hystérésis : il faut ramener le bras avant que le coup suivant compte.
-      m.pic=Math.max(m.pic,dist);m.picExt=Math.max(m.picExt,ext);
-      if(now-m.dernier>150&&(dist<m.pic-.15||ext<m.picExt-.13))m.arme=true;
-    }
-    h.push({t:now,x:w.x,y:w.y,dist,ext,haut});
-    gestes['main'+nom]=w.y<nez.y-.03;
-    if(coup&&jeu)taper(cote);
-    // Tête ou corps : on attend un court instant que le poing soit arrivé pour lire sa hauteur.
-    if(m.attente&&now-m.attente>=90){
-      const tete=haut<.28, il=h.find(q=>now-q.t<=100)||h[0], glisse=Math.abs(haut-il.haut);m.attente=0;
-      // Un bras qui descend ou une main qui monte continue sa course de haut en bas : on l'ignore.
-      if(zone&&glisse<.3){
-        gestes['coup'+nom+(tete?'t':'c')]=true;
-        if(combat)boxe.coup(cote,tete);
-      }
-    }
+  for(const [nom,iw] of [['G',15],['D',16]])gestes['main'+nom]=P_[iw].v>=.4&&P_[iw].y<nez.y-.03;
+  coupsVus.length=0;
+  coups.image(now,{G:mesurer(P_,p.monde,torse,-1),D:mesurer(P_,p.monde,torse,1)});
+  for(const x of coupsVus){
+    const cote=x.bras==='G'?-1:1;gestes[x.bras+x.type]=true;
+    if(jeu)taper(cote);else if(combat)boxe.coup(cote,x.type);
   }
   gestes.deuxBras=gestes.mainG&&gestes.mainD;
   const eg=P_[11],ed=P_[12],angle=Math.atan2(ed.y-eg.y,ed.x-eg.x)*180/Math.PI;
   gestes.pencheG=angle>14;gestes.pencheD=angle<-14;
-  if(labo)majLabo(gestes);
+  if(G.mode==='labo')majLabo(gestes);
 };
 requestAnimationFrame(tick);
 
@@ -477,7 +464,7 @@ $('bVies').addEventListener('click',()=>{viesIllimitees=!viesIllimitees;try{loca
 majVies();
 
 /* ---------- couloirs : position fixe ou pas ---------- */
-const majJoueur=()=>{$('bJoueur').textContent=enfant?'Joueur : enfant':'Joueur : adulte';$('tipEnfant').hidden=!enfant||G.jeu==='boxe';$('bCouloir').hidden=enfant||G.jeu==='boxe';$('bVies').hidden=G.jeu==='boxe'};
+const majJoueur=()=>{$('bJoueur').textContent=enfant?'Joueur : enfant':'Joueur : adulte';$('tipEnfant').hidden=!enfant||G.jeu==='boxe';$('bCouloir').hidden=enfant||G.jeu==='boxe';$('bVies').hidden=G.jeu==='boxe';lireProfil();$('bApprendre').textContent=profilCoups?'Réapprendre mes coups':'Apprendre mes coups'};
 $('bJoueur').addEventListener('click',()=>{enfant=!enfant;try{localStorage.setItem('c3c-joueur',enfant?'enfant':'adulte')}catch(e){}if(ref&&base)ref.ex=base.ex;majJoueur()});
 majJoueur();
 const majCouloir=()=>{$('bCouloir').textContent=modeCouloir==='pas'?'Couloirs : par pas':'Couloirs : par position'};
@@ -485,25 +472,23 @@ $('bCouloir').addEventListener('click',()=>{modeCouloir=modeCouloir==='pas'?'pos
 majCouloir();
 
 /* ---------- labo de détection : voir tout ce que la caméra reconnaît ---------- */
-const GESTES=[['voie0','Couloir gauche'],['voie1','Couloir milieu'],['voie2','Couloir droite'],['saut','Saut'],['accroupi','Accroupi'],['coupGt','Gauche à la tête'],['coupGc','Gauche au corps'],['coupDt','Droite à la tête'],['coupDc','Droite au corps'],['mainG','Main gauche levée'],['mainD','Main droite levée'],['deuxBras','Deux bras en l’air'],['pencheG','Penché à gauche'],['pencheD','Penché à droite']];
+const GESTES=[['voie0','Couloir gauche'],['voie1','Couloir milieu'],['voie2','Couloir droite'],['saut','Saut'],['accroupi','Accroupi'],...['G','D'].flatMap(b=>TYPES.map(t=>[b+t,`${NOMS[t]} ${b==='G'?'gauche':'droit'}`])),['mainG','Main gauche levée'],['mainD','Main droite levée'],['deuxBras','Deux bras en l’air'],['pencheG','Penché à gauche'],['pencheD','Penché à droite']];
 const compte={},allume={};
 $('laboListe').innerHTML=GESTES.map(([id,nom])=>`<li id="g-${id}"><span>${nom}</span><b>0</b></li>`).join('');
 const lc=$('laboCanvas'),lx=lc.getContext('2d');
 let precedents={};
 const majLabo=g=>{
   const now=performance.now();
-  const etat={voie0:g.voie===0,voie1:g.voie===1,voie2:g.voie===2,saut:g.saut,accroupi:g.accroupi,coupGt:g.coupGt,coupGc:g.coupGc,coupDt:g.coupDt,coupDc:g.coupDc,mainG:g.mainG,mainD:g.mainD,deuxBras:g.deuxBras,pencheG:g.pencheG,pencheD:g.pencheD};
+  const etat={voie0:g.voie===0,voie1:g.voie===1,voie2:g.voie===2,saut:g.saut,accroupi:g.accroupi,...Object.fromEntries(['G','D'].flatMap(b=>TYPES.map(t=>[b+t,g[b+t]]))),mainG:g.mainG,mainD:g.mainD,deuxBras:g.deuxBras,pencheG:g.pencheG,pencheD:g.pencheD};
   for(const [id] of GESTES){
     const on=!!etat[id];
-    if(on&&!precedents[id]){compte[id]=(compte[id]||0)+1;$('g-'+id).querySelector('b').textContent=compte[id];if(id!=='voie1')beep(id.startsWith('coup')?330:520,.05,'triangle',.03)}
+    if(on&&!precedents[id]){compte[id]=(compte[id]||0)+1;$('g-'+id).querySelector('b').textContent=compte[id];if(id!=='voie1')beep(/^[GD]/.test(id)?330:520,.05,'triangle',.03)}
     if(on)allume[id]=now;
     $('g-'+id).classList.toggle('on',now-(allume[id]||0)<400);
     precedents[id]=on;
   }
 };
-const dessinLabo=()=>{
-  if(G.mode!=='labo')return;
-  requestAnimationFrame(dessinLabo);
+const peindreCorps=(lx,lc)=>{
   lx.fillStyle='#1B2A41';lx.fillRect(0,0,lc.width,lc.height);
   const p=dernierePose;if(!p)return;
   lx.strokeStyle='#7BC950';lx.lineWidth=6;lx.lineCap='round';
@@ -512,11 +497,13 @@ const dessinLabo=()=>{
   lx.fillStyle='#FFD23F';lx.beginPath();lx.arc(p.nez.x*lc.width,p.nez.y*lc.height,12,0,7);lx.fill();
   if(ref){lx.strokeStyle='rgba(255,255,255,.5)';lx.lineWidth=2;lx.setLineDash([8,8]);lx.beginPath();lx.moveTo(ref.ex*lc.width,0);lx.lineTo(ref.ex*lc.width,lc.height);lx.stroke();lx.beginPath();lx.moveTo(0,ref.ey*lc.height);lx.lineTo(lc.width,ref.ey*lc.height);lx.stroke();lx.setLineDash([])}
 };
+const dessinLabo=()=>{if(G.mode!=='labo')return;requestAnimationFrame(dessinLabo);peindreCorps(lx,lc)};
 $('bLabo').addEventListener('click',async()=>{
   beep(600,.05);
   if(!(await demarrerCamera()))return;
   G.input='cam';await calibrer();
   for(const [id] of GESTES){compte[id]=0;$('g-'+id).querySelector('b').textContent='0'}
+  journal.length=0;$('laboJournal').innerHTML='<li>Frappe : chaque coup vu ou ignoré s’écrit ici.</li>';$('laboProfil').textContent=profilCoups?'Tes coups sont appris.':'Tes coups ne sont pas encore appris : le jeu utilise des règles générales.';
   screen('none');$('labo').hidden=false;G.mode='labo';dessinLabo();
 });
 $('bLaboFin').addEventListener('click',()=>{$('labo').hidden=true;G.mode='menu';screen('menu')});
@@ -529,3 +516,70 @@ const choisir=n=>{
 };
 for(const x of ['course','boxe'])$('jeu-'+x).addEventListener('click',()=>{beep(520,.05,'triangle');choisir(x)});
 choisir(G.jeu);
+
+/* ---------- apprentissage des coups du joueur ---------- */
+const ac2=$('appDemo'),ax=ac2.getContext('2d'),vc=$('appCorps'),vx=vc.getContext('2d');
+let consigne=null,annule=false;
+const REPS=3;
+const dessinDemo=()=>{
+  if(G.mode!=='apprend')return;
+  requestAnimationFrame(dessinDemo);peindreCorps(vx,vc);
+  const w=ac2.width,h=ac2.height,u=h*.36,X=w/2,Y=h*.42;
+  ax.fillStyle='#EAF6FD';ax.fillRect(0,0,w,h);ax.lineCap='round';ax.lineJoin='round';
+  ax.fillStyle='#C9D6E3';ax.beginPath();ax.roundRect(X-u*.36,Y-u*.08,u*.72,u*1.15,u*.2);ax.fill();ax.beginPath();ax.arc(X,Y-u*.42,u*.24,0,7);ax.fill();
+  const T=1700,q=performance.now()%T,k=q<450?q/450:q<750?1:q<1150?1-(q-750)/400:0;
+  for(const c0 of [-1,1]){
+    const actif=consigne&&consigne.type!=='rien'&&(consigne.bras==='G'?-1:1)===c0;
+    let m=demo('direct-tete',0);
+    if(actif)m=q<750?demo(consigne.type,k):(()=>{const f=demo(consigne.type,1),g=demo(consigne.type,0);return Object.fromEntries(Object.keys(f).map(n=>[n,g[n]+(f[n]-g[n])*k]))})();
+    const s=-c0,ex=X+c0*u*.32,ey=Y+u*.05,P2=(x,y)=>[ex+s*x*u,ey+y*u],coul=!actif?'#9FB1C4':c0<0?'#2E9BE6':'#EE4266';
+    const [cx,cy]=P2(m.ex,m.ey),[wx,wy]=P2(m.wx,m.wy);
+    ax.strokeStyle=coul;ax.lineWidth=u*.15;ax.beginPath();ax.moveTo(ex,ey);ax.lineTo(cx,cy);ax.lineTo(wx,wy);ax.stroke();
+    ax.fillStyle=coul;ax.beginPath();ax.arc(wx,wy,u*(.1-m.wz*.13),0,7);ax.fill();ax.strokeStyle='#fff';ax.lineWidth=u*.025;ax.stroke();
+  }
+};
+const afficherConsigne=(t,s,fait,total)=>{$('appTitre').textContent=t;$('appSous').textContent=s;$('appPoints').innerHTML=Array.from({length:total},(_,i)=>`<i class="${i<fait?'ok':''}"></i>`).join('')};
+const AIDE={'direct-tete':'Tends le bras droit devant toi, à hauteur d’épaule','direct-corps':'Tends le bras devant toi, à hauteur du ventre',crochet:'Coude levé et plié, le poing passe de l’extérieur vers l’intérieur',uppercut:'Bras plié, le poing part du ventre et monte vers le menton'};
+const apprendre=async()=>{
+  if(!(await demarrerCamera()))return;
+  G.input='cam';garderEcranAllume();await calibrer();
+  screen('none');annule=false;G.mode='apprend';$('apprend').hidden=false;$('appFin').hidden=true;$('appZone').hidden=false;
+  const ex=[],brut=[];let tDebut=0,tFin=0;
+  coups.remise();coups.ecouter(x=>{const t=performance.now();if(!brut.length)tDebut=t;tFin=t;brut.push(x)});
+  dessinDemo();
+  const stop=()=>{coups.ecouter(null);consigne=null};
+  for(const type of TYPES)for(const b of ['G','D']){
+    consigne={type,bras:b};let n=0,refus=0;
+    const titre=`${NOMS[type]}, main ${mainDe(b)}`;
+    afficherConsigne(titre,'Regarde le modèle…',0,REPS);beep(520,.1,'triangle');await sleep(1500);brut.length=0;
+    afficherConsigne(titre,AIDE[type]+', puis reviens en garde.',0,REPS);
+    while(n<REPS){
+      await sleep(40);if(annule){stop();return}
+      const t=performance.now();
+      if(!brut.length||(t-tFin<550&&t-tDebut<1500))continue;
+      // Un essai = élan + coup + retour. On garde la partie qui ressemble au coup demandé, le reste sert de contre-exemple.
+      const cand=brut.filter(x=>x.bras===b&&x.pic>1.8&&x.ampleur>.22).sort((p,q)=>noter(q.g,type)-noter(p.g,type));brut.length=0;
+      if(!cand.length)continue;
+      if(noter(cand[0].g,type)>.15||refus>=2){
+        ex.push({...cand[0],type});for(const z of cand.slice(1))ex.push({...z,type:'rien'});
+        n++;refus=0;beep(760,.1,'triangle');afficherConsigne(titre,n<REPS?'Vu ! Encore une fois.':'Parfait.',n,REPS);
+      }else{refus++;beep(240,.1,'triangle');afficherConsigne(titre,'Je l’ai mal vu. Refais-le en entier, bien franc.',n,REPS)}
+    }
+    await sleep(500);
+  }
+  consigne={type:'rien'};afficherConsigne('Maintenant, bouge sans frapper','Reste en garde, sautille, gigote : j’apprends à ignorer ça.',0,0);await sleep(1200);brut.length=0;
+  for(let i=0;i<150;i++){await sleep(40);if(annule){stop();return}}
+  for(const z of brut.filter(x=>x.ampleur>.12).sort((p,q)=>q.pic-p.pic).slice(0,16))ex.push({...z,type:'rien'});
+  stop();
+  const r=fabriquer(ex);let ok=true;try{localStorage.setItem(cleCoups(),JSON.stringify(r.profil))}catch(e){ok=false}
+  majJoueur();if(!ok)profilCoups=r.profil;
+  beep(880,.25,'triangle');$('appZone').hidden=true;$('appFin').hidden=false;
+  $('appTitre').textContent='C’est appris !';$('appSous').textContent=`${r.bons} coups sur ${r.total} se distinguent bien des autres.`;$('appPoints').innerHTML='';
+  const c=Object.entries(r.confus).map(([a,b])=>`${NOMS[a]} ressemble trop à : ${NOMS[b].toLowerCase()}.`);
+  $('appBilan').textContent=c.length?c.join(' ')+' Si le jeu les confond, recommence en exagérant la différence.':'Tu peux jouer. Si la caméra change de place, refais l’apprentissage.';
+};
+$('bApprendre').addEventListener('click',()=>{beep(600,.05);apprendre()});
+$('bApprendre2').addEventListener('click',()=>{$('labo').hidden=true;apprendre()});
+const quitterApp=()=>{annule=true;coups.ecouter(null);$('apprend').hidden=true;G.mode='menu';screen('menu')};
+$('bAppFin').addEventListener('click',quitterApp);
+$('bAppJouer').addEventListener('click',()=>{$('apprend').hidden=true;choisir('boxe');play()});

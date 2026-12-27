@@ -50,7 +50,7 @@ let erreurs = 0, bascule = false;
 
 export async function ouvrirCamera(video) {
   const flux = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 360 }, frameRate: { ideal: 30 } },
+    video: { facingMode: 'user', width: { ideal: MOBILE ? 480 : 640 }, height: { ideal: MOBILE ? 360 : 480 }, frameRate: { ideal: 30 } },
     audio: false,
   });
   video.srcObject = flux;
