@@ -188,6 +188,21 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 60 : un vrai combat, contre un adversaire qui attaque
+
+- Un combat de 2 minutes. Énergie et souffle des deux côtés : victoire ou
+  défaite par K.-O., sinon aux points.
+- Trois attaques qu'on voit venir (gant rouge vif, icône bleue) : direct à la
+  tête (pencher la tête), crochet (se baisser), direct au corps (baisser les
+  poings). Reculer au joystick marche contre les trois.
+- Une esquive ouvre un contre ; le bon coup fait quatre fois plus de dégâts.
+- Frapper fatigue. Rater ou taper dans la garde fatigue plus et l'expose.
+- `defense.js` lit la garde et les esquives dans l'image, avec des seuils
+  mesurés sur de vraies séances.
+- Vue FPS : les deux gants sont visibles, l'image ne saute plus en frappant.
+- Combat fini : plus d'animation, le personnage suit librement le joueur.
+- Clavier : W et B esquivent sur les côtés, X se baisse, Espace baisse la garde.
+
 ## Version 59 : curseur de position en course
 
 - Une barre en bas de la piste, alignée sur les trois couloirs, montre où se

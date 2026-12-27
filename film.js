@@ -5,12 +5,12 @@ const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]];
 export const possible=()=>typeof MediaRecorder!=='undefined'&&!!HTMLCanvasElement.prototype.captureStream;
 export function creerFilm(){
   const cv=document.createElement('canvas');cv.width=L;cv.height=H;const x=cv.getContext('2d',{alpha:false});
-  let rec=null,morceaux=[],t0=0,der=0,lignes=[],evts=[],vuF=null,vuD=null,fini=null;
+  let rec=null,morceaux=[],t0=0,der=0,lignes=[],evts=[],vuF=null,vuD=null,vuA=null,fini=null;
   const note=(t,coul)=>{lignes.unshift({t,coul,h:((performance.now()-t0)/1000).toFixed(1)});lignes.length=Math.min(9,lignes.length)};
   return{
     get actif(){return!!rec},evenements:()=>evts,
     commencer(){
-      this.arreter();if(!possible())return false;morceaux=[];lignes=[];evts=[];vuF=vuD=null;t0=performance.now();der=0;
+      this.arreter();if(!possible())return false;morceaux=[];lignes=[];evts=[];vuF=vuD=vuA=null;t0=performance.now();der=0;
       const type=['video/mp4;codecs=avc1.42E01F','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(m=>MediaRecorder.isTypeSupported(m));
       try{rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:2200000})}catch(e){rec=null;return false}
       const r=rec;fini=new Promise(ok=>{r.ondataavailable=e=>{if(e.data.size)morceaux.push(e.data)};r.onstop=()=>ok(morceaux.length?new Blob(morceaux,{type:r.mimeType||type}):null);r.onerror=()=>ok(null)});
@@ -28,6 +28,7 @@ export function creerFilm(){
       const f=B.frappe,d=B.dernier;
       if(f&&f!==vuF){vuF=f;evts.push({t:Math.round(n-t0),quoi:'coup',main:f.cote<0?'G':'D',type:f.type,plein:f.plein,force:+f.force.toFixed(1)});note(`${f.cote<0?'G':'D'} ${NOMS[f.type]}${f.plein?'':' (mi-chemin)'}`,'#FFD23F')}
       if(d&&d!==vuD){vuD=d;evts.push({t:Math.round(n-t0),quoi:'resultat',main:d.cote<0?'G':'D',type:d.type,resultat:d.quoi});note(`   → ${d.quoi}`,'#9BE870')}
+      const at=B.derAtt;if(at&&at!==vuA){vuA=at;evts.push({t:Math.round(n-t0),quoi:'attaque',type:at.type,main:at.cote<0?'G':'D',resultat:at.quoi,comment:at.comment});note(`Lui : ${NOMS[at.type]} → ${at.comment}`,'#FF9D94')}
       x.font='600 17px sans-serif';x.textBaseline='top';x.fillStyle='#fff';x.fillText(`${((n-t0)/1000).toFixed(1)} s`,G_+10,ch+8);lignes.forEach((l,i)=>{x.globalAlpha=1-i*.09;x.fillStyle=l.coul;x.fillText(`${l.h}  ${l.t}`,G_+10,ch+34+i*28)});x.globalAlpha=1;
     },
     pause(on){if(rec)try{on&&rec.state==='recording'?rec.pause():!on&&rec.state==='paused'&&rec.resume()}catch(e){}},

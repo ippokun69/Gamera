@@ -1,12 +1,15 @@
 // Le personnage du joueur en combat. Il ne recopie plus les mesures de la caméra, qui tremblent : il joue de vraies animations de
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
-import {IMPACT} from './coach.js?v=59';
+import {IMPACT} from './coach.js?v=60';
+export {IMPACT};
+// Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
+const ESQUIVE={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};
 const lisse=u=>u<=0?0:u>=1?1:u*u*(3-2*u),borne=(v,a,b)=>Math.max(a,Math.min(b,v)),VITE=1.12;
 const HAUT=['c','cou','tete','crane','sG','sD','cG','cD','pG','pD','mG','mD'],BAS=['bassin','hG','hD'];
 // V : fabrique un point ; plier : trouve le coude ou le genou ; pencher : posture de boxeur ; anims : type → [main gauche, main droite]
 export function creerActeur({V,lecteur,anims,plier,pencher}){
-  let tg=0,coup=null,der=null,photo=null,fu=1,fd=.1,N=null,age=0,av=null,main={G:0,D:0},demi={G:9,D:9},bas=0;
+  let tg=0,coup=null,der=null,photo=null,fu=1,fd=.1,N=null,age=0,av=null,main={G:0,D:0},demi={G:9,D:9},bas=0,esq=[0,0,0],esqBut=null,esqT=0,repos=null;
   const lire=(id,t,g)=>{lecteur.miroir=!g;if(lecteur.clip.id!==id)lecteur.choisir(id);lecteur.t=id==='garde'?t%lecteur.duree:borne(t,0,lecteur.duree-.02);return pencher(lecteur.pose())};
   const copie=P=>{const o={};for(const n in P)if(P[n].clone)o[n]=P[n].clone();return o};
   const fondre=d=>{if(der){photo=copie(der);fu=0;fd=d}};
@@ -21,6 +24,8 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
       const id=anims[type][(cote<0)!==gaucher?0:1];fondre(Math.min(.075,vol*.75));const im=IMPACT[id];
       if(lecteur.clip.id!==id)lecteur.choisir(id);coup={id,k:cote<0?'D':'G',r,vol,im,plein,t:im-vol*VITE,fin:plein?lecteur.duree:Math.min(lecteur.duree,im+.3)};demi[coup.k]=9;
     },
+    // une esquive reconnue est jouée franchement, même si le mouvement du joueur était petit
+    esquiver(quoi,duree=.34){esqBut=ESQUIVE[quoi]||null;esqT=esqBut?duree:0},
     // S : le joueur mesuré (épaules, tête, poings), ou null au clavier
     jouer(dt,S,gaucher,fps=false){
       tg+=dt;if(coup){coup.t+=dt*VITE;if(coup.t>=coup.fin-.12){coup=null;fondre(.2)}}
@@ -41,10 +46,13 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
         for(const[k,vi]of[['G',vG],['D',vD]]){const but=coup?0:vi>3?.05:.55;main[k]+=(but-main[k])*(1-Math.exp(-dt/(but<main[k]?.035:.22)));
           const d=limite(S['p'+k].clone().sub(S.c).sub(N['p'+k]).add(N.c),.55).multiplyScalar(main[k]);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d)}
       }
-      // en vue FPS, les gants descendent un peu pour laisser voir l'adversaire
+      // l'esquive : le buste part, les pieds restent, les genoux plient
+      esqT-=dt;const b_=esqT>0&&esqBut?esqBut:[0,0,0],q_=1-Math.exp(-dt/(esqT>0?.06:.13));for(let i=0;i<3;i++)esq[i]+=(b_[i]-esq[i])*q_;
+      if(Math.abs(esq[0])+Math.abs(esq[1])+Math.abs(esq[2])>.004){const o=V(...esq);for(const n of HAUT)if(P[n])P[n].addScaledVector(o,S&&S.c?.7:1);for(const n of BAS)P[n].add(V(esq[0]*.35,esq[1]*.62,esq[2]*.4));for(const n of['tete','crane'])P[n].x+=esq[0]*.22}
+      // en vue FPS, les deux gants se tiennent devant le joueur, un de chaque côté, sans cacher l'adversaire
       bas+=((fps?1:0)-bas)*(1-Math.exp(-dt/.09));
       for(const k of['G','D']){
-        const s=P['s'+k].x<P.c.x?-1:1,w=bas;if(w>.01){const d=V(s*.2,-.4,.24).multiplyScalar(w);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d)}
+        const s=P['s'+k].x<P.c.x?-1:1,w=bas;if(w>.01){const libre=coup&&coup.k===k?0:1,g=V(P.tete.x*.75+s*.56,P.tete.y-.42,P.tete.z+1.16),d=g.sub(P['p'+k]).multiplyScalar(w*.8*libre).add(V(s*.1,-.2,.12).multiplyScalar(w*(1-libre)));P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d)}
         const x=demi[k]+=dt;if(x>.52||coup&&coup.k===k)continue;const e=lisse(x/.075)*(1-lisse((x-.3)/.22)),but=V(P.c.x+s*.1,P.c.y+(P['p'+k].y-P.c.y)*.5+.05,P['s'+k].z+1.1),d=but.sub(P['p'+k]).multiplyScalar(.5*e);
         P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d);P['s'+k].z+=.09*e;
       }

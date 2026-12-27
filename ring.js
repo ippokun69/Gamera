@@ -11,13 +11,14 @@ export function creerRing(hasard=Math.random){
   // f : vers l'adversaire ; d : la droite du joueur, à l'écran
   const axes=()=>({f:[Math.sin(R.angle),Math.cos(R.angle)],d:[-Math.cos(R.angle),Math.sin(R.angle)]});
   const rouler=(p,vx,vz,tau,dt)=>{const k=1-Math.exp(-dt/tau);p.vx+=(vx-p.vx)*k;p.vz+=(vz-p.vz)*k;p.x+=p.vx*dt;p.z+=p.vz*dt;for(const n of['x','z'])if(Math.abs(p[n])>BORD){p[n]=Math.sign(p[n])*BORD;p['v'+n]=0}};
-  const maj=(dt,{manche=[0,0],cible=false,ko=0}={})=>{
+  const maj=(dt,{manche=[0,0],cible=false,ko=0,attaque=0}={})=>{
     R.t+=dt;let[mx,my]=manche;const m=lon(mx,my);if(m>1){mx/=m;my/=m}R.manche=[mx,my];const{f,d}=axes();
     // le joueur : le joystick pousse vers l'adversaire, en arrière ou sur les côtés ; on recule un peu moins vite
     const av=my*(my<0?.85:1)*VITESSE,co=mx*VITESSE*.9;rouler(R.j,f[0]*av+d[0]*co,f[1]*av+d[1]*co,.11,dt);
     // l'adversaire : il tourne, avance, recule un instant, et revient toujours à portée pour échanger
     if((ia.reste-=dt)<=0){const h=hasard();ia={sens:hasard()<.5?-1:1,vite:h<.25?0:.4+hasard()*.9,ecart:h>.8?3.7:GARDE+hasard()*.25,reste:h>.8?.9:1.1+hasard()*1.8}}
-    const veut=cible?Math.min(ia.ecart,GARDE+.15):ia.ecart,e=R.dist-veut,app=ko>0?0:borne(e*2.2,-1.7,2.4),lat=ko>0?0:ia.sens*ia.vite*(cible?.55:1);
+    // attaque : 1 il s'approche en armant, 2 il s'est engagé et ne corrige plus sa distance : reculer marche
+    const veut=cible||attaque?Math.min(ia.ecart,GARDE+.1):ia.ecart,e=R.dist-veut,app=ko>0||attaque===2?0:borne(e*2.2,-1.7,2.4),lat=ko>0||attaque===2?0:ia.sens*ia.vite*(cible||attaque?.5:1);
     rouler(R.a,-f[0]*app+d[0]*lat,-f[1]*app+d[1]*lat,.2,dt);
     // bloqué dans les cordes, il repart de l'autre côté
     if((Math.abs(R.a.x)>=BORD||Math.abs(R.a.z)>=BORD)&&ia.vite&&!ia.mur){ia.sens*=-1;ia.mur=true}
@@ -25,14 +26,16 @@ export function creerRing(hasard=Math.random){
     if(R.dist<PRES){const g=axes().f,p=(PRES-R.dist)/2;R.j.x-=g[0]*p;R.j.z-=g[1]*p;R.a.x+=g[0]*p;R.a.z+=g[1]*p;for(const q of[R.j,R.a])for(const n of['x','z'])q[n]=borne(q[n],-BORD,BORD);mesurer()}
   };
   // un coup reçu fait reculer l'adversaire
-  const recul=force=>{const{f}=axes(),v=Math.min(4,1.2+force*.35);R.a.vx+=f[0]*v;R.a.vz+=f[1]*v};
+  const recul=force=>{const{f}=axes(),v=Math.min(2.6,.8+force*.22);R.a.vx+=f[0]*v;R.a.vz+=f[1]*v};
+  // un coup encaissé fait reculer le joueur
+  const pousse=v=>{const{f}=axes();R.j.vx-=f[0]*v;R.j.vz-=f[1]*v};
   // nouvel adversaire : il arrive de loin
   const arrivee=()=>{const{f}=axes();let k=6.5;for(const[n,i]of[['x',0],['z',1]])if(Math.abs(f[i])>.01)k=Math.min(k,((f[i]>0?BORD:-BORD)-R.j[n])/f[i]);k=Math.max(PRES,k);R.a.x=R.j.x+f[0]*k;R.a.z=R.j.z+f[1]*k;R.a.vx=R.a.vz=0;ia={sens:1,vite:.3,ecart:GARDE,reste:1.6};mesurer()};
   const reset=()=>{Object.assign(R.j,{x:0,z:-1.4,vx:0,vz:0});Object.assign(R.a,{x:0,z:1.4,vx:0,vz:0});R.angle=0;R.t=0;ia={sens:1,vite:.4,ecart:GARDE,reste:1.5};mesurer()};
   // Repère du joueur : il est au centre et regarde vers z. C'est le ring qui bouge autour de lui.
   const local=(x,z)=>{const dx=x-R.j.x,dz=z-R.j.z,s=Math.sin(R.angle),c=Math.cos(R.angle);return[dx*c-dz*s,dx*s+dz*c]};
   const monde=(x,z)=>{const s=Math.sin(R.angle),c=Math.cos(R.angle);return[R.j.x+x*c+z*s,R.j.z-x*s+z*c]};
-  return Object.assign(R,{maj,recul,arrivee,reset,local,monde,axes});
+  return Object.assign(R,{maj,recul,pousse,arrivee,reset,local,monde,axes});
 }
 // Les appuis : un pied reste planté au sol tant que le corps n'a pas trop bougé, puis il fait un pas. Un seul pied à la fois.
 // repos : où le pied devrait être, dans le repère du joueur. Renvoie le décalage à ajouter, et la hauteur du pied.
@@ -61,15 +64,15 @@ export function creerCamera(ring){
     debut(){pret=false;intro=0;ko=0;elan=0},
     // un coup qui touche rapproche la caméra un court instant
     choc(f=1){elan=Math.min(1.6,elan+f)},
-    maj(dt,{finKo=0,large=1.78}={}){
+    maj(dt,{finKo=0,large=1.78,face=false,chute=0}={}){
       t+=dt;intro+=dt;elan*=Math.exp(-dt/.16);ko=finKo>0?ko+dt:0;
-      const k=1-doux(intro/3.1),q=ko>0?doux(ko/1.5):0,[px,pz]=ring.monde(.1,ring.dist*(.5+.28*q)),rec=large<1.3?(1.3-large)*4.6:0;
+      const k=1-doux(intro/3.1),q=ko>0?doux(ko/1.5):0,[px,pz]=face?ring.monde(-.9,.2):chute>0?ring.monde(0,-1.1):ring.monde(.1,ring.dist*(.5+.28*q)),rec=(large<1.3?(1.3-large)*4.6:0)+(chute>0?1.8:0);
       // angle mesuré depuis le dos du joueur ; il respire lentement et accompagne les pas de côté
       // la caméra anticipe la rotation, pour que l'adversaire ne passe jamais derrière le dos du joueur
       if(!pret)ap=ring.angle;if(dt>0)av+=((ring.angle-ap)/dt-av)*(1-Math.exp(-dt/.12));ap=ring.angle;
-      const az=ring.angle+av*.42+.58+.07*Math.sin(t*.31)+ring.manche[0]*.14+k*2.3+q*1.2,l=7.7+(ring.dist-2.8)*.85+rec+k*1.1-q*.5,h=2.45+.12*Math.sin(t*.23)-k*1.4-q*1.7,y=-1.05-q*.75;
+      const az=ring.angle+av*.42+.58+.07*Math.sin(t*.31)+ring.manche[0]*.14+k*2.3+q*1.2+(face?2.35:0),l=7.7+(ring.dist-2.8)*.85+rec+k*1.1-q*.5,h=2.45+.12*Math.sin(t*.23)-k*1.4-q*1.7,y=-1.05-q*.75-(chute>0?1.1:0);
       if(!pret){pret=true;X.poser(px);Z.poser(pz);A.poser(az);L.poser(l);H.poser(h);Y.poser(y);I.poser(0)}
-      X.vers(px,.28,dt);Z.vers(pz,.28,dt);A.vers(az,k>0?.25:.42,dt);if(!k&&!q)A.v=Math.max(ring.angle+.36,Math.min(ring.angle+1.05,A.v));L.vers(l,.5,dt);H.vers(h,.5,dt);Y.vers(y,.45,dt);I.vers(-ring.manche[0]*.02,.4,dt);
+      X.vers(px,.28,dt);Z.vers(pz,.28,dt);A.vers(az,k>0?.25:.42,dt);if(!k&&!q&&!face)A.v=Math.max(ring.angle+.36,Math.min(ring.angle+1.05,A.v));L.vers(l,.5,dt);H.vers(h,.5,dt);Y.vers(y,.45,dt);I.vers(-ring.manche[0]*.02,.4,dt);
       // caméra tenue à la main : à peine visible, mais l'image reste vivante
       const m=.028,ox=m*(Math.sin(t*1.13)+.5*Math.sin(t*2.7+1)),oy=m*(Math.sin(t*.93+2)+.5*Math.sin(t*2.3)),d=L.v-elan*.42;
       const wx=X.v-Math.sin(A.v)*d,wz=Z.v-Math.cos(A.v)*d,[cx,cz]=ring.local(wx,wz),[vx,vz]=ring.local(X.v,Z.v);

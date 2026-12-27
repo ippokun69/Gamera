@@ -2,6 +2,8 @@
 // bloque, la tête et le corps encaissent. Aucune triche : si l'adversaire bouge ses mains, le résultat change.
 // Repère : le joueur est au centre et regarde vers z ; sa main gauche est du côté des x positifs.
 export const GANT=.24,BRAS_MAX=1.17,FENTE=1;
+// Chaque coup a sa distance : le direct va loin, le crochet se donne à mi-distance, l'uppercut de près.
+export const ALLONGE={direct:1.3,crochet:1.25,uppercut:1.1};
 const moins=(a,b)=>({x:a.x-b.x,y:a.y-b.y,z:a.z-b.z}),plus=(a,b,k=1)=>({x:a.x+b.x*k,y:a.y+b.y*k,z:a.z+b.z*k}),lon=v=>Math.hypot(v.x,v.y,v.z),mix=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u});
 // Point le plus proche sur un segment
 const proche=(p,a,b)=>{const d=moins(b,a),l=d.x*d.x+d.y*d.y+d.z*d.z;return l<1e-6?a:mix(a,b,Math.max(0,Math.min(1,((p.x-a.x)*d.x+(p.y-a.y)*d.y+(p.z-a.z)*d.z)/l)))};
@@ -23,8 +25,8 @@ export const surChemin=(A,j,u)=>j.passage?mix(mix(A,j.passage,u),mix(j.passage,j
 export function contact(zones,type,S0,A,cote){
   // le buste tourne avec le coup : l'épaule qui frappe passe devant
   const S={x:S0.x*.75,y:S0.y,z:Math.max(S0.z,.2)+.08};
-  const j=trajet(zones,type,S,cote),besoin=lon(moins(j.fin,S))-BRAS_MAX,fente=Math.max(0,besoin);
-  if(fente>FENTE){const p=surChemin(A,j,.75);return{quoi:'loin',fente:FENTE,j,point:p,gant:p,u:.75}}
+  const j=trajet(zones,type,S,cote),besoin=lon(moins(j.fin,S))-BRAS_MAX,fente=Math.max(0,besoin),max=ALLONGE[type.split('-')[0]]||FENTE;
+  if(fente>max){const p=surChemin(A,j,.75);return{quoi:'loin',fente:max,j,point:p,gant:p,u:.75}}
   const Af=plus(A,{x:0,y:0,z:fente});
   for(let i=1;i<=24;i++){const u=i/24,p=surChemin(Af,j,u);
     for(const z of zones.Z){const q=proche(p,z.a,z.b),d=lon(moins(p,q));if(z.nom==='garde'&&d<z.r+GANT*.8)return{quoi:'garde',fente,j,point:mix(q,p,.5),gant:j.passage?mix(p,j.fin,.45):p,u};if(z.nom!=='garde'&&d<z.r+GANT*.78)return{quoi:z.nom,fente,j,point:mix(q,p,.5),gant:p,u}}}
