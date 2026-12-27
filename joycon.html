@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gamera · Test des Joy-Con</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="icons/icone-192.png">
+<style>
+:root{color-scheme:dark;--fond:#141a2e;--carte:#1e2743;--trait:#33406a;--texte:#eef2fb;--doux:#aab6d3;--G:#4aa8ff;--D:#ff6b81;--bon:#7BC950;--moyen:#FFD23F;--mal:#ff6b81}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--fond)}
+body{margin:0 auto;color:var(--texte);font:16px/1.4 'Baloo 2',system-ui,sans-serif;padding:16px;max-width:1200px}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+h1{font-size:24px;margin:0 auto 0 0;line-height:1.2}
+button,.lien{font:inherit;font-weight:700;color:var(--texte);background:#2c3860;border:0;border-radius:10px;min-height:44px;padding:8px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button:hover,.lien:hover{background:#3a4879}
+button.go{background:#c9284d}button.go:hover{background:#d92f55}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--moyen);outline-offset:2px}
+#message{margin:0 0 12px;padding:10px 14px;border-radius:10px;background:var(--carte);font-weight:700;white-space:pre-line}
+#message:empty{display:none}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.carte{background:var(--carte);border-radius:14px;padding:14px}
+.carte h2{margin:0;font-size:20px;color:var(--c)}
+.etat{display:flex;gap:8px;align-items:center;font-weight:800;font-size:18px;margin:4px 0}
+.etat i{flex:none;width:14px;height:14px;border-radius:50%;background:#66739a}
+.conseil{color:var(--doux);margin:0 0 10px;min-height:2.8em}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
+dl div{background:var(--fond);border-radius:10px;padding:6px 10px}
+dt{font-size:13px;color:var(--doux)}dd{margin:0;font-weight:800;font-size:19px;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;height:120px;background:var(--fond);border-radius:10px}
+.zone{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;margin-bottom:10px}
+.boutons{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px;padding:0;list-style:none}
+.boutons li{padding:2px 9px;border-radius:8px;background:var(--fond);color:var(--doux);font-size:14px;font-weight:700}
+.boutons li.on{background:var(--moyen);color:#141a2e}
+.actions{display:flex;flex-wrap:wrap;gap:6px}
+details{margin-top:12px;background:var(--carte);border-radius:14px;padding:10px 14px}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+#journal{margin:8px 0 0;padding:0;list-style:none;max-height:240px;overflow:auto;font-size:14px;font-variant-numeric:tabular-nums}
+#journal li{padding:3px 0;border-bottom:1px solid var(--trait)}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><h1>Test des Joy-Con</h1><button class="go" id="bAjouter" type="button">Ajouter une Joy-Con</button><button id="bTest" type="button" disabled>Test de 20 s</button><button id="bFichier" type="button" disabled>Télécharger le rapport</button><a class="lien" href="./">Retour au jeu</a></header>
+<p id="message" role="status"></p>
+<main id="cartes"></main>
+<details><summary>Journal</summary><ul id="journal"></ul></details>
+<details><summary>Si une manette reste muette</summary>
+<ol><li>Appuie sur un bouton de la manette, puis clique sur « Réveiller ».</li><li>Ferme Steam et l’autre onglet du jeu : ils peuvent prendre la manette.</li><li>Dans les paramètres Bluetooth de Windows, supprime la manette, puis refais l’appairage en tenant le petit bouton rond entre SL et SR.</li><li>Recharge-la 30 minutes. Rapproche-la du PC et recommence le test.</li></ol></details>
+<script type="module" src="test-joycon.js?v=41"></script>
+</body>
+</html>

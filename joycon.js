@@ -18,13 +18,40 @@ export const creerHorloge=()=>{
   };
 };
 export const possible=()=>'hid'in navigator;
-export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{},surEtat=()=>{}}){
+export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{},surEtat=()=>{},surBrut=()=>{},surJournal=()=>{}}){
   const M={G:null,D:null};
-  const envoyer=async(m,id,octets)=>{m.n=(m.n+1)&15;try{await m.app.sendReport(id,new Uint8Array([m.n,...octets]))}catch(e){}};
-  const commande=async(m,c,...d)=>{await envoyer(m,1,[...NEUTRE,...NEUTRE,c,...d]);await attendre(90)};
+  const envoyer=async(m,id,octets)=>{m.n=(m.n+1)&15;try{await m.app.sendReport(id,new Uint8Array([m.n,...octets]));m.echecs=0;return true}catch(e){m.echecs++;m.erreurs++;return false}};
+  // Un ordre peut se perdre en Bluetooth : on attend la réponse de la manette, et on le répète si elle ne vient pas.
+  const commande=async(m,c,...d)=>{
+    for(let essai=0;essai<3;essai++){
+      m.reponse=null;const parti=await envoyer(m,1,[...NEUTRE,...NEUTRE,c,...d]);
+      if(parti)for(let k=0;k<10&&m.reponse!==c;k++)await attendre(25);else await attendre(120);
+      if(m.reponse===c){await attendre(20);return true}
+    }
+    return false;
+  };
+  // Réglages : capteurs allumés, sensibilité, vibration, lumière, puis « envoie tes mesures en continu ».
+  const regler=async m=>{
+    const ok={capteurs:await commande(m,0x40,1),continu:await commande(m,0x03,0x30)};await commande(m,0x41,3,3,1,1);await commande(m,0x48,1);await commande(m,0x30,m.main==='G'?1:2);
+    surJournal(m.main,`Réglages envoyés : capteurs ${ok.capteurs?'confirmés':'sans réponse'}, envoi continu ${ok.continu?'confirmé':'sans réponse'}`);
+  };
+  // Manette muette : on la relance toute seule, de moins en moins souvent.
+  const relancer=async(m,force=false)=>{
+    if(m.occupe||!m.pret||document.hidden&&!force)return;m.occupe=true;m.relances++;m.derniere=performance.now();
+    surJournal(m.main,`Relance n° ${m.relances} : ${m.types[0x3f]&&performance.now()-m.vu3f<4000?'elle est restée en mode simple':'elle n’envoie plus rien'}`);
+    try{if(force||m.echecs>2||m.relances%4===0){try{await m.app.close()}catch(e){}await m.app.open()}await regler(m)}catch(e){surJournal(m.main,'Impossible de rouvrir la manette : '+(e.message||e))}
+    m.occupe=false;
+  };
+  setInterval(()=>{const n=performance.now();for(const c of['G','D']){const m=M[c];if(!m||!m.pret||m.occupe)continue;
+    if(n-m.vu<1500){if(m.vides>150){m.vides=0;surJournal(c,'Capteurs éteints : rallumage');m.occupe=true;commande(m,0x40,1).then(()=>{m.occupe=false})}if(n-m.derniere>20000)m.relances=0;continue}
+    if(n-m.derniere>Math.min(10000,2000*(1+m.relances)))relancer(m)}},700);
   const lire=(m,ev)=>{
-    if(ev.reportId!==0x30)return;const v=ev.data;if(v.byteLength<48)return;
-    const now=performance.now();m.vu=now;const recu=ev.timeStamp>0&&ev.timeStamp<=now&&now-ev.timeStamp<1000?ev.timeStamp:now;m.recus.push(recu);while(recu-m.recus[0]>2000)m.recus.shift();
+    const v=ev.data,now=performance.now();m.types[ev.reportId]=(m.types[ev.reportId]||0)+1;surBrut(m.main,ev.reportId,v);
+    if(ev.reportId===0x21&&v.byteLength>14)m.reponse=v.getUint8(13);
+    if(ev.reportId===0x3f)m.vu3f=now;
+    if(ev.reportId!==0x30||v.byteLength<48)return;
+    if(!v.getInt16(12,true)&&!v.getInt16(14,true)&&!v.getInt16(16,true))m.vides++;else m.vides=0;
+    m.vu=now;const recu=ev.timeStamp>0&&ev.timeStamp<=now&&now-ev.timeStamp<1000?ev.timeStamp:now;m.recus.push(recu);while(recu-m.recus[0]>2000)m.recus.shift();
     // Horloge régulière seulement si presque tous les rapports arrivent ; sinon on se fie à l'heure d'arrivée.
     const hr=m.horloge(recu),h=m.recus.length>100?hr:{t:recu,pas:5};surRapport(m.main,recu,v.getUint8(0));
     { let pareil=true;for(let i=0;i<12;i+=2)if(v.getInt16(12+i,true)!==v.getInt16(24+i,true)||v.getInt16(12+i,true)!==v.getInt16(36+i,true)){pareil=false;break}
@@ -44,15 +71,16 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
   const brancher=async app=>{
     if(app.vendorId!==MARQUE||![GAUCHE,DROITE].includes(app.productId))return false;
     const main=app.productId===GAUCHE?'G':'D';if(M[main]&&M[main].app===app&&app.opened&&M[main].pret)return true;
-    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],suite:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false};
+    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],suite:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false,types:{},vu3f:0,vides:0,reponse:null,echecs:0,erreurs:0,relances:0,derniere:performance.now(),occupe:false};
     try{if(!app.opened)await app.open()}catch(e){M[main]=null;surEtat();throw e}
     app.oninputreport=e=>lire(m,e);
-    await commande(m,0x03,0x30);await commande(m,0x40,1);await commande(m,0x41,3,3,1,1);await commande(m,0x48,1);await commande(m,0x30,main==='G'?1:2);
+    surJournal(main,'Manette ouverte : '+(app.productName||'Joy-Con'));await regler(m);m.derniere=performance.now();
     m.pret=true;surEtat();return true;
   };
   if(possible()){navigator.hid.addEventListener('disconnect',e=>{for(const c of['G','D'])if(M[c]&&M[c].app===e.device){M[c]=null;surEtat()}});navigator.hid.addEventListener('connect',e=>{setTimeout(()=>brancher(e.device).catch(()=>{}),400)})}
   return{
     M,
+    relancer:c=>M[c]&&relancer(M[c],true),
     // Reprend les manettes déjà autorisées, sans fenêtre.
     async reprendre(){if(!possible())return;for(const a of await navigator.hid.getDevices())try{await brancher(a)}catch(e){}},
     // Ouvre la fenêtre de Chrome (il faut un clic du joueur).

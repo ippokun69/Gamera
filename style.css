@@ -162,9 +162,9 @@ body.sanscam #dbg{visibility:hidden}
 #menu .rond{width:44px;flex:none;padding:0;border-radius:50%;background:#E4E9F0;color:var(--ink);font-size:20px}#menu .rond[aria-expanded=true]{background:var(--ink);color:#fff}
 #menu .go{display:block;width:100%;min-height:60px;font-size:24px;border-radius:16px}
 #menu .tip{font-size:15px;margin:10px 2px 0}#menu .tip:empty{display:none}
-#menu .outils{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;margin-top:12px}
-#menu .outils button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;font-size:14px;background:#EEF2F8;color:var(--ink)}
-#menu .outils button[hidden]{display:none}
+#menu .outils{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+#menu .outils button,#menu .outils a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;font-size:14px;background:#EEF2F8;color:var(--ink)}
+#menu .outils [hidden]{display:none}#menu .outils a{min-height:44px;border-radius:12px;font-weight:700;line-height:1.2;text-decoration:none}#menu .outils a:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
 .outils svg,#bar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #menu .outils button[aria-pressed=true]{background:#DDF3D2}
 #menu .plus{margin-top:10px}#menu summary{cursor:pointer;color:#41506A;padding:10px 4px;min-height:0;font-size:15px}
