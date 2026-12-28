@@ -191,6 +191,8 @@ Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le pu
 - `analyse.html` : on crée une « analyse », on lui donne un nom, on y met une ou plusieurs vidéos, on la ferme et on en ouvre une autre. Tout est gardé dans le navigateur (`analyses.js`), vidéos comprises si la place suffit. Sinon le travail est gardé, et on rechoisit la vidéo.
 - « Extraire » met toute l'analyse dans un fichier (`gamera-projet-1`) : squelettes, coups, coupes, combos et angles, sans les vidéos. « Ouvrir une analyse extraite » le reprend. Les anciens fichiers s'ouvrent toujours, et les anciens travaux deviennent chacun une analyse.
 - « Envoyer » envoie toutes les vidéos de l'analyse qui ont changé depuis la dernière fois.
+- Essai « poses de départ », décoché : en ouvrant « Moi en 3D », poings contre les joues puis bras tendus. Près de ces deux poses, la profondeur des bras du personnage est corrigée, dans « Moi en 3D » et à la fin d'un combat. Un bouton « Poses » compare avec et sans. Mesuré sur trois prises à deux caméras d'une seule personne : pas de gain (7,3 % d'erreur sans, 8,5 % avec), et pas de gain non plus pour la reconnaissance avec la profondeur en plus (96 % sans, 95 % avec). Le combat n'est donc pas touché.
+- Retiré : l'essai du téléphone sur le côté à 20°. La vue d'avant est rendue au joueur.
 - Lecture : plus aucune petite image de la frise n'est fabriquée pendant la lecture, et la page ne redessine que quand l'image change. Après 3 secondes de lecture, elle dit combien d'images ont été perdues. La saccade n'a pas pu être reproduite ici : à vérifier sur le PC de l'auteur.
 
 ## Version 96 : envoi direct
