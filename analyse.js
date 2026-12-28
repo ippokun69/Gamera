@@ -1,13 +1,15 @@
 // Analyse d'une vidéo : le squelette est trouvé image par image, le moteur du jeu propose les coups, et on les nomme ou on les corrige.
 // Tout se passe dans le navigateur. Le fichier enregistré contient des points et des noms de coups, jamais la vidéo.
-import {BASE as MP} from './detection.js?v=96';
-import {creerCoups,NOMS} from './coups.js?v=96';
-import {branche,envoyer,enClair,heureFichier} from './envoi.js?v=96';
+import {BASE as MP} from './detection.js?v=97';
+import {creerCoups,NOMS} from './coups.js?v=97';
+import * as M from './analyses.js?v=97';
+import {branche,envoyer,enClair,heureFichier} from './envoi.js?v=97';
 const $=id=>document.getElementById(id),lon=Math.hypot,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),V=$('video'),T=$('toile'),x=T.getContext('2d'),PI=$('piste'),pf=PI.getContext('2d'),fond=document.createElement('canvas'),px=fond.getContext('2d'),V3=$('v3'),x3=V3.getContext('2d');
 const TYPES=[['direct-tete','Direct tête'],['direct-corps','Direct corps'],['crochet-tete','Crochet tête'],['crochet-corps','Crochet corps'],['uppercut','Uppercut tête'],['uppercut-corps','Uppercut corps'],['garde','Garde'],['esquive','Esquive'],['blocage','Blocage']],NOM=Object.fromEntries(TYPES);
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]],PTS=[0,11,12,13,14,15,16,23,24,25,26,27,28],ECHANGE={11:12,13:14,15:16,23:24,25:26,27:28,7:8,2:5};for(const k of Object.keys(ECHANGE))ECHANGE[ECHANGE[k]]=+k;
 const estGauche=i=>i%2===1&&i>10;
 let nom='',cle='',taille=[960,540],duree=0,bornes=[0,0],J=[],X=[],F=[],C=[],choisi=null,cible=null,vus=[],vusT=-1,lecture=false,boucle=false,vit=1,tNu=0,arret=false,occupe=false,annuler=[],zoom=null,PL=null,modeleCharge='',courbes=null,video=false;
+let A=null,W_=null,analyse_=false;// A : l'analyse ouverte. W_ : sa vidéo affichée
 /* ---------- temps : celui de la vidéo, ou une horloge simple quand on a repris un travail sans sa vidéo ---------- */
 const temps=()=>video?V.currentTime*1000:tNu;
 // J : passages jetés [début, fin]. serre/ouvre : du temps de la vidéo au temps gardé, et retour
@@ -15,26 +17,76 @@ const serre=t=>{let r=t;for(const[a,b]of J)if(t>a)r-=Math.min(t,b)-a;return r},o
 const morceaux=(a,b)=>{const l=[];for(const[c,d]of J){if(d<=a||c>=b)continue;if(c>a)l.push([a,c]);a=Math.max(a,d)}if(b-a>1)l.push([a,b]);return l.filter(m=>m[1]-m[0]>60)};
 const aller=t=>{t=borne(t,0,duree);const j=jete(t);if(j)t=t<temps()&&j[0]>0||j[1]>=duree?Math.max(0,j[0]-20):j[1];if(video)V.currentTime=t/1000;else tNu=t;dessiner(t)};
 const indice=t=>{let a=0,b=F.length-1;if(b<0)return-1;while(b-a>1){const m=(a+b)>>1;F[m].t<=t?a=m:b=m}return Math.abs(F[a].t-t)<=Math.abs(F[b].t-t)?a:b};
-const jouer=on=>{const lisait=lecture;lecture=on;$('lire').textContent=on?'Pause':'Lire';if(video){V.playbackRate=vit;on?V.play().catch(()=>{lecture=false}):V.pause()}if(!on&&lisait&&!occupe){dessiner();if(video&&!F.length)apercu()}};
+// mesure de la lecture : images perdues par la vidéo, et moments où la page s'est figée. Sert à trouver d'où vient une saccade.
+let essai=null,fluide=null;const compteur=()=>{const q=V.getVideoPlaybackQuality?.();return q?[q.totalVideoFrames,q.droppedVideoFrames]:[0,0]};
+const mesurer=on=>{if(on){if(video&&vit===1&&!boucle)essai={t:performance.now(),q:compteur(),gels:0};return}const e=essai;essai=null;if(!e||!video)return;const s=(performance.now()-e.t)/1000,[a,b]=compteur(),n=a-e.q[0],p=n>0?(b-e.q[1])/n:0;if(s<3||n<=0)return;fluide={s:+s.toFixed(1),images:n,perdues:b-e.q[1],gels:e.gels,taille:taille.join('x')};
+  $('sLecture').textContent=`Dernière lecture : ${Math.round(100*p)} % d’images perdues, ${pluriel(e.gels,'arrêt')} de la page en ${Math.round(s)} s.`};
+const jouer=on=>{const lisait=lecture;if(on!==lisait)mesurer(on);lecture=on;$('lire').textContent=on?'Pause':'Lire';if(video){V.playbackRate=vit;on?V.play().catch(()=>{lecture=false}):V.pause()}if(!on&&lisait&&!occupe&&duree){dessiner();if(video&&!F.length)apercu()}};
 const pas=k=>{jouer(false);if(F.length){const i=borne(indice(temps())+k,0,F.length-1);aller(F[i].t)}else aller(temps()+k*33)};
 const seek=s=>new Promise(ok=>{const fin=()=>{clearTimeout(z);V.removeEventListener('seeked',fin);ok()},z=setTimeout(fin,1500);V.addEventListener('seeked',fin);V.currentTime=s});
 /* ---------- ouvrir ---------- */
 const erreur=t=>{$('erreur').textContent=t||''};
-const montrer=()=>{document.body.classList.remove('vide');$('accueil').hidden=true;$('s1').hidden=!video;$('bas').hidden=false;const ok=F.length>0;for(const i of['s2','s3','s4'])$(i).hidden=!ok;ajuster();maj()};
-const ouvrirVideo=async f=>{
-  erreur('');jouer(false);video=false;V.src=URL.createObjectURL(f);
-  try{await new Promise((ok,non)=>{V.onloadeddata=ok;V.onerror=()=>non(new Error('format'));setTimeout(()=>non(new Error('délai')),20000)})}catch(e){erreur('Cette vidéo ne s’ouvre pas dans le navigateur. Essaie un fichier .mp4 (H.264).');return}
-  video=true;nom=f.name;cle=`${f.name}|${f.size}`;taille=[V.videoWidth,V.videoHeight];duree=V.duration*1000;bornes=[0,duree];F=[];C=[];J=[];X=[];vignettes.clear();choisi=null;cible=null;annuler=[];zoom=null;courbes=null;$('defait').disabled=true;
-  const s=await memoire('readonly',o=>o.get(cle)).catch(()=>null);if(s&&s.F){F=s.F;C=s.C;J=s.J||[];X=s.X||[];$('miroir').checked=!!s.miroir;if(F.length)calculer()}
-  $('sNom').textContent=`${nom} · ${taille[0]}×${taille[1]} · ${heure(duree)}${s?' · travail retrouvé':''}`;montrer();aller(0);if(!F.length)apercu();
+const montrer=()=>{document.body.classList.remove('vide');$('accueil').hidden=$('invite').hidden=true;$('s1').hidden=!video;$('bas').hidden=false;const ok=F.length>0;for(const i of['s2','s3','s4'])$(i).hidden=!ok;ajuster();maj()};
+/* ---------- les analyses ---------- une analyse contient des vidéos ; tout est gardé dans le navigateur, au fur et à mesure */
+const rien=()=>{jouer(false);const u=V.src;video=false;nom=cle='';F=[];C=[];J=[];X=[];vus=[];vusT=-1;vignettes.clear();file=[];choisi=cible=null;annuler=[];zoom=null;courbes=null;boucle=false;$('boucle').setAttribute('aria-pressed',false);$('lireCombo').setAttribute('aria-pressed',false);$('defait').disabled=true;$('sLecture').textContent='';if(u){V.removeAttribute('src');V.load();V2.removeAttribute('src');V2.load();URL.revokeObjectURL(u)}W_=null};
+// on ne change pas de vidéo pendant une analyse ; un simple aperçu, lui, se termine vite
+const libre=async()=>{if(analyse_){$('aTexte').textContent='Attends la fin, ou clique sur Arrêter';return false}while(occupe)await new Promise(r=>setTimeout(r,40));return true};
+const pluriel=(n,m)=>`${n} ${m}${n>1?'s':''}`,poids=o=>o>1e9?(o/1e9).toFixed(1).replace('.',',')+' Go':Math.max(1,Math.round(o/1e6))+' Mo';
+const element=(n,t,cl)=>{const e=document.createElement(n);if(t)e.textContent=t;if(cl)e.className=cl;return e},bouton=(t,f,cl)=>{const b=element('button',t,cl);b.type='button';b.onclick=f;return b};
+const noter=()=>{if(!A)return Promise.resolve();A.modifie=Date.now();return M.ecrire('analyses',A.id,A).catch(plein)};
+const plein=()=>{$('sGarde').textContent='La mémoire du navigateur est pleine : ce travail n’est plus gardé tout seul. Clique sur « Extraire », ou supprime une vieille analyse.'};
+const accueil=async()=>{document.body.classList.add('vide');$('accueil').hidden=false;$('invite').hidden=$('bas').hidden=true;const l=await M.lister().catch(()=>[]),L=$('mesAnalyses');
+  L.replaceChildren(...l.map(a=>{const e=element('li'),n=a.videos.reduce((s,v)=>s+(v.coups||0),0),b=bouton('',()=>ouvrirAnalyse(a.id),'carte');b.append(element('b',a.nom),element('small',`${pluriel(a.videos.length,'vidéo')}, ${pluriel(n,'coup')} validé${n>1?'s':''}, modifiée le ${new Date(a.modifie).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`));
+    const s=bouton('Supprimer',async()=>{if(confirm(`Supprimer l’analyse « ${a.nom} » ? Ses vidéos sont retirées de la mémoire du navigateur, et les coups nommés sont perdus. Tes fichiers sur l’ordinateur ne bougent pas.`)){await M.supprimer(a).catch(()=>{});accueil()}});s.setAttribute('aria-label',`Supprimer ${a.nom}`);e.append(b,s);return e}));$('aucune').hidden=l.length>0};
+const inviter=t=>{document.body.classList.remove('vide');$('accueil').hidden=$('bas').hidden=true;for(const i of['s1','s2','s3','s4'])$(i).hidden=true;$('invite').hidden=false;$('inviteTexte').textContent=t||'Ajoute une ou plusieurs vidéos. Elles sont gardées dans cette analyse, sur ton ordinateur.'};
+const majAnalyse=()=>{if(!A)return;if(document.activeElement!==$('nomAnalyse'))$('nomAnalyse').value=A.nom;
+  $('lesVideos').replaceChildren(...A.videos.map(v=>{const e=element('li'),b=bouton('',()=>afficher(v),'carte');b.setAttribute('aria-pressed',v===W_);b.append(element('b',v.nom),element('small',v.coups?pluriel(v.coups,'coup')+' validé'+(v.coups>1?'s':''):v.faite?'squelette trouvé':'pas encore analysée'));const s=bouton('✕',()=>retirer(v));s.title='Retirer de l’analyse';s.setAttribute('aria-label',`Retirer ${v.nom} de l’analyse`);e.append(b,s);return e}))};
+const nouvelleAnalyse=async n=>{if(A&&!(await fermer()))return false;A=M.nouvelle(n||`Analyse du ${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`);M.persister();await noter();majAnalyse();inviter();return true};
+const ouvrirAnalyse=async id=>{if(A&&!(await fermer()))return;const a=await M.lire('analyses',id).catch(()=>null);if(!a){erreur('Cette analyse est introuvable.');return}A=a;erreur('');majAnalyse();const v=a.videos.find(v=>v.id===a.vue)||a.videos[0];v?await afficher(v):inviter()};
+const fermer=async()=>{if(!(await libre()))return false;await garderVite();await noter();rien();A=null;$('sGarde').textContent='';return true};
+const retirer=async v=>{if(!(await libre())||!confirm(`Retirer « ${v.nom} » de cette analyse ? Ses coups nommés sont perdus. Le fichier sur ton ordinateur ne bouge pas.`))return;if(v===W_)rien();else await garderVite();A.videos=A.videos.filter(q=>q!==v);await noter();await M.effacer('videos',v.id).catch(()=>{});await M.effacer('travaux',v.id).catch(()=>{});majAnalyse();if(!W_)A.videos.length?afficher(A.videos[0]):inviter()};
+const charge=f=>new Promise((ok,non)=>{const z=setTimeout(()=>non(new Error('délai')),20000);V.onloadeddata=()=>{clearTimeout(z);ok()};V.onerror=()=>{clearTimeout(z);non(new Error('format'))};V.src=URL.createObjectURL(f)});
+// Affiche une vidéo de l'analyse, avec son travail. fichier : quand on vient de la choisir. Sinon elle sort de la mémoire du navigateur.
+const afficher=async(v,fichier=null)=>{
+  if(!A||!(await libre()))return false;await garderVite();rien();occupe=true;let s=null;
+  try{const f=fichier||await M.lire('videos',v.id).catch(()=>null);s=await M.lire('travaux',v.id).catch(()=>null);W_=v;nom=v.nom;cle=v.cle;
+    if(f){try{await charge(f)}catch(e){rien();majAnalyse();inviter('Cette vidéo ne s’ouvre pas dans le navigateur. Essaie un fichier .mp4 (H.264).');return false}video=true;taille=[V.videoWidth,V.videoHeight];duree=V.duration*1000}
+    else if(s&&s.duree&&s.F&&s.F.length){taille=s.taille;duree=s.duree}
+    else{majAnalyse();inviter(s?`Ton travail sur « ${v.nom} » est gardé, mais pas la vidéo. Choisis-la sur ton ordinateur pour continuer.`:`« ${v.nom} » n’est plus dans la mémoire du navigateur. Choisis-la sur ton ordinateur.`);return false}
+  }finally{occupe=false}
+  bornes=[0,duree];$('miroir').checked=!!(s&&s.miroir);if(s&&s.F){F=s.F;C=s.C;J=s.J||[];X=s.X||[];if(F.length)calculer()}
+  A.vue=v.id;noter();majAnalyse();$('retrouver').hidden=video;
+  $('sNom').textContent=`${taille[0]}×${taille[1]} · ${heure(duree)}`;montrer();aller(0);if(video&&!F.length)apercu();return true;
 };
-$('ouvrir').onclick=$('autre').onclick=()=>$('fVideo').click();$('fVideo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)ouvrirVideo(f)};
-for(const n of['dragover','dragleave','drop'])$('scene').addEventListener(n,e=>{e.preventDefault();$('accueil').classList.toggle('survol',n==='dragover');if(n==='drop'&&e.dataTransfer.files[0])ouvrirVideo(e.dataTransfer.files[0])});
+// La vidéo est copiée dans le navigateur, pour la retrouver en rouvrant l'analyse. Trop lourde, seul le travail est gardé.
+const ranger=async(v,f)=>{const a=A,dire=t=>{if(A===a)$('sGarde').textContent=t};if(!(await M.tient(f.size))){dire(`« ${v.nom} » pèse ${poids(f.size)} : trop pour la mémoire du navigateur. Ton travail est gardé, mais il faudra rechoisir la vidéo la prochaine fois.`);return}
+  dire(`Je garde « ${v.nom} » (${poids(f.size)})… Ne ferme pas encore la page.`);try{await M.ecrire('videos',v.id,f);if(!a.videos.includes(v))await M.effacer('videos',v.id);dire('Tout est gardé dans ton navigateur.')}catch(e){dire(`« ${v.nom} » n’a pas pu être gardée. Ton travail l’est, mais il faudra rechoisir la vidéo.`)}};
+const ajouter=async l=>{l=[...l].filter(f=>/^video\//.test(f.type)||/\.(mp4|m4v|mov|webm|mkv|avi)$/i.test(f.name));if(!l.length)return;erreur('');if(!(await libre()))return;if(!A&&!(await nouvelleAnalyse(l.length===1?l[0].name.replace(/\.[^.]*$/,''):'')))return;
+  let montre=null;const suite=[];for(const f of l){const k=`${f.name}|${f.size}`;let v=A.videos.find(v=>v.cle===k);
+    // même vidéo sous un autre nom : celle dont on attend l'image
+    if(!v&&l.length===1&&W_&&!video&&await memeDuree(f))v=W_;
+    if(!v){v={id:M.numero(),cle:k,nom:f.name,coups:0};// déjà travaillée ailleurs : on repart de ce travail-là
+      for(const a of await M.lister().catch(()=>[])){const d=a.videos.find(q=>q.cle===k),t=d&&await M.lire('travaux',d.id).catch(()=>null);if(t){await M.ecrire('travaux',v.id,t).catch(()=>{});v.coups=d.coups;v.faite=d.faite;break}}A.videos.push(v)}
+    montre=montre||[v,f];suite.push([v,f])}
+  await noter();majAnalyse();if(!(await afficher(...montre))&&!video){await M.effacer('travaux',montre[0].id).catch(()=>{});A.videos=A.videos.filter(v=>v!==montre[0]||v.coups);suite.shift();await noter();majAnalyse()}for(const[v,f]of suite)await ranger(v,f)};
+const memeDuree=f=>new Promise(ok=>{const e=document.createElement('video'),u=URL.createObjectURL(f),fin=r=>{URL.revokeObjectURL(u);ok(r)};e.preload='metadata';e.onloadedmetadata=()=>fin(Math.abs(e.duration*1000-duree)<250);e.onerror=()=>fin(false);setTimeout(()=>fin(false),8000);e.src=u});
+$('nouvelle').onclick=()=>nouvelleAnalyse();$('fermer').onclick=async()=>{if(await fermer())accueil()};
+$('ajouterVideo').onclick=$('inviteChoisir').onclick=$('retrouver').onclick=()=>$('fVideo').click();$('fVideo').onchange=e=>{const l=[...e.target.files];e.target.value='';ajouter(l)};
+$('nomAnalyse').onchange=()=>{const n=$('nomAnalyse').value.trim();if(A&&n)A.nom=n;noter();$('nomAnalyse').value=A?A.nom:''};$('nomAnalyse').onkeydown=e=>{if(e.key==='Enter')$('nomAnalyse').blur()};
+for(const n of['dragover','dragleave','drop'])$('scene').addEventListener(n,e=>{e.preventDefault();for(const i of['accueil','invite'])$(i).classList.toggle('survol',n==='dragover');if(n==='drop')ajouter(e.dataTransfer.files)});
 $('reprendre').onclick=()=>$('fTravail').click();
-$('fTravail').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.format!=='gamera-analyse-1')throw 0;jouer(false);video=false;nom=d.video.nom;cle=d.cle||nom;taille=[d.video.largeur,d.video.hauteur];duree=d.video.duree;bornes=[0,duree];J=d.jetes||[];X=[];$('miroir').checked=!!d.miroir;F=d.images.map(depuisFichier);C=d.coups.map(c=>({...c}));choisi=C[0]||null;calculer();montrer();aller(F[0].t)}catch(e){erreur('Ce fichier n’est pas un travail enregistré ici.')}};
-/* ---------- mémoire du navigateur : le travail est gardé tout seul ---------- */
-const memoire=(mode,f)=>new Promise((ok,non)=>{const r=indexedDB.open('gamera-analyse',1);r.onupgradeneeded=()=>r.result.createObjectStore('travaux');r.onerror=()=>non(r.error);r.onsuccess=()=>{const q=f(r.result.transaction('travaux',mode).objectStore('travaux'));q.onsuccess=()=>ok(q.result);q.onerror=()=>non(q.error)}});
-let aGarder=0;const garder=()=>{clearTimeout(aGarder);aGarder=setTimeout(()=>{if(F.length||J.length||X.length)memoire('readwrite',o=>o.put({F,C,J,X,bornes,miroir:$('miroir').checked},cle)).catch(()=>{})},700)};
+// un fichier extrait (toute une analyse), ou un ancien fichier d'une seule vidéo
+$('fTravail').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let l,n,vue=null;
+  const relire=(d,X=[])=>{if(d.format!=='gamera-analyse-1')throw 0;return{F:d.images.map(depuisFichier),C:d.coups.map(c=>({...c})),J:d.jetes||[],X,miroir:!!d.miroir,taille:[d.video.largeur,d.video.hauteur],duree:d.video.duree}};
+  try{const d=JSON.parse(await f.text());if(d.format==='gamera-projet-1'){n=d.nom;l=d.videos.map(v=>({nom:v.nom,cle:v.cle,s:v.travail&&relire(v.travail,v.coupes)}))}else{n=d.video.nom.replace(/\.[^.]*$/,'');l=[{nom:d.video.nom,cle:d.cle||d.video.nom,s:relire(d)}]}}catch(e){erreur('Ce fichier n’est pas une analyse enregistrée ici.');return}
+  if(!(await nouvelleAnalyse(n)))return;try{for(const q of l){const v={id:M.numero(),cle:q.cle,nom:q.nom,faite:!!(q.s&&q.s.F.length),coups:q.s?q.s.C.filter(c=>c.etat==='valide').length:0};if(q.s)await M.ecrire('travaux',v.id,q.s);A.videos.push(v);if(!vue&&v.faite)vue=v}}catch(e){plein()}
+  await noter();majAnalyse();vue=vue||A.videos[0];if(vue&&await afficher(vue)&&F.length){choisi=C[0]||null;aller(choisi?choisi.t:F[0].t);maj()}};
+/* ---------- le travail est gardé tout seul ---------- */
+const etatTravail=()=>({F,C,J,X,bornes,miroir:$('miroir').checked,taille,duree,modifie:Date.now()});
+let aGarder=0;const garderVite=async()=>{if(!aGarder)return;clearTimeout(aGarder);aGarder=0;if(!A||!W_)return;const v=W_,vide_=!F.length&&!J.length&&!X.length;v.faite=F.length>0;v.coups=C.filter(c=>c.etat==='valide').length;v.modifie=Date.now();
+  try{vide_?await M.effacer('travaux',v.id):await M.ecrire('travaux',v.id,etatTravail());await noter();majAnalyse()}catch(e){plein()}};
+const garder=()=>{clearTimeout(aGarder);aGarder=setTimeout(garderVite,700)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)garderVite()});
 /* ---------- squelette ---------- */
 const charger=async()=>{const m=$('modele').value;if(PL&&modeleCharge===m)return;const v=await import(MP.bibli),fs=await v.FilesetResolver.forVisionTasks(MP.wasm);PL?.close?.();const o=d=>({baseOptions:{modelAssetPath:MP.modele(m),delegate:d},runningMode:'VIDEO',numPoses:3,minPoseDetectionConfidence:.4,minPosePresenceConfidence:.4,minTrackingConfidence:.4});try{PL=await v.PoseLandmarker.createFromOptions(fs,o('GPU'))}catch(e){PL=await v.PoseLandmarker.createFromOptions(fs,o('CPU'))}modeleCharge=m};
 let horo=0;const detecter=()=>{horo=Math.max(horo+1,performance.now());const r=PL.detectForVideo(V,horo);return(r.landmarks||[]).map((l,i)=>({P:l.map(q=>[q.x,q.y,q.visibility??1]),W:(r.worldLandmarks[i]||l).map(q=>[q.x,q.y,q.z])}))};
@@ -45,13 +97,13 @@ const attendre=(t,v)=>{$('attente').hidden=t==null;if(t!=null){$('aTexte').textC
 const apercu=async()=>{if(occupe||!video)return;occupe=true;try{attendre('Chargement de la détection…',0);await charger();vus=detecter();vusT=temps();attendre(null);dessiner()}catch(e){attendre(null);$('sNom').textContent='La détection n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.';console.warn(e)}occupe=false};
 $('analyser').onclick=async()=>{
   if(occupe||!video)return;const[a,b]=bornes,ici_=c=>c.t>=a&&c.t<=b;if(C.some(c=>ici_(c)&&(c.etat==='valide'||c.retouche))&&!confirm('Refaire l’analyse de ce passage efface les coups que tu y as validés. Continuer ?'))return;
-  occupe=true;arret=false;jouer(false);$('analyser').disabled=true;const dep=cible&&[...cible],F0=F,C0=C,N_=[];
+  occupe=analyse_=true;arret=false;jouer(false);$('analyser').disabled=true;const dep=cible&&[...cible],F0=F,C0=C,N_=[];
   try{attendre('Chargement de la détection…',0);await charger();const ec=1000/+$('ips').value,Q_=morceaux(a,b).flatMap(([c,d])=>Array.from({length:Math.floor((d-c)/ec)+1},(_,k)=>c+k*ec)),N=Math.max(1,Q_.length-1),t0=performance.now();let perdu=0;
     for(let k=0;k<Q_.length&&!arret;k++){const t=Q_[k];if(k&&t-Q_[k-1]>2000)cible=dep&&[...dep];await seek(t/1000);const q=suivre(detecter());if(q){perdu=0;cible=centre(q.P);N_.push({t:Math.round(t),P:q.P,W:q.W})}else if(++perdu>30)cible=null;
       if(k%4===0){const r=(performance.now()-t0)/(k+1)*(N-k)/1000;attendre(`Analyse ${Math.round(100*k/N)} %${k>12?`, encore ${r>90?Math.round(r/60)+' min':Math.max(1,Math.round(r))+' s'}`:''}`,k/N);dessiner(t,N_.at(-1));await new Promise(r=>setTimeout(r))}}
     cible=dep;const fini=arret&&N_.length?N_.at(-1).t:b;if(N_.length<10){attendre(null);$('s1').open=true;$('sNom').textContent='Personne n’a été trouvé. Choisis un passage où tout le buste est visible.'}else{F=[...F0.filter(f=>f.t<a||f.t>fini),...N_].sort((p,q)=>p.t-q.t);C=C0.filter(c=>c.t<a||c.t>fini);annuler=[];calculer();proposer(a,fini);montrer();choisir(C.find(c=>c.t>=a&&c.t<=fini)||null);garder()}
   }catch(e){console.warn(e);$('sNom').textContent='L’analyse s’est arrêtée : '+(e.message||e)}
-  attendre(null);occupe=false;$('analyser').disabled=false;
+  attendre(null);occupe=analyse_=false;$('analyser').disabled=false;
 };
 $('arreter').onclick=()=>{arret=true};
 /* ---------- moteur du jeu : il attend une image en miroir, main gauche à gauche ---------- */
@@ -100,11 +152,11 @@ const maj=()=>{
   const v=C.filter(c=>c.etat==='valide').length,r=C.filter(c=>c.etat==='propose').length;const nc=combos().length;$('bilan').textContent=C.length?`${v} coup${v>1?'s':''} validé${v>1?'s':''}, ${r} à vérifier${nc?`, ${nc} combo${nc>1?'s':''}`:''}`:'Aucun coup proposé : ajoute-les avec le bouton du bas.';
   $('fiche').hidden=!choisi;if(choisi){for(const b of $('types').children)b.setAttribute('aria-pressed',b.dataset.id===choisi.type);$('mG').setAttribute('aria-pressed',choisi.main==='G');$('mD').setAttribute('aria-pressed',choisi.main==='D');majCombo();majAngle()}
   {const m=manque().length;$('sansAngle').hidden=!m;$('sansAngle').textContent=`Voir ${m>1?`les ${m} coups validés`:'le coup validé'} sans angle`}
-  {const e=bornes[0]<50&&bornes[1]>duree-50;const g=morceaux(...bornes).reduce((s,m)=>s+m[1]-m[0],0);$('portee').textContent=e?(J.length?`Il reste ${heure(g)} de vidéo sur ${heure(duree)}`:`Toute la vidéo (${heure(duree)})`):`Passage choisi : ${heure(bornes[0])} à ${heure(bornes[1])}`;for(const i of['marqueT','jeter','que'])$(i).disabled=e;$('remettre').disabled=!J.length&&!X.length;const k=F.some(f=>f.t>=bornes[0]&&f.t<=bornes[1]);$('oublier').hidden=!k;$('oublier').textContent=e?'Supprimer toute l’analyse':'Supprimer l’analyse de ce passage'}$('annuler').disabled=!annuler.length;$('lisser').disabled=!choisi;frise();dessiner3();
+  {const e=bornes[0]<50&&bornes[1]>duree-50;const g=morceaux(...bornes).reduce((s,m)=>s+m[1]-m[0],0);$('portee').textContent=e?(J.length?`Il reste ${heure(g)} de vidéo sur ${heure(duree)}`:`Toute la vidéo (${heure(duree)})`):`Passage choisi : ${heure(bornes[0])} à ${heure(bornes[1])}`;for(const i of['marqueT','jeter','que'])$(i).disabled=e;$('remettre').disabled=!J.length&&!X.length;const k=F.some(f=>f.t>=bornes[0]&&f.t<=bornes[1]);$('oublier').hidden=!k;$('oublier').textContent=e?'Effacer le squelette et les coups':'Effacer le squelette et les coups du passage'}$('annuler').disabled=!annuler.length;$('lisser').disabled=!choisi;frise();dessiner3();
 };
 $('marqueA').onclick=()=>{bornes[0]=Math.min(temps(),bornes[1]-500);maj()};$('marqueB').onclick=()=>{bornes[1]=Math.max(temps(),bornes[0]+500);maj()};
 const retenir=()=>{annuler.push({F,C,J,X,bornes});$('defait').disabled=false},effacer=(a,b)=>{F=F.filter(f=>f.t<a||f.t>b);C=C.filter(c=>c.t<a||c.t>b);choisi=null;prise=null};
-const refaire=()=>{if(F.length)calculer();else courbes=null;if(F.length||J.length||X.length)garder();else memoire('readwrite',o=>o.delete(cle)).catch(()=>{});for(const i of['s2','s3','s4'])$(i).hidden=!F.length;maj();dessiner()};
+const refaire=()=>{if(F.length)calculer();else courbes=null;garder();for(const i of['s2','s3','s4'])$(i).hidden=!F.length;maj();dessiner()};
 const jeter=l=>{l=l.filter(([a,b])=>b-a>60);if(!l.length)return;jouer(false);retenir();for(const[a,b]of l)effacer(a,b);const T_=[];for(const[a,b]of[...J,...l].sort((p,q)=>p[0]-q[0])){const d=T_.at(-1);d&&a<=d[1]+1?d[1]=Math.max(d[1],b):T_.push([a,b])}J=T_;bornes=[0,duree];zoom=null;refaire();aller(temps())};
 $('jeter').onclick=()=>jeter([[...bornes]]);$('que').onclick=()=>jeter([[0,bornes[0]],[bornes[1],duree]]);$('remettre').onclick=()=>{jouer(false);retenir();J=[];X=[];bornes=[0,duree];zoom=null;refaire()};
 $('oublier').onclick=()=>{jouer(false);retenir();effacer(...bornes);refaire()};$('defait').onclick=()=>defaire();
@@ -147,7 +199,7 @@ const HAUT={regle:18,coups:32,noms:51,bas:52},H_=190,clips=()=>{const p=[...new 
 const court=t=>{const h=Math.floor(t/3600000),m=Math.floor(t/60000)%60,q=Math.floor(t/1000)%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(q).padStart(2,'0')};
 /* vignettes : une deuxième lecture de la même vidéo, une image à la fois, seulement pour ce qui est affiché */
 const V2=document.createElement('video');V2.muted=true;V2.preload='auto';const vignettes=new Map();let file=[],enVue=false;
-const vignette=async()=>{if(enVue||!video||!file.length||occupe)return;enVue=true;try{while(file.length&&!occupe){const t=file.shift();if(vignettes.has(t))continue;if(V2.src!==V.src){V2.src=V.src;await new Promise(ok=>{V2.onloadeddata=ok;setTimeout(ok,6000)})}await new Promise(ok=>{const z=setTimeout(ok,1500);V2.onseeked=()=>{clearTimeout(z);ok()};V2.currentTime=t/1000});const c=document.createElement('canvas');c.height=90;c.width=Math.max(20,Math.round(90*taille[0]/taille[1]));c.getContext('2d').drawImage(V2,0,0,c.width,c.height);vignettes.set(t,c);if(vignettes.size>400)vignettes.delete(vignettes.keys().next().value);frise();if(lecture)await new Promise(ok=>setTimeout(ok,200))}}catch(e){}enVue=false};
+const vignette=async()=>{if(enVue||!video||!file.length||occupe||lecture)return;enVue=true;try{const u0=V.src;while(file.length&&!occupe&&!lecture&&V.src===u0){const t=file.shift();if(vignettes.has(t))continue;if(V2.src!==V.src){V2.src=V.src;await new Promise(ok=>{V2.onloadeddata=ok;setTimeout(ok,6000)})}await new Promise(ok=>{const z=setTimeout(ok,1500);V2.onseeked=()=>{clearTimeout(z);ok()};V2.currentTime=t/1000});if(V.src!==u0)break;const c=document.createElement('canvas');c.height=90;c.width=Math.max(20,Math.round(90*taille[0]/taille[1]));c.getContext('2d').drawImage(V2,0,0,c.width,c.height);vignettes.set(t,c);if(vignettes.size>400)vignettes.delete(vignettes.keys().next().value);frise()}}catch(e){}enVue=false;if(file.length&&!lecture&&!occupe&&video)setTimeout(vignette,60)};
 // la tête de lecture, posée sur la frise déjà dessinée
 const tete=t=>{const h=PI.height,d=h/H_,u=X_(t);pf.drawImage(fond,0,0);pf.fillStyle='#fff';pf.fillRect(u-d,0,2*d,h);pf.beginPath();pf.moveTo(u-7*d,0);pf.lineTo(u+7*d,0);pf.lineTo(u,10*d);pf.fill()};
 const frise=(t=temps())=>{if($('bas').hidden)return;const w=PI.width,h=PI.height,d=h/H_,hb=h-HAUT.bas*d;if(fond.width!==w||fond.height!==h){fond.width=w;fond.height=h}px.fillStyle='#0C1122';px.fillRect(0,0,w,h);const[fa,fb]=fenetre();
@@ -179,7 +231,7 @@ PI.addEventListener('pointerdown',e=>{jouer(false);const t=T_(e),r=PI.getBoundin
 PI.addEventListener('pointermove',e=>{if(gl)poser(e)});for(const n of['pointerup','pointercancel'])PI.addEventListener(n,()=>{gl=null});
 const lireTemps=s=>{const p=s.trim().replace(',','.').split(/[:hm ]+/).filter(Boolean).map(Number);return p.length&&p.every(n=>n>=0)?p.reduce((a,b)=>a*60+b,0)*1000:null};$('allerA').onchange=()=>{const t=lireTemps($('allerA').value);if(t!=null){jouer(false);aller(ouvre(borne(t,0,garde())));if(zoom)cadrer(serre(temps())-(zoom[1]-zoom[0])/2,zoom[1]-zoom[0])}$('allerA').value='';$('allerA').blur()};
 /* ---------- lecture ---------- */
-let der=0;const tour=n=>{requestAnimationFrame(tour);const dt=Math.min(60,n-der);der=n;if(!lecture||occupe)return;if(!video)tNu+=dt*vit;let t=temps();const jt=jete(t);if(jt){if(jt[1]>=duree-30){jouer(false);aller(jt[0]);return}aller(jt[1]);if(video&&V.paused)V.play().catch(()=>{});return}const l=boucle&&choisi?passage():[0,duree-20];if(t>=l[1]||t<l[0]-60){if(boucle&&choisi){aller(l[0]);if(video&&V.paused)V.play().catch(()=>{});return}jouer(false);return}let page=false;if(zoom){const u=serre(t),d=zoom[1]-zoom[0];if(u<zoom[0]||u>zoom[1]){zoom=[u,u+d];page=true}}if(page)frise(t);dessiner(t,null,true)};requestAnimationFrame(tour);
+let der=0,imVue=-1,dessine=0;const tour=n=>{requestAnimationFrame(tour);const ec=n-der,dt=Math.min(60,ec);der=n;if(!lecture||occupe)return;if(essai&&ec>45)essai.gels++;if(!video)tNu+=dt*vit;let t=temps();const jt=jete(t);if(jt){if(jt[1]>=duree-30){jouer(false);aller(jt[0]);return}aller(jt[1]);if(video&&V.paused)V.play().catch(()=>{});return}const l=boucle&&choisi?passage():[0,duree-20];if(t>=l[1]||t<l[0]-60){if(boucle&&choisi){aller(l[0]);if(video&&V.paused)V.play().catch(()=>{});return}jouer(false);return}let page=false;if(zoom){const u=serre(t),d=zoom[1]-zoom[0];if(u<zoom[0]||u>zoom[1]){zoom=[u,u+d];page=true}}if(page)frise(t);const im=video&&'requestVideoFrameCallback'in V?tImage:t;if(!page&&im===imVue&&n-dessine<120)return;imVue=im;dessine=n;dessiner(t,null,true)};requestAnimationFrame(tour);
 $('lire').onclick=()=>jouer(!lecture);$('arr').onclick=()=>pas(-1);$('av').onclick=()=>pas(1);
 // boucle : false, 'coup' ou 'combo'
 const passage=()=>{const l=boucle==='combo'&&comboDe(choisi);return l?[Math.min(...l.map(c=>c.debut)),Math.max(...l.map(c=>c.fin))]:[choisi.debut,choisi.fin]};
@@ -195,11 +247,20 @@ addEventListener('keydown',e=>{if($('bas').hidden||occupe||/^(SELECT|INPUT)$/.te
 const r4=v=>Math.round(v*1e4),MONDE=[0,...PTS.slice(1)];
 const versFichier=f=>[f.t,...f.P.flatMap(p=>[r4(p[0]),r4(p[1]),Math.round(p[2]*100)]),...MONDE.flatMap(i=>f.W[i].map(v=>Math.round(v*1e3)))];
 const depuisFichier=a=>{const P=Array.from({length:33},(_,i)=>[a[1+i*3]/1e4,a[2+i*3]/1e4,a[3+i*3]/100]),W=Array.from({length:33},()=>[0,0,0]);MONDE.forEach((j,n)=>{W[j]=[0,1,2].map(c=>a[100+n*3+c]/1e3)});return{t:a[0],P,W}};
-const travail=()=>({format:'gamera-analyse-1',cle,video:{nom,largeur:taille[0],hauteur:taille[1],duree},bornes,jetes:J.map(j=>j.map(Math.round)),miroir:$('miroir').checked,angles:'place de la caméra autour du boxeur, vue de dessus, sens horaire : 0 devant lui, 90 à sa droite, 180 derrière, 270 à sa gauche ; absent = pas indiqué',points:'33 points de l’image d’origine, puis '+MONDE.join(' ')+' en 3D',combos:'les coups qui portent le même numéro « combo » s’enchaînent, dans l’ordre du temps',coups:C.map(c=>{const{combo,...q}=c;return comboDe(c)?{...q,combo}:q}),images:F.map(versFichier)});
-const nomFichier=()=>`gamera-analyse-${nom.replace(/\.[^.]*$/,'').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)}`;
-$('exporter').onclick=()=>{const d=travail(),a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.href=u;a.download=nomFichier()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000)};
+const travail=()=>({format:'gamera-analyse-1',...(A?{analyse:A.nom}:{}),...(fluide?{lecture:fluide}:{}),cle,video:{nom,largeur:taille[0],hauteur:taille[1],duree},bornes,jetes:J.map(j=>j.map(Math.round)),miroir:$('miroir').checked,angles:'place de la caméra autour du boxeur, vue de dessus, sens horaire : 0 devant lui, 90 à sa droite, 180 derrière, 270 à sa gauche ; absent = pas indiqué',points:'33 points de l’image d’origine, puis '+MONDE.join(' ')+' en 3D',combos:'les coups qui portent le même numéro « combo » s’enchaînent, dans l’ordre du temps',coups:C.map(c=>{const{combo,...q}=c;return comboDe(c)?{...q,combo}:q}),images:F.map(versFichier)});
+// le même fichier pour une vidéo qui n'est pas à l'écran
+const travailDe=(v,s)=>{const o=[F,C,J,bornes,taille,duree,nom,cle,fluide,$('miroir').checked];try{F=s.F;C=s.C;J=s.J||[];taille=s.taille||[0,0];duree=s.duree||s.F.at(-1).t;bornes=s.bornes||[0,duree];nom=v.nom;cle=v.cle;fluide=null;$('miroir').checked=!!s.miroir;return travail()}finally{let m;[F,C,J,bornes,taille,duree,nom,cle,fluide,m]=o;$('miroir').checked=m}};
+const nomFichier=(n=nom)=>`gamera-analyse-${n.replace(/\.[^.]*$/,'').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)}`;
+// Extraire : toute l'analyse dans un seul fichier, à rouvrir plus tard ou sur un autre ordinateur. Les vidéos n'y sont pas, trop lourdes.
+$('exporter').onclick=async()=>{if(!A||!(await libre()))return;jouer(false);await garderVite();const videos=[];for(const v of A.videos){const s=await M.lire('travaux',v.id).catch(()=>null);videos.push({nom:v.nom,cle:v.cle,coupes:s&&s.X||[],travail:s&&s.duree?travailDe(v,s):null})}
+  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({format:'gamera-projet-1',nom:A.nom,cree:A.cree,videos})],{type:'application/json'}));a.href=u;a.download=`${nomFichier(A.nom+'.')}-${heureFichier()}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000);$('sGarde').textContent='Analyse extraite dans tes téléchargements. Garde aussi tes vidéos : elles ne sont pas dans le fichier.'};
 // envoi direct dans le dépôt privé, si la clé a été mise dans l'atelier du jeu
-const majEnvoi=()=>{const c=branche();$('envoyer').hidden=!c;$('exporter').classList.toggle('fort',!c);$('envoiNote').textContent=c?`Dans ton dépôt privé « ${c.depot} » : les points et les noms des coups, pas la vidéo.`:'Le fichier contient les points et les noms des coups, pas la vidéo. Pour l’envoyer d’un seul bouton : dans le jeu, Réglages, Atelier, « Envoi direct ».'};majEnvoi();addEventListener('storage',majEnvoi);
-$('envoyer').onclick=async()=>{const b=$('envoyer');b.disabled=true;b.textContent='Envoi…';try{await envoyer(`${nomFichier()}-${heureFichier()}.json`,travail());b.textContent='Envoyé ✓';$('envoiNote').textContent='C’est rangé dans ton dépôt privé.';setTimeout(()=>{b.textContent='Envoyer'},4000)}catch(e){b.textContent='Envoyer';$('envoiNote').textContent=enClair(e)}b.disabled=false};
+const majEnvoi=()=>{const c=branche();$('envoyer').hidden=!c;$('envoiNote').textContent=c?`Toutes les vidéos de cette analyse, dans ton dépôt privé « ${c.depot} » : les points et les noms des coups, jamais l’image.`:'Pas encore branché. Pour l’envoyer d’un seul bouton, colle d’abord ta clé : dans le jeu, Réglages, Atelier, « Envoi direct ».'};majEnvoi();addEventListener('storage',majEnvoi);
+// toutes les vidéos de l'analyse qui ont changé depuis le dernier envoi, un fichier chacune
+$('envoyer').onclick=async()=>{const b=$('envoyer');if(!A||!(await libre()))return;jouer(false);b.disabled=true;await garderVite();const ici_=W_,l=A.videos.filter(v=>v.faite&&!(v.envoye>=(v.modifie||1)));let n=0,x_='';
+  try{for(const v of l){b.textContent=l.length>1?`Envoi ${n+1} sur ${l.length}…`:'Envoi…';let d;if(v===ici_)d=travail();else{const s=await M.lire('travaux',v.id);if(!s||!s.F||!s.F.length)continue;d=travailDe(v,s)}const quand=Date.now();await envoyer(`${nomFichier(v.nom)}-${heureFichier()}.json`,d);v.envoye=quand;n++}
+    x_=n?`${n>1?pluriel(n,'vidéo')+' rangées':'C’est rangé'} dans ton dépôt privé.`:'Déjà envoyé : rien n’a changé depuis.';b.textContent=n?'Envoyé ✓':'Déjà envoyé ✓';setTimeout(()=>{b.textContent='Envoyer'},4000)}catch(e){b.textContent='Envoyer';x_=(n?pluriel(n,'vidéo')+' envoyée'+(n>1?'s':'')+', puis : ':'')+enClair(e)}
+  $('envoiNote').textContent=x_;await noter();b.disabled=false};
 addEventListener('beforeunload',e=>{if(occupe)e.preventDefault()});
 if(new URL(location.href).searchParams.has('test'))window.__t={etat:()=>({J,bornes,F:F.length,C,choisi,annuler:annuler.length}),F:()=>F};
+M.reprendreAnciens().catch(e=>console.warn('[analyses]',e)).then(accueil);

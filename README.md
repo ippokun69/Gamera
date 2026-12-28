@@ -186,6 +186,13 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 97 : des analyses à ouvrir et à fermer
+
+- `analyse.html` : on crée une « analyse », on lui donne un nom, on y met une ou plusieurs vidéos, on la ferme et on en ouvre une autre. Tout est gardé dans le navigateur (`analyses.js`), vidéos comprises si la place suffit. Sinon le travail est gardé, et on rechoisit la vidéo.
+- « Extraire » met toute l'analyse dans un fichier (`gamera-projet-1`) : squelettes, coups, coupes, combos et angles, sans les vidéos. « Ouvrir une analyse extraite » le reprend. Les anciens fichiers s'ouvrent toujours, et les anciens travaux deviennent chacun une analyse.
+- « Envoyer » envoie toutes les vidéos de l'analyse qui ont changé depuis la dernière fois.
+- Lecture : plus aucune petite image de la frise n'est fabriquée pendant la lecture, et la page ne redessine que quand l'image change. Après 3 secondes de lecture, elle dit combien d'images ont été perdues. La saccade n'a pas pu être reproduite ici : à vérifier sur le PC de l'auteur.
+
 ## Version 96 : envoi direct
 
 - Nouveau dans Réglages, Atelier : « Envoi direct ». Le joueur colle une clé GitHub limitée à son dépôt privé. Ensuite, un seul bouton y range ses combats et ses analyses vidéo, dans le dossier `recus/`.
