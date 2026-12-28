@@ -832,10 +832,12 @@ const rangerClips=l=>{
     bouton=(t,f)=>{const b=el('button',t);b.type='button';b.addEventListener('click',f);return b};
   const h=el('div','','asource');for(const[t,v]of SOURCES){const b=bouton(t,()=>{const m=COUP_CLIP.exec(lecteur.clip.id);source=v;if(m&&idsClips.includes(v+m[2]))jouerClip(v+m[2]);else majLecteur()});b.dataset.source=v;h.append(b)}
   const g=el('div','','agrille');for(const[n,t,z]of COUPS_LISTE){const e=el('span',n);if(z)e.append(el('i',z==='corps'?' au corps':' à la tête'));g.append(e);for(const c of['g','d']){const b=bouton(c==='g'?'Avant':'Arrière',()=>jouerClip(source+b.dataset.coup));b.dataset.coup=`${t}-${c}${z==='corps'?'-corps':''}`;b.setAttribute('aria-label',`${n} ${z} ${b.textContent}`);g.append(b)}}
-  const a=el('div','','aautres');for(const c of l)if(!COUP_CLIP.test(c.id)){const b=bouton(c.nom,()=>jouerClip(c.id));b.dataset.id=c.id;a.append(b)}
+  const a=el('div','','aautres');for(const c of l)if(!COUP_CLIP.test(c.id)){const b=bouton(nomClip(c),()=>jouerClip(c.id));b.dataset.id=c.id;a.append(b)}
   const tout=bouton('',()=>{for(const x of Object.values(ANIM_COUP).flat())if(idsClips.includes(source+x))prises[x]=source;garderPrises()});tout.id='aTout';
   L.replaceChildren(h,g,tout,el('b','Garde, esquives, enchaînements'),a);
 };
+// un boxeur n'est pas forcément droitier : on dit la main avant et la main arrière
+const nomClip=c=>c.nom==='Gauche, droite'?'Avant, arrière':/^Esquive/.test(c.nom)?c.nom.replace(/ (gauche|droite)$/,' à $1'):c.nom.replace(/ \((filmé|ancien)\)/,'').replace(/ gauche\b/,' avant').replace(/ droit\b/,' arrière');
 const clipVoisin=d=>{const o=ordreClips(),i=o.indexOf(lecteur.clip.id);jouerClip(o[(i+d+o.length)%o.length])};
 $('aPris').addEventListener('click',()=>{const m=COUP_CLIP.exec(lecteur.clip.id);if(!m)return;prises[m[2]]=m[1]||'';garderPrises()});
 $('aAvant').addEventListener('click',()=>clipVoisin(-1));$('aApres').addEventListener('click',()=>clipVoisin(1));
@@ -851,7 +853,7 @@ const majLecteur=()=>{
   majDosage();const id=lecteur.clip.id;for(const b of $('animListe').querySelectorAll('button')){const c=b.dataset.coup;b.setAttribute('aria-pressed',b.dataset.source!=null?b.dataset.source===source:c?source+c===id:b.dataset.id===id);if(c){b.disabled=!idsClips.includes(source+c);b.classList.toggle('pris',priseDe(c)===source)}}
   {const l=Object.values(ANIM_COUP).flat().filter(x=>idsClips.includes(source+x)),ok=l.every(x=>priseDe(x)===source);$('aTout').textContent=ok?'✓ Toute la série sert en combat':'Utiliser toute la série en combat';$('aTout').disabled=ok}
   const mc=COUP_CLIP.exec(id),pris=mc&&priseDe(mc[2])===(mc[1]||'');$('aPris').hidden=!mc;$('aPris').textContent=pris?'✓ Utilisé en combat':'Utiliser en combat';$('aPris').setAttribute('aria-pressed',!!pris);
-  $('aNom').textContent=lecteur.clip.nom.replace(/ \((filmé|ancien)\)/,'').replace(/ gauche\b/,' avant').replace(/ (droit|droite)\b/,' arrière').replace(/^Gauche, droite$/,'Avant, arrière').replace(/^Esquive avant$/,'Esquive à gauche').replace(/^Esquive arrière$/,'Esquive à droite');
+  $('aNom').textContent=nomClip(lecteur.clip);
   $('aLire').textContent=lecteur.joue?'❚❚':'▶';$('aLire').setAttribute('aria-label',lecteur.joue?'Pause':'Lecture');$('aVitesse').textContent='×'+String(lecteur.vitesse).replace('.',',');$('aMiroir').setAttribute('aria-pressed',lecteur.miroir);
 };
 $('aLire').addEventListener('click',()=>{lecteur.joue=!lecteur.joue;majLecteur()});
