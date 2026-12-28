@@ -1,9 +1,7 @@
 // Analyse d'une vidéo : le squelette est trouvé image par image, le moteur du jeu propose les coups, et on les nomme ou on les corrige.
 // Tout se passe dans le navigateur. Le fichier enregistré contient des points et des noms de coups, jamais la vidéo.
-import {BASE as MP} from './detection.js?v=88';
-import {creerCoups,definirBase,NOMS} from './coups.js?v=88';
-import {BASE} from './base-coups.js?v=88';
-definirBase(BASE);
+import {BASE as MP} from './detection.js?v=89';
+import {creerCoups,NOMS} from './coups.js?v=89';
 const $=id=>document.getElementById(id),lon=Math.hypot,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),V=$('video'),T=$('toile'),x=T.getContext('2d'),PI=$('piste'),px=PI.getContext('2d'),V3=$('v3'),x3=V3.getContext('2d');
 const TYPES=[['direct-tete','Direct tête'],['direct-corps','Direct corps'],['crochet-tete','Crochet tête'],['crochet-corps','Crochet corps'],['uppercut','Uppercut'],['garde','Garde'],['esquive','Esquive'],['blocage','Blocage']],NOM=Object.fromEntries(TYPES);
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]],PTS=[0,11,12,13,14,15,16,23,24,25,26,27,28],ECHANGE={11:12,13:14,15:16,23:24,25:26,27:28,7:8,2:5};for(const k of Object.keys(ECHANGE))ECHANGE[ECHANGE[k]]=+k;
@@ -64,7 +62,7 @@ const calculer=()=>{ // vitesse des deux mains, pour la frise
   for(const c of['G','D']){const s=courbes[c],o=s.slice();for(let i=1;i<s.length-1;i++)s[i]=(o[i-1]+2*o[i]+o[i+1])/4}for(const c of['G','D'])for(const v of courbes[c])if(v>courbes.max)courbes.max=v;
 };
 const proposer=(de=-1,a=1e12)=>{const G=[],e=creerCoups({surCoup:()=>{},surGeste:g=>G.push(g)});for(const f of F)if(f.t>=de&&f.t<=a)e.image(f.t,pourMoteur(f.P),asp());
-  const L=[];for(const g of G.filter(g=>g.pic>=4.6&&g.net>=-.7&&g.accompagne<=.9*g.etendue).sort((p,q)=>q.pic-p.pic)){const t=g.g[0].t;if(L.some(c=>Math.abs(c.t-t)<(c.main===g.bras?320:180)))continue;L.push(neuf(t,g.bras,g.proche,'propose'))}C=[...C.filter(c=>c.etat!=='propose'||c.t<de||c.t>a),...L.filter(l=>!C.some(c=>c.etat!=='propose'&&c.main===l.main&&Math.abs(c.t-l.t)<250))].sort((a,b)=>a.t-b.t)};
+  const L=[];for(const g of G.filter(g=>g.pic>=4&&g.net>=-.7).sort((p,q)=>q.pic-p.pic)){const t=g.g[0].t;if(L.some(c=>Math.abs(c.t-t)<(c.main===g.bras?320:180)))continue;L.push(neuf(t,g.bras,g.proche,'propose'))}C=[...C.filter(c=>c.etat!=='propose'||c.t<de||c.t>a),...L.filter(l=>!C.some(c=>c.etat!=='propose'&&c.main===l.main&&Math.abs(c.t-l.t)<250))].sort((a,b)=>a.t-b.t)};
 const neuf=(t,main,type,etat)=>({t:Math.round(t),main,type,etat,debut:Math.round(Math.max(bornes[0],t-420)),fin:Math.round(Math.min(bornes[1],t+420))});
 /* ---------- fiche du coup ---------- */
 TYPES.forEach(([id,n],i)=>{const b=document.createElement('button');b.type='button';b.dataset.id=id;b.innerHTML=`${n} <kbd>${i+1}</kbd>`;b.onclick=()=>regler({type:id});$('types').append(b)});

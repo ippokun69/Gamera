@@ -1,6 +1,7 @@
 // Reconnaissance des coups. À chaque pic de vitesse d'une main, on regarde tout le mouvement autour (0,4 s avant,
 // 0,13 s après) : élan, frappe et position des deux mains. Le modèle compare ce mouvement aux exemples appris.
 // Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
+import {RESEAU} from './reseau.js?v=89';
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
 // Une couleur par famille, la même dans tout le jeu : directs rouges, crochets orange, uppercuts jaunes. Au corps : le haut du cercle
@@ -49,19 +50,15 @@ const suivre=(surPic,apres=R.apres)=>{
   }};
 };
 
-let base=[],modeleBase=null;
-export const definirBase=b=>{base=b;modeleBase=null};
 const modeles=new WeakMap();
 // Avec les Joy-Con, les mesures des capteurs (w) s'ajoutent à celles de la caméra (v), avec le poids qui marchait le mieux.
 const joindre=(e,k)=>k&&e.w?[...e.v,...e.w.map(x=>x*k)]:e.v;
 const modele=(p,avecCapteur,vite=false)=>{
-  if(vite){const ex=p&&p.ex&&p.ex.length?p.ex:base,k=p&&p.ex&&p.ex.length?p:base;if(!ex.length)return()=>({});let m=modeles.get(k);if(!m)modeles.set(k,m={});if(!m.court)m.court=entrainer(ex.map(e=>({type:e.type,v:COURT(e.v)})));return x=>m.court(COURT(x.v))}
-  if(p&&p.ex&&p.ex.length){
-    let m=modeles.get(p);if(!m)modeles.set(p,m={});const c=avecCapteur&&p.poids?'w':'v';
-    if(!m[c])m[c]=entrainer(c==='v'?p.ex:p.ex.filter(e=>e.w).map(e=>({type:e.type,v:joindre(e,p.poids)})));
-    return x=>m[c](c==='v'?x.v:joindre(x,p.poids));
-  }
-  if(!modeleBase)modeleBase=base.length?entrainer(base):()=>({});return x=>modeleBase(x.v);
+  let m=modeles.get(p);if(!m)modeles.set(p,m={});
+  if(vite){if(!m.court)m.court=entrainer(p.ex.map(e=>({type:e.type,v:COURT(e.v)})));return x=>m.court(COURT(x.v))}
+  const c=avecCapteur&&p.poids?'w':'v';
+  if(!m[c])m[c]=entrainer(c==='v'?p.ex:p.ex.filter(e=>e.w).map(e=>({type:e.type,v:joindre(e,p.poids)})));
+  return x=>m[c](c==='v'?x.v:joindre(x,p.poids));
 };
 // Vitesse de la main (droite, haut, avant) mesurée par la Joy-Con pendant le coup ; « avant » est ce que la caméra ne voit pas.
 const RETARD=60;
@@ -75,31 +72,36 @@ const etendueDe=v=>{let m=0;for(let i=0;i<R.points*6;i+=6)for(let j=i+6;j<R.poin
 // La même chose pour l'autre main : quand les deux bougent autant, c'est la garde qui change, pas un coup.
 const etendueAutre=v=>{let m=0;for(let i=4;i<R.points*6;i+=6)for(let j=i+6;j<R.points*6;j+=6)m=Math.max(m,lon(v[i]-v[j],v[i+1]-v[j+1])/.35);return m};
 
-// Joueur inconnu (aucun coup appris) : la famille du coup se lit dans la forme du geste, et la hauteur du poing dit tête ou corps.
-// Quelques réglages seulement, trouvés sur des coups étiquetés de deux personnes. Aucun mouvement enregistré n'est dans le jeu.
-export const FORME={m:[-0.112,-0.103,-0.38,1.069,1.192,0.965,0.302,0.256,0.187,0.302,-0.179,-0.296,-0.239,-0.351],s:[0.61,0.784,0.494,0.673,0.57,0.685,0.869,0.517,0.558,0.577,0.73,0.687,0.999,0.901],w:[[-0.377,0.144,-0.08,-1.294,-0.585,-0.222,-0.276,-0.186,0.312,-0.123,0.172,0.013,0.393,0.302,0.207],[0.378,-0.071,0.095,1.578,-0.564,-0.042,0.136,-0.326,0.089,-0.133,0.13,-0.331,-0.07,0.186,0.173],[-0.001,-0.074,-0.016,-0.283,1.149,0.264,0.14,0.512,-0.401,0.256,-0.302,0.318,-0.323,-0.488,-0.38]],seuil:0.8},FAMILLES=['direct','crochet','uppercut'];
-export const traitsForme=v=>{
-  const X=[],Y=[],CX=[],CY=[];for(let i=0;i<8;i++){X.push(v[i*6]);Y.push(v[i*6+1]);CX.push(v[i*6+2]/.7);CY.push(v[i*6+3]/.7)}
-  const mx=Math.min(...X),my=Math.min(...Y),My=Math.max(...Y);return[X[6]-X[0],Y[6]-Y[0],mx,Math.max(...X)-mx,My-my,My,Y[6],CY[6]-Y[6],CX[6]-X[6],Math.min(...CY),X[6]-X[4],Y[6]-Y[4],X[7]-X[5],Y[7]-Y[5]];
+// Deux petits réseaux : le premier dit si c'est un coup, le second lequel. Ils lisent le trajet des deux mains jusqu'au pic de vitesse,
+// ce qui permet de juger tout de suite.
+export const FAMILLES=['direct','crochet','uppercut'],PERSO={W:null};
+const passer=(R,e)=>{const H=R.b.length,D=e.length,h=[];for(let j=0;j<H;j++){let s=R.b[j];for(let i=0;i<D;i++)s+=R.a[j*D+i]*(e[i]-R.m[i])/R.s[i];h.push(Math.tanh(s))}return{h,o:R.d.map((d,k)=>{let s=d;for(let j=0;j<H;j++)s+=R.c[k*H+j]*h[j];return s})}};
+const cumul=l=>{const m=Math.max(...l);return m+Math.log(l.reduce((s,x)=>s+Math.exp(x-m),0))};
+const entrees=v=>[...v.slice(0,42),v[54],Math.min(etendueDe(v),4),Math.min(etendueAutre(v),4)];
+// ce que le second réseau retient d'un geste : h, ses neurones ; o, la note des trois familles. Sert à s'ajuster au joueur (adapte.js).
+export const lireGeste=v=>{const{h,o}=passer(RESEAU.type,entrees(v));return{h:[...h,1],o:[cumul(o.slice(0,2)),cumul(o.slice(2,4)),o[4]]}};
+export const corriger=(W,g)=>g.o.map((q,j)=>q+W[j].reduce((s,w,i)=>s+w*g.h[i],0));
+// r : l'avis du profil appris en séance, s'il existe. Les deux avis réunis font mieux que chacun seul.
+const nommer=(v,r)=>{
+  const{h,o}=passer(RESEAU.type,entrees(v)),n=[...o];
+  if(r)TYPES.forEach((t,j)=>{n[j]=o[j]-cumul(o)+8*(r[t]||0)});
+  else if(PERSO.W){const g=[...h,1],k=PERSO.W.map(w=>w.reduce((s,q,i)=>s+q*g[i],0));[0,0,1,1,2].forEach((f,j)=>{n[j]+=k[f]})}
+  return TYPES[n.indexOf(Math.max(...n))];
 };
-// FORME.perso : les réglages ajustés au joueur par adapte.js, quand ils font mieux que ceux d'origine
-const deviner=v=>{
-  const f=traitsForme(v),o=(FORME.perso||FORME.w).map(w=>f.reduce((s,x,i)=>s+w[i]*(x-FORME.m[i])/FORME.s[i],w[14])),n=FAMILLES[o.indexOf(Math.max(...o))];
-  return n==='uppercut'?n:n+(Math.max(v[37],v[43])>FORME.seuil?'-corps':'-tete');
-};
+// certitude : 1 = sûr, 0 = coup probable, en dessous de -0,7 = plutôt un geste ordinaire
+const certitude=v=>{const[a,b]=passer(RESEAU.coup,entrees(v)).o;return Math.min(1,.6*(b-a)-.7)};
 
 export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',capteur=()=>null,vite=false,surCoup,surRejet=()=>{},surGeste=()=>{}}){
   let libre=null,der={G:-1e9,D:-1e9};
   const s=suivre((h,i,bras,pic)=>{
     const v=extraireVecteur(h,i,bras,meneur()),x={bras,g:[{t:h[i].t}],pic,v,w:vecteurCapteur(capteur(bras),h[i].t,bras),ampleur:ampleurDe(v),etendue:etendueDe(v),accompagne:etendueAutre(v)};
     if(libre){libre(x);return}
-    const p=profil(),r=modele(p,!!x.w,vite)(x),l=Object.entries(r).filter(e=>e[0]!=='rien').sort((a,b)=>b[1]-a[1])[0];
-    if(!l)return;if(!(p&&p.ex&&p.ex.length))l[0]=deviner(v);
-    const net=l[1]-(r.rien||0);Object.assign(x,{scores:r,proche:l[0],net});surGeste(x);
+    const p=profil(),r=p&&p.ex&&p.ex.length?modele(p,!!x.w,vite)(x):null,nom=nommer(v,r),net=certitude(v);
+    Object.assign(x,{scores:r,proche:nom,net});surGeste(x);
     const marge=R.marge+(sensibilite()-1)*.5;
-    if(net<marge){x.raison=net>marge-.3?`pas assez net (${NOMS[l[0]].toLowerCase()} ?)`:'mouvement ordinaire';if(pic>6)surRejet(x);return}
+    if(net<marge){x.raison=net>marge-.3?`pas assez net (${NOMS[nom].toLowerCase()} ?)`:'mouvement ordinaire';if(pic>6)surRejet(x);return}
     if(h[i].t-der[bras]<R.delai){x.raison='trop rapproché';surRejet(x);return}
-    der[bras]=h[i].t;x.type=l[0];x.sur=Math.round(Math.min(99,50+50*net));surCoup(x);
+    der[bras]=h[i].t;x.type=nom;x.sur=Math.round(Math.min(99,50+50*net));surCoup(x);
   },vite?.03:R.apres);
   return{ecouter:f=>{libre=f},remise(){s.remise();der={G:-1e9,D:-1e9}},image:(t,points,aspect=4/3)=>s.image(t,points,aspect)};
 }

@@ -1,9 +1,9 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=88';
-import {couverture} from './defense.js?v=88';
-import {place} from './zones.js?v=88';
-import {STYLES,creerLecteur,conseil} from './adversaires.js?v=88';
+import {TYPES,NOMS,famille} from './coups.js?v=89';
+import {couverture} from './defense.js?v=89';
+import {place} from './zones.js?v=89';
+import {STYLES,creerLecteur,conseil} from './adversaires.js?v=89';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',PV=290,PVJ=150;
 // Trois rounds d'une minute. Entre deux, on souffle dans son coin et le coach donne un conseil.
 export const ROUNDS=3,DUREE=60,PAUSE=15;
@@ -155,8 +155,6 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   // L'image a reconnu un geste. marge : ce qu'il faut de certitude ; moins si la Joy-Con a senti une vraie frappe.
   const geste=(cote,x,marge=-.2,m=1,pic=null)=>{
     if(B.repos>0)return null;
-    // sans Joy-Con, l'image seule décide : si l'autre main bouge autant, c'est la garde qui change, pas un coup
-    if(pic==null&&x.accompagne>.9*x.etendue)return null;
     const m_=m<1?.75:m>1?1.15:1;
     const e=B.elan[cote],type=x.type||x.proche;if(!type||x.net<marge-(e?.25:0)||x.pic<(e?3.8:4.6)*m)return null;
     // pendant qu'une main frappe, l'autre ne fait que suivre le corps : elle est ignorée un court instant, sauf si sa Joy-Con sent une vraie frappe (gauche-droite rapide)

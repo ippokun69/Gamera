@@ -188,6 +188,30 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 89 : reconnaissance entraînée à nouveau
+
+Deux petits réseaux (`reseau.js`, environ 3 300 nombres) remplacent le modèle de forme et l'ancienne base d'exemples : le premier dit si un geste est un coup, le second lequel.
+
+**Erreur corrigée** : les mesures annoncées pour les versions 83 à 85 étaient fausses, car le banc d'essai lisait les enregistrements gauche-droite inversés. Le modèle de la version 84 avait aussi appris dans ce mauvais sens. Les chiffres des sections plus bas ont été refaits.
+
+Appris sur : les séances et les prises à deux caméras du créateur du jeu, ses cinq combats (la Joy-Con y dit quand une frappe part), une deuxième personne, et des gestes virtuels de toutes tailles, vitesses et places de caméra. Parmi eux, des coups de débutant : le crochet large qui vient du côté. Aucun enregistrement n'est dans le jeu.
+
+Mesuré sur des combats et des séances cachés au modèle, à 17 analyses par seconde :
+
+| | Avant (v88) | Version 89 |
+|---|---|---|
+| Frappes franches vues en combat | 85 % | 92 % |
+| Faux coups (sur 5 combats) | 91 | 44 |
+| Retard médian après la Joy-Con | 191 ms | 141 ms |
+| Bonne famille de coup, sans profil | 71 % | 94 % |
+
+- À 10 analyses par seconde : 84 % vues, 40 faux, 188 ms.
+- Avant, « sans profil » avait appris avec les séances jugées : l'écart réel est donc plus grand.
+- **Joueur jamais vu** : environ 72 % de bonnes familles, puis autour de 80 % après 36 à 48 coups nommés (Rythme, séance). Sur l'autre personne enregistrée, 60 à 67 % seulement : il faut plus de joueurs différents.
+- Le profil appris en séance compte toujours pour nommer le coup, en plus du réseau.
+- `adapte.js` attend d'avoir vu les trois familles de coups avant de s'ajuster, et n'a pas fait reculer un nouveau joueur dans les essais, même avec un nom faux sur quatre.
+- La profondeur estimée par MediaPipe a été essayée : elle n'aide pas de façon fiable.
+
 ## Version 86 : analyser une vidéo
 
 `analyse.html` (Atelier > Analyser une vidéo) : on ouvre une vidéo de son ordinateur, le squelette est trouvé image par image, le moteur propose les coups, et on les valide, les renomme ou les refuse. On peut tirer un point mal placé (les images voisines suivent), lisser un coup, le revoir en boucle et au ralenti, en 2D et en 3D. Le travail est gardé dans le navigateur et s'enregistre dans un fichier sans image, prêt pour l'entraînement. Rien n'est envoyé.
@@ -201,7 +225,7 @@ Version 88 : barre de montage. Ciseaux (C) à la tête de lecture, bande d'image
 `adapte.js` ajuste le moteur commun à chaque joueur, sur son appareil, avec les coups dont on connaît le nom : ceux demandés par le mode Rythme ou une séance, et ceux placés dans une ouverture pendant un combat (ils comptent moins, le joueur a pu faire autre chose).
 
 - **Garde-fou** : la version ajustée ne sert que si elle fait nettement mieux sur des coups mis de côté. Petit progrès, petit pas.
-- Vérifié sur les séances enregistrées. Joueur que le moteur ne connaît pas du tout (moteur appris sur une seule autre personne) : 41 % de bons coups au départ, 71 % après 18 coups, 82 % après 36. Joueur déjà bien reconnu : rien ne change (94 %). Étiquettes au hasard : refusé.
+- Vérifié sur les séances enregistrées. Les premiers chiffres donnés ici étaient faux (voir la version 89).
 - L'écran de fin dit combien de coups ont été appris, et le progrès quand il y en a un. « Oublier mes coups » efface tout.
 - **Chaque combat est étudié** (`partie.js`) : points du corps, gestes vus et décisions du jeu, jamais l'image. L'écran de fin en donne le résumé, les cinq derniers restent sur l'appareil, et « Envoyer mes parties à étudier » en fait un fichier.
 - Une partie de Rythme seule ne remplace plus le moteur par l'ancienne base.
@@ -210,9 +234,9 @@ Version 88 : barre de montage. Ciseaux (C) à la tête de lecture, bande d'image
 
 Pour un joueur dont le jeu ne connaît pas encore les coups (nouveau téléphone, testeur), mesuré à 17 analyses par seconde :
 
-- **Bon type de coup** : 31 % avant (presque tout était pris pour un uppercut), 86 à 94 % sur des séances que le modèle n'avait pas apprises. En vrai combat, environ deux coups sur trois. Un petit modèle de forme (`deviner` dans `coups.js`, 74 nombres) remplace l'ancienne base pour choisir le coup. Il n'a été entraîné que sur deux personnes.
-- **Retard** : le coup est décidé juste après le pic de vitesse, comme sur PC avec un profil. Médiane 114 ms au lieu de 342 après la frappe sentie par la Joy-Con, sans compter le temps de la caméra et du suivi.
-- **Coups vus** : 92 % des frappes franches au lieu de 83 %, avec un peu plus de faux coups.
+- **Bon type de coup** (chiffres corrigés) : 52 % avant, 71 à 79 % après. En vrai combat, environ deux coups sur trois. Un petit modèle de forme (`deviner` dans `coups.js`, 74 nombres) remplace l'ancienne base pour choisir le coup. Il n'a été entraîné que sur deux personnes.
+- **Retard** : le coup est décidé juste après le pic de vitesse, comme sur PC avec un profil. Médiane d'environ 200 ms au lieu de 347 (chiffres corrigés) après la frappe sentie par la Joy-Con, sans compter le temps de la caméra et du suivi.
+- **Coups vus** (chiffres corrigés) : 81 % des frappes franches au lieu de 78 %, avec un tiers de faux coups en plus.
 
 Avec un profil appris, rien ne change.
 
