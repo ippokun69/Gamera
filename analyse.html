@@ -20,7 +20,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visib
 #accueil{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:24px;background:#05070F}#accueil h1{margin:0;font-size:clamp(34px,5vw,60px);line-height:1;font-weight:800}#accueil p{margin:0;max-width:34em;color:var(--brume)}#accueil.survol{outline:4px dashed var(--or);outline-offset:-16px}
 #attente{position:absolute;left:0;right:0;bottom:0;padding:14px 18px;background:rgba(9,13,26,.9)}progress{width:100%;height:10px;accent-color:var(--rouge)}
 aside{border-left:1px solid var(--trait);background:var(--bloc);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:18px;grid-row:1/3;grid-column:2}
-details{display:block}summary{font-size:22px;font-weight:800;cursor:pointer;margin-bottom:8px}details>*+*{margin-top:9px}details>.fort{width:100%}body.vide{grid-template-columns:1fr}body.vide aside{display:none}
+details{display:block}summary{font-size:22px;font-weight:800;cursor:pointer;margin-bottom:8px}details>*+*{margin-top:9px}details>.fort,#marqueT,#oublier,#defait,#remettre{width:100%}body.vide{grid-template-columns:1fr}body.vide aside{display:none}
 aside section{display:flex;flex-direction:column;gap:9px}h2{margin:0;font-size:22px;line-height:1.1;font-weight:800}.note{margin:0;color:var(--brume);font-size:16px}
 .ligne{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ligne>button{flex:1}
 .types{display:grid;grid-template-columns:1fr 1fr;gap:7px}.types button{text-align:left;padding:7px 10px}.types kbd{float:right;opacity:.6}
@@ -39,13 +39,13 @@ footer{grid-column:1;border-top:1px solid var(--trait);background:var(--bloc);pa
 <div id="attente" hidden><div class="ligne" style="justify-content:space-between"><b id="aTexte" role="status">Analyse…</b><button id="arreter" type="button" style="flex:none">Arrêter</button></div><progress id="aBarre" max="1" value="0"></progress></div>
 </main>
 <aside>
-<details id="s1" hidden open><summary>1. Analyser</summary><p class="note" id="sNom"></p>
-<div class="ligne"><button id="marqueA" type="button">Début ici</button><button id="marqueB" type="button">Fin ici</button></div><p class="note" id="portee"></p>
+<details id="s1" hidden open><summary>1. Couper et analyser</summary><p class="note" id="sNom"></p>
+<div class="ligne"><button id="marqueA" type="button">Début ici</button><button id="marqueB" type="button">Fin ici</button></div><p class="note" id="portee"></p><div class="ligne"><button id="jeter" type="button" hidden>Jeter ce passage</button><button id="que" type="button" hidden>Ne garder que lui</button></div><button id="marqueT" type="button" hidden>Annuler le choix</button><button id="remettre" type="button" hidden>Remettre tout ce qui est jeté</button><button id="defait" type="button" hidden>Annuler la dernière action</button><p class="note">Maj + glisser sur la frise choisit un passage. Molette : zoom.</p>
 <label>Images par seconde <select id="ips"><option>15</option><option selected>30</option><option>60</option></select></label>
 <label>Précision <select id="modele"><option value="full">rapide</option><option value="heavy" selected>précise</option></select></label>
 <label><input type="checkbox" id="miroir"> Vidéo filmée en miroir (selfie)</label>
 <p class="note">Plusieurs personnes ? Clique sur celle à suivre avant d’analyser.</p>
-<button class="fort" id="analyser" type="button">Analyser</button></details>
+<button class="fort" id="analyser" type="button">Analyser</button><button id="oublier" type="button" hidden>Supprimer l’analyse de ce passage</button></details>
 <section id="s2" hidden><h2>2. Nommer les coups</h2><p class="note" id="bilan"></p>
 <div class="ligne"><button id="prec" type="button">‹ Précédent</button><button id="suiv" type="button">Suivant ›</button></div>
 <div id="fiche"><div class="types" id="types"></div>
@@ -63,6 +63,6 @@ footer{grid-column:1;border-top:1px solid var(--trait);background:var(--bloc);pa
 <footer id="bas" hidden><canvas id="piste" width="1400" height="236" tabindex="0" aria-label="Frise : vitesse des deux mains et coups"></canvas>
 <div class="ligne"><button id="arr" type="button" style="flex:none" aria-label="Image précédente">‹</button><button id="lire" type="button" style="flex:none;min-width:92px">Lire</button><button id="av" type="button" style="flex:none" aria-label="Image suivante">›</button><span id="temps"></span><span class="legende"><i style="background:#4FB3FF"></i>main gauche<i style="background:#FF6B6B"></i>main droite<i style="background:#FFD23F"></i>à vérifier<i style="background:#7BC950"></i>validé</span></div></footer>
 <input type="file" id="fVideo" accept="video/*" hidden><input type="file" id="fTravail" accept=".json,.txt,application/json" hidden>
-<script type="module" src="analyse.js?v=86"></script>
+<script type="module" src="analyse.js?v=87"></script>
 </body>
 </html>

@@ -192,6 +192,8 @@ Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le pu
 
 `analyse.html` (Atelier > Analyser une vidéo) : on ouvre une vidéo de son ordinateur, le squelette est trouvé image par image, le moteur propose les coups, et on les valide, les renomme ou les refuse. On peut tirer un point mal placé (les images voisines suivent), lisser un coup, le revoir en boucle et au ralenti, en 2D et en 3D. Le travail est gardé dans le navigateur et s'enregistre dans un fichier sans image, prêt pour l'entraînement. Rien n'est envoyé.
 
+Version 87 : vidéos longues acceptées en entier. On choisit un passage (Maj + glisser sur la frise, ou « Début ici » et « Fin ici ») pour le jeter, ne garder que lui, ou effacer son analyse. Ce qui est jeté disparaît de la frise, de la lecture et de l'analyse ; le fichier vidéo n'est pas modifié et tout peut être remis. Analyser un nouveau passage s'ajoute aux précédents.
+
 ## Version 85 : le moteur s'améliore en jouant
 
 `adapte.js` ajuste le moteur commun à chaque joueur, sur son appareil, avec les coups dont on connaît le nom : ceux demandés par le mode Rythme ou une séance, et ceux placés dans une ouverture pendant un combat (ils comptent moins, le joueur a pu faire autre chose).
