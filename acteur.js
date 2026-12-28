@@ -1,9 +1,9 @@
 // Le personnage du joueur en combat. Il ne recopie plus les mesures de la caméra, qui tremblent : il joue de vraies animations de
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
-import {IMPACT} from './coach.js?v=87';
-import {creerPostures} from './postures.js?v=87';
-import {doser,lireMix} from './dosage.js?v=87';
+import {IMPACT} from './coach.js?v=88';
+import {creerPostures} from './postures.js?v=88';
+import {doser,lireMix} from './dosage.js?v=88';
 export {IMPACT};
 // Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
 const ESQUIVE={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};
