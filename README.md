@@ -28,11 +28,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
+**102** : sans Joy-Con aussi, sur PC et sur téléphone, le personnage commence son geste dès que la main part, puis passe au bon coup. Si aucun coup ne vient, il revient doucement en garde.
+
 **101** : avec les Joy-Con, chaque frappe sentie compte, même en enchaînant vite ; le personnage part tout de suite et choisit le bon coup en route. Nouveau dans l'Atelier : « Entraîner l'IA », le jeu demande des coups et on lui signale ses ratés.
 
 **100** : le mode Arcade (rage, « Finis-le ! », cinq adversaires et leurs super coups, se relever, note). Et deux essais pour les bras dans « Moi en 3D », sur PC, coupés au départ. « Essai poings » regarde la grosseur et l'orientation des poings ; « Essai coup reconnu » tend le bras quand un direct est reconnu.
-
-**99** : « Filmer » dans la page d'analyse, main avant et main arrière, droitier ou gaucher.
 
 ## Pour les développeurs
 

@@ -43,7 +43,7 @@ export function creerPoing(BASE){
     get reperes(){return rep},set reperes(r){rep=r&&['G','D'].every(c=>r[c]&&r[c].joues>.4&&r[c].joues<6&&r[c].tendu>=1.4&&r[c].tendu<=3.2)?r:null},
     async charger(){
       if(actif)return true;ouvrier?.terminate();
-      try{ouvrier=new Worker(new URL('./mains.js?v=101',import.meta.url));const e=await new Promise(ok=>{const z=setTimeout(()=>ok('délai dépassé'),30000);ouvrier.onerror=()=>{clearTimeout(z);ok('worker')};ouvrier.onmessage=m=>{clearTimeout(z);ok(m.data.erreur)};ouvrier.postMessage({type:'creer',bibli:BASE.bibli,wasm:BASE.wasm,modele:BASE.mains||'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'})});if(e)throw new Error(e)}
+      try{ouvrier=new Worker(new URL('./mains.js?v=102',import.meta.url));const e=await new Promise(ok=>{const z=setTimeout(()=>ok('délai dépassé'),30000);ouvrier.onerror=()=>{clearTimeout(z);ok('worker')};ouvrier.onmessage=m=>{clearTimeout(z);ok(m.data.erreur)};ouvrier.postMessage({type:'creer',bibli:BASE.bibli,wasm:BASE.wasm,modele:BASE.mains||'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'})});if(e)throw new Error(e)}
       catch(e){console.warn('[Poings]',e);ouvrier?.terminate();ouvrier=null;return false}
       ouvrier.onmessage=e=>{libre=true;duree=e.data.ms;this.recevoir(e.data)};ouvrier.onerror=()=>{libre=true};libre=true;actif=true;M={G:neuf(),D:neuf()};corps.length=attente.length=0;return true;
     },

@@ -1,9 +1,9 @@
 // Le personnage du joueur en combat. Il ne recopie plus les mesures de la caméra, qui tremblent : il joue de vraies animations de
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
-import {IMPACT} from './coach.js?v=101';
-import {creerPostures} from './postures.js?v=101';
-import {doser,lireMix} from './dosage.js?v=101';
+import {IMPACT} from './coach.js?v=102';
+import {creerPostures} from './postures.js?v=102';
+import {doser,lireMix} from './dosage.js?v=102';
 export {IMPACT};
 // Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
 const ESQUIVE={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};
@@ -21,10 +21,11 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
   const pre=id=>/direct/.test(id)?.15:.21;
   // la pose du doute : la moyenne des coups possibles, au même moment de leur élan. Elle avance vite puis retient, sans jamais frapper.
   const douter=(dt,g,moi)=>{
-    hes.u=.62*(1-Math.exp(-hes.t/.11));const q=1-Math.exp(-dt/.06);let S=null,s=0;
+    if(!hes.doux)hes.u=.62*(1-Math.exp(-hes.t/.11));const q=1-Math.exp(-dt/.06);let S=null,s=0;
     for(const type of new Set([...Object.keys(hes.poids),...Object.keys(hes.but)])){const w=hes.poids[type]=(hes.poids[type]||0)+((hes.but[type]||0)-(hes.poids[type]||0))*q;if(w<.02)continue;
       const id=moi.choisir(type,hes.cote,g),P=lire(id,IMPACT[id]-pre(id)*(1-hes.u),g);s+=w;if(!S)S=copie(P);else for(const n in S)if(P[n])S[n].lerp(P[n],w/s)}
-    const G=lire('garde',tg,g);if(S)for(const n in S)if(G[n])G[n].copy(S[n]);return G;
+    const G=lire('garde',tg,g);const w=hes.w=hes.doux||hes.w!=null?lisse(hes.u/.34):1;// près de zéro, c'est la garde : pas de saut au départ ni au retour
+    if(S)for(const n in S)if(G[n])G[n].lerp(S[n],w);return G;
   };
   // limite souple : v près de zéro, jamais plus que m
   const mou=(v,m)=>m*Math.tanh(v/m),reste=(v,deja)=>v*deja<=0?v:Math.abs(v)>Math.abs(deja)?v-deja:0;
@@ -49,6 +50,13 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
       if(hes&&hes.k===k){hes.but=poids;return true}
       coup=null;fondre(.07);demi[k]=9;hes={k,cote,t:0,u:0,but:poids,poids:{...poids}};return true;
     },
+    // La même chose sans Joy-Con : l'image devine le départ (depart.js), et le poing avance autant qu'elle en est sûre. envie : de 0 à 1.
+    // Quand elle retombe, il revient d'où il est, plus lentement qu'il n'est parti ; un vrai coup peut le reprendre à tout moment.
+    sentir(cote,poids,gaucher,envie){
+      const k=cote<0?'D':'G';if(hes&&hes.k===k){if(hes.doux){hes.vise=envie;hes.vu=0}return true}
+      if(envie<.08||coup&&(coup.k===k?coup.t<coup.im+.2:coup.t<coup.im+.05)||hes&&(!hes.doux||envie<hes.vise+.3))return false;
+      if(coup||hes){coup=null;fondre(.12)}demi[k]=9;hes={k,cote,t:0,u:0,doux:true,vise:envie,vu:0,but:poids,poids:{...poids}};return true;
+    },
     get hesite(){return hes?hes.k:null},
     // amp, vit : amplitude et vitesse du coup (1 = normal), selon la force du geste et le réglage du joueur
     choisir(type,cote,gaucher){return(typeof anims==='function'?anims():anims)[type][(cote<0)!==gaucher?0:1]},
@@ -64,14 +72,15 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
     jouer(dt,S,gaucher,fps=false,posture='garde'){
       tg+=dt;if(coup){coup.t+=dt*(coup.t<coup.im?coup.pre/coup.vol:VITE*coup.vit);// l'élan est montré en entier, mais vite
         if(coup.t>=coup.fin-.06){coup=null;fondre(.16)}}
-      if(hes&&(hes.t+=dt)>.62){hes=null;fondre(.18)}
+      if(hes){hes.t+=dt;if(!hes.doux&&hes.t>.62)Object.assign(hes,{doux:true,vise:0,vu:0});// rien n'est venu : retour en douceur
+        if(hes.doux){if((hes.vu+=dt)>.15)hes.vise=0;const b=.62*hes.vise;hes.u+=(b-hes.u)*(1-Math.exp(-dt/(b>hes.u?.07:.13)));if(!hes.vise&&hes.u<.015)hes=null}}
       const P=coup?lire(coup.id,coup.t,gaucher):hes?douter(dt,gaucher,this):lire('garde',tg,gaucher),L={};
       for(const k of['G','D'])L[k]=[P['s'+k].distanceTo(P['c'+k]),P['c'+k].distanceTo(P['p'+k]),P['h'+k].distanceTo(P['g'+k]),P['g'+k].distanceTo(P['a'+k])];
       // l'amplitude du coup : tout le geste s'écarte plus ou moins de la garde, du bassin jusqu'au poing
       if(coup)doser(P,lire('garde',tg,gaucher),coup.amp);
       trk.set(0,0,0);
       // la garde du moment : tête, corps, un côté, ou bras relâchés. Pendant un coup, c'est l'animation du coup qui décide.
-      poses.avancer(dt,posture,coup||hes?0:1);poses.appliquer(P,L,plier);
+      poses.avancer(dt,posture,coup?0:hes?hes.doux?1-lisse(hes.u/.34):0:1);poses.appliquer(P,L,plier);
       let fente=0;const l0=P.c.distanceTo(P.bassin),gd=lire('garde',tg,gaucher).bassin.y;trB.set(0,0,0);
       if(S&&S.c&&S.pG){
         age+=dt;const v=k=>av&&dt>0?S[k].distanceTo(av[k])/dt:0,vG=v('pG'),vD=v('pD');av={pG:S.pG.clone(),pD:S.pD.clone()};
