@@ -188,6 +188,18 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 92 : des contres logiques
+
+Avant, le contre proposé dépendait seulement de l'attaque de l'adversaire : penché à droite, on pouvait se voir demander un crochet du gauche. Il suit maintenant l'esquive et la garde (`contreDe` dans `duel.js`) : c'est la main du côté où le poids est passé qui répond.
+
+- **Penché d'un côté** : la main de ce côté. Crochet si c'est la main avant, direct si c'est la main arrière. Pour un droitier : à droite, direct du droit ; à gauche, crochet du gauche.
+- **Baissé sous un crochet** : uppercut, de la main du côté d'où venait le crochet, ou du côté où l'on penche.
+- **Baissé sous un direct** : direct au corps de la main arrière, ou crochet au corps de la main avant si l'on penche de son côté.
+- **En arrière** : direct de la main arrière.
+- Après une parade parfaite, rien ne change : la main qui n'a pas bloqué répond.
+
+Vérifié dans le jeu avec un joueur simulé, droitier et gaucher, 32 cas. Les règles viennent des principes de la boxe, pas de mesures.
+
 ## Version 91 : essai du téléphone sur le côté
 
 - **Case à cocher dans les réglages, décochée au départ** : le joueur garde sa position de trois quarts, droit devant lui, et pose le téléphone à 20° sur le côté (à droite pour un droitier, à gauche pour un gaucher), soit 70 cm quand il est à 2 m. But : mieux voir les deux bras.

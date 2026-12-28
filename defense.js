@@ -28,9 +28,9 @@ export const couverture=(posture,corps,cote)=>{
 export const passeAuContact=(posture,corps,cote,ventre=false)=>{const p=couverture(posture,corps,cote);return corps&&ventre?Math.min(p,couverture('corps',true,cote)):p};
 export function creerDefense(){
   let N=null,der=0,age=0,L=0,cand='garde',tc=0,ref=.4;const y={G:.4,D:.4},ch={G:.7,D:.7};
-  const D={posture:'garde',cote:0,bas:0,quoi:null,t:-1e9,sens:0,lat:0,lisse:y,tVentre:-1e9};
+  const D={posture:'garde',cote:0,bas:0,quoi:null,t:-1e9,sens:0,lat:0,lisse:y,tVentre:-1e9,derCote:0};
   return{
-    D,remise(){N=null;age=0;L=0;cand='garde';tc=0;ref=.4;Object.assign(D,{posture:'garde',cote:0,bas:0,quoi:null,t:-1e9,lat:0,tVentre:-1e9})},
+    D,remise(){N=null;age=0;L=0;cand='garde';tc=0;ref=.4;Object.assign(D,{posture:'garde',cote:0,bas:0,quoi:null,t:-1e9,lat:0,tVentre:-1e9,derCote:0})},
     // P : les 33 points de l'image, déjà en miroir ; asp : largeur / hauteur de l'image ; frappe : un coup est en cours
     image(t,P,asp,frappe=false){
       const dt=borne((t-der)/1000,.005,.2);der=t;const g=P[11],d=P[12],nez=P[0];if(!g||!d||Math.min(g.v,d.v)<.4)return D;
@@ -43,7 +43,7 @@ export function creerDefense(){
       const loin=Math.abs(cx)>.25||Math.abs(cy)>.25,k=1-Math.exp(-dt/(age<1.2?.25:loin?3.2:1.1));N.x+=(x-N.x)*k;N.y+=(yy-N.y)*k;N.pen+=(pen-N.pen)*(1-Math.exp(-dt/(age<1.2?.25:9)));
       D.cote=cx;D.bas=cy;const avant=D.quoi;
       const q=cy>SEUIL.bas?'bas':cx<-SEUIL.cote?'gauche':cx>SEUIL.cote?'droite':null;
-      D.quoi=frappe?null:q;if(D.quoi){if(D.quoi!==avant)D.debut=t;D.der=D.quoi;D.t=t}
+      D.quoi=frappe?null:q;if(D.quoi){if(D.quoi!==avant)D.debut=t;D.der=D.quoi;D.derCote=cx;D.t=t}
       // ---- les deux bras devant le ventre, à l'instant ---- jugé sans attendre, même juste après un geste vif : baisser les bras d'un
       // coup en est un. C'est ce qui compte quand l'attaque arrive. Le seuil suit la hauteur habituelle de ses mains.
       const mg=P[15],md=P[16];if(mg&&md&&Math.min(mg.v,md.v)>=.35){const a=(mg.y-ey)/L,b=(md.y-ey)/L,m=(a+b)/2,s=borne(ref+VENTRE,.7,.88);if(m>s&&Math.min(a,b)>s-.27&&!(m>1.45&&(md.x-mg.x)*asp/L>.85))D.tVentre=t}

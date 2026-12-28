@@ -1,9 +1,9 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=91';
-import {passeAuContact} from './defense.js?v=91';
-import {place} from './zones.js?v=91';
-import {STYLES,creerLecteur,conseil} from './adversaires.js?v=91';
+import {TYPES,NOMS,famille} from './coups.js?v=92';
+import {passeAuContact} from './defense.js?v=92';
+import {place} from './zones.js?v=92';
+import {STYLES,creerLecteur,conseil} from './adversaires.js?v=92';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',PV=290,PVJ=150;
 // Trois rounds d'une minute. Entre deux, on souffle dans son coin et le coach donne un conseil.
 export const ROUNDS=3,DUREE=60,PAUSE=15;
@@ -26,12 +26,25 @@ const PUISSANCE={'direct-tete':3.6,'direct-corps':3.4,'crochet-tete':5.2,'croche
 // Ce que coûte chaque coup en souffle. À mi-chemin, il coûte moins. Sans souffle, on frappe faible.
 const COUT={direct:9,crochet:13,uppercut:16},SOUFFLE=100,REPRISE=15;
 // Les attaques de l'adversaire. prep : le temps pendant lequel on la voit venir ; portee : au-delà, elle tombe dans le vide ;
-// evite : les esquives qui marchent ; contre : le coup à placer juste après.
+// evite : les esquives qui marchent ; contre : le coup à placer après une parade
+// parfaite, de la main qui n'a pas bloqué (après une esquive, voir contreDe).
 export const ATTAQUES={
   'direct-tete':{prep:.82,portee:3.05,degats:9,souffle:4,evite:['gauche','droite','bas','recul'],contre:'crochet-tete'},
   'crochet-tete':{prep:.95,portee:2.85,degats:13,souffle:6,evite:['bas','recul'],contre:'uppercut'},
   'direct-corps':{prep:.9,portee:2.95,degats:7,souffle:18,evite:['recul'],contre:'direct-tete'},
   'crochet-corps':{prep:.98,portee:2.85,degats:10,souffle:22,evite:['recul'],contre:'crochet-tete'}
+};
+// Le contre après une esquive : c'est la main du côté où le poids est passé qui est chargée. cote : -1 main gauche, 1 main droite.
+//  - penché d'un côté : cette main-là, en crochet si c'est la main avant, en direct si c'est la main arrière ;
+//  - baissé sous un crochet : on ressort du côté d'où il venait (son bras gauche arrive à notre droite), en uppercut ;
+//  - baissé sous un direct : direct au corps de la main arrière ;
+//  - en arrière : le poids est sur la jambe arrière, donc direct de la main arrière.
+// lat : de quel côté la tête était en se baissant, si le joueur s'est aussi penché.
+export const contreDe=(att,cote,quoi,gaucher=false,lat=0)=>{
+  const arriere=gaucher?-1:1;
+  if(quoi==='gauche'||quoi==='droite'){const c=quoi==='gauche'?-1:1;return{type:c===arriere?'direct-tete':'crochet-tete',cote:c}}
+  if(quoi==='bas'){const p=Math.abs(lat)>.2?Math.sign(lat):0;if(att.startsWith('crochet'))return{type:'uppercut',cote:p||-cote};return p&&p!==arriere?{type:'crochet-corps',cote:p}:{type:'direct-corps',cote:arriere}}
+  return{type:'direct-tete',cote:arriere};
 };
 export const VOL=.17,RETOUR=.5;
 export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random,style=()=>'cogneur'}){
@@ -66,7 +79,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     if(a.quoi==='esquive'){
       // il frappe dans le vide et se découvre : c'est le moment de contrer
       B.esquives++;B.reste=0;son('vent',a.cote*-.5,1.6);son('clameur',.4);B.souffle=Math.min(SOUFFLE,B.souffle+8);dire('Contre !',JAUNE,1);beep(660,.09,'triangle',.06);setTimeout(()=>beep(990,.12,'triangle',.06),80);
-      B.ouverture={type:A.contre,cote:a.cote,t:0,dur:quoi==='recul'?1.5:1.7};return;
+      B.ouverture={...contreDe(a.type,a.cote,d.quoi||quoi,d.gaucher,d.lat),t:0,dur:quoi==='recul'?1.5:1.7};return;
     }
     const vide=B.souffle<25,parfait=part<.15&&!frappait&&!vide,f=a.quoi==='bloque'?(frappait||vide?Math.max(.55,part):part):(frappait||vide?1.4:1)*Math.max(part,.6),deg=A.degats*f*(1+(B.niveau-1)*.1)*B.style.force;if(a.quoi==='touche'){B.rd.pris++;B.rd[corps?'corpsNu':'teteNue']++}else if(parfait)son('clameur',.35);son('recu',corps?'corps':'tete',a.quoi==='bloque',a.cote*-.4);
     B.pvJ-=deg;B.souffle=Math.max(0,B.souffle-A.souffle*(a.quoi==='bloque'?.5:1));
