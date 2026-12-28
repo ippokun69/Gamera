@@ -30,6 +30,7 @@ En ligne : https://ippokun69.github.io/Gamera/ (GitHub Pages, branche `main`). P
 - `detection.js` + `ia.js` (worker) : MediaPipe. `seconde.js`, `fusion3d.js`, `profondeur.js` : deuxième caméra et profondeur.
 - `coups.js` : trouve les gestes et les juge avec `reseau.js` (deux réseaux : « est-ce un coup ? », « lequel ? »). `adapte.js` : s'ajuste au joueur, avec garde-fou. Il apprend en combat ; ce qu'il retient reste dans le navigateur du joueur.
 - `avatar.js`, `modele.js`, `acteur.js`, `animations*.js`, `poses-boxe.js`, `film.js`, `bras.js`, `aimant.js`, `dosage.js`, `ring.js` : personnages 3D, animations, bras du joueur, caméra du ring.
+- `poing.js` + `mains.js` (worker) : essais de « Moi en 3D », poing regardé et coup reconnu.
 - `joycon.js` (WebHID), `navigation.js` (menus à la Joy-Con), `sons.js`, `partie.js` (enregistre les points d'un combat ; le joueur choisit de l'envoyer).
 - `envoi.js` : « Envoi direct », range les mesures dans le dépôt privé du joueur avec sa clé GitHub. La clé reste dans le navigateur : ne jamais l'écrire dans un fichier, ni la demander dans le chat. Refuse un dépôt public.
 - `analyse.html` / `analyse.js` : analyser une vidéo, la couper, nommer les coups. `analyses.js` : les analyses gardées dans le navigateur. `filmer.js` : filmer depuis cette page. `deux-cameras.*`, `joycon.html` : pages d'outils.

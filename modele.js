@@ -59,6 +59,7 @@ const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
     if(!R0[n])return;const s=long&&L0[n]?Math.max(.55,Math.min(1.7,long/L0[n])):1,M=new T.Matrix4().compose(pos,q,V(K,K,K)).multiply(etire(n,s)).multiply(m1.makeTranslation(-A0[n].x,-A0[n].y,-A0[n].z));
     G[n]=M;Q[n]=q;O[n]=pos;role[n].matrixWorld.multiplyMatrices(M,R0[n]);
   };
+  const roulis={G:0,D:0};
   const suit=(n,d,q)=>{const a=D0[n].clone().applyQuaternion(q);return new T.Quaternion().setFromUnitVectors(a.normalize(),d.clone().normalize()).multiply(q)};
   return{
     groupe,
@@ -79,7 +80,10 @@ const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
         const S=P['s'+g],C=P['c'+g],W=P['p'+g],ep=A0['epaule'+s]?P.c.clone().add(A0['epaule'+s].clone().sub(MI).multiplyScalar(K).applyQuaternion(q.torse)):S,eps=S.clone().sub(ep).add(V(0,0,1e-4)),b=C.clone().sub(S),a=W.clone().sub(C),qb=suit('bras'+s,b,q.torse),qa=suit('avant_bras'+s,a,qb);
         if(A0['epaule'+s])placer('epaule'+s,ep,suit('epaule'+s,eps,q.torse),eps.length());placer('bras'+s,S,qb,b.length());placer('avant_bras'+s,C,qa,a.length());
         const dg=P['m'+g]?a.clone().normalize().multiplyScalar(.6).add(W.clone().sub(P['m'+g]).normalize().multiplyScalar(-.4)):a;
-        placer('gant'+s,W,suit('gant'+s,dg,qa));
+        let qg=suit('gant'+s,dg,qa);
+        // poing regardé par la caméra : le gant tourne sur l'axe de l'avant-bras, jusqu'à ce que l'index soit du bon côté
+        const tp=P['t'+g],u=dg.clone().normalize();let but=0;if(tp){const m=V(0,0,1).applyQuaternion(qg),a=m.addScaledVector(u,-m.dot(u)),b=tp.v.clone().addScaledVector(u,-tp.v.dot(u));if(a.length()>.2&&b.length()>.35)but=Math.max(-2,Math.min(2,Math.atan2(a.clone().cross(b).dot(u),a.dot(b))))*tp.w;else but=roulis[g]}
+        roulis[g]+=(but-roulis[g])*.2;if(Math.abs(roulis[g])>.01)qg=new T.Quaternion().setFromAxisAngle(u,roulis[g]).multiply(qg);placer('gant'+s,W,qg);
         const H=P['h'+g],G=P['g'+g],F=P['a'+g],O=P['o'+g],cu=G.clone().sub(H),ti=F.clone().sub(G),qk=suit('cuisse'+s,cu,q.bassin),qi=suit('tibia'+s,ti,qk);
         placer('cuisse'+s,H,qk,cu.length());placer('tibia'+s,G,qi,ti.length());if(A0['pied'+s])placer('pied'+s,F,suit('pied'+s,O?O.clone().sub(F):V(0,-.25,1),qi));
       }

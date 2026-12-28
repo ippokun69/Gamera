@@ -263,3 +263,5 @@ body[data-jeu=boxe] .que-autre{display:none}
 @media (pointer:fine){.tel-seul{display:none!important}}
 @media not (pointer:fine){body.joue #dbg{display:none}}
 #eE,#eA,#eV{font-size:1.05em!important}#end .fichiers button#bEtude{background:rgba(255,255,255,.14);text-decoration:none;color:var(--craie);padding:.5em .9em}
+/* les boutons ne passent pas sous le petit panneau d'état */
+@media (min-width:1051px){#perso:not(.anim) #persoBoutons{max-width:calc(100% - clamp(180px,21.5vw,370px) - 230px)}}

@@ -186,6 +186,14 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 100 : deux essais pour les bras dans « Moi en 3D »
+
+Coupés au départ, sur PC seulement. Le combat et la reconnaissance des coups ne s'en servent pas.
+
+- « Essai poings » (`poing.js`, `mains.js`) : l'outil des mains de MediaPipe (Hand Landmarker) regarde les poings, à part. Deux poses donnent les repères : poings aux joues, puis bras tendus. Un poing plus gros avance vers la caméra, et le gant tourne comme la main. Main perdue : retour en douceur au calcul habituel. Les points des mains sont dessinés sur l'image de la caméra.
+- La taille brute trompe : en garde, un poing tourné paraît déjà 12 à 39 % plus gros qu'aux joues. Elle est donc comparée à la main en 3D vue sous le même angle : 1,1 à 1,6 en garde, 2,2 à 2,9 bras tendu (deux vidéos d'une seule personne).
+- « Essai coup reconnu » : quand un direct est reconnu, le bras va au bout puis revient, même si l'image ne l'a pas vu. Il part dès le pic de vitesse, comme en combat. Pour un crochet ou un uppercut, le bras est attiré plus fort vers la pose du coup.
+
 ## Version 99 : filmer depuis l'analyse, main avant et main arrière
 
 - `filmer.js` : « Filmer » dans la page d'analyse, avec départ retardé, arrêt automatique et rythme réel de la caméra affiché. Si la caméra est lente, la page essaie d'autres tailles d'image : la webcam de l'auteur donne 17,6 images par seconde en 1280×720 dans l'application Caméra, et 30 en 2560×1440. La vidéo va droit dans l'analyse, sans lieu ni son, et on peut la copier sur l'ordinateur.

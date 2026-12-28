@@ -1,7 +1,7 @@
 // « Autotune » du personnage : chaque bras est comparé à des poses de boxe et attiré vers les plus proches.
 // Deux bibliothèques : les poses nettes des animations (ce qu'on veut voir) et des poses de vraies personnes (pour tout le reste).
 // force 0 = le geste mesuré, 1 = très attiré. Un geste qui ne ressemble à rien de connu n'est pas touché.
-import {POSES,NOMBRE,NETTES,NOMBRE_NET,TYPES_NET} from './poses-boxe.js?v=99';
+import {POSES,NOMBRE,NETTES,NOMBRE_NET,TYPES_NET} from './poses-boxe.js?v=100';
 const lon=Math.hypot,unite=v=>{const l=lon(...v)||1;return v.map(x=>x/l)},borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lire=(b,n)=>{const s=atob(b),t=new Float32Array(n*12);for(let i=0;i<t.length;i++)t[i]=((s.charCodeAt(i)<<24)>>24)/127;return{t,n}},GENS=lire(POSES,NOMBRE),NET=lire(NETTES,NOMBRE_NET);
 // poids : la profondeur mesurée compte moins que l'image, l'élan (0,1 s plus tôt) compte pour 40 %
@@ -25,7 +25,7 @@ const LETTRE={'direct-tete':'d','direct-corps':'D','crochet-tete':'c','crochet-c
 export function creerAimant(){
   const annonce={G:null,D:null},passe={G:[],D:[]},etat={G:null,D:null},doux={G:null,D:null};
   return{
-    force:.75,etat,
+    force:.75,etat,renfort:{G:0,D:0},// renfort : essai du coup reconnu, dans « Moi en 3D » seulement
     // avance : 0 en garde, 1 bras tendu, d'après la calibration du joueur
     // Le moteur vient de reconnaître un coup : pendant une demi-seconde, on préfère les poses de ce coup.
     annoncer(c,type,t){annonce[c]={l:LETTRE[type],t}},
@@ -39,7 +39,7 @@ export function creerAimant(){
       const q=[...x,...l[0].x],net=proches(NET,q,6,.12,dit),gens=proches(GENS,q,16,.2);
       // Bras tendu, les poses de vraies personnes raccourcissent le bras : on les relâche. Les poses nettes tirent jusqu'au bout.
       const portee=(x[2]+x[5])/2,fg=Math.exp(-((gens.d/.5)**2))*(1-borne((portee-.55)/.3,0,1)*.85),fn=Math.exp(-((net.d/.75)**4)),pn=dit?1:1/(1+Math.exp((net.d-gens.d-.22)/.05));
-      const f=this.force*(pn*fn+(1-pn)*fg),part=pn*fn/(pn*fn+(1-pn)*fg+1e-9),mel=(u,v)=>unite(u.map((z,i)=>z*part+v[i]*(1-part))),vh=mel(net.h,gens.h),va=mel(net.a,gens.a);
+      const f=(this.force+(1-this.force)*this.renfort[c])*(pn*fn+(1-pn)*fg),part=pn*fn/(pn*fn+(1-pn)*fg+1e-9),mel=(u,v)=>unite(u.map((z,i)=>z*part+v[i]*(1-part))),vh=mel(net.h,gens.h),va=mel(net.a,gens.a);
       const tire=(b,v)=>unite(b.map((z,i)=>z+(v[i]-z)*f)),r=tire(x0.slice(0,3),vh),s=tire(x0.slice(3),va);
       etat[c]={part:f,distance:Math.min(net.d,gens.d),net:part};
       // La correction change en douceur (55 ms) : l'aimant ne doit pas ajouter de tremblement.
