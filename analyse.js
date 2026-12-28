@@ -1,7 +1,7 @@
 // Analyse d'une vidéo : le squelette est trouvé image par image, le moteur du jeu propose les coups, et on les nomme ou on les corrige.
 // Tout se passe dans le navigateur. Le fichier enregistré contient des points et des noms de coups, jamais la vidéo.
-import {BASE as MP} from './detection.js?v=92';
-import {creerCoups,NOMS} from './coups.js?v=92';
+import {BASE as MP} from './detection.js?v=93';
+import {creerCoups,NOMS} from './coups.js?v=93';
 const $=id=>document.getElementById(id),lon=Math.hypot,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),V=$('video'),T=$('toile'),x=T.getContext('2d'),PI=$('piste'),px=PI.getContext('2d'),V3=$('v3'),x3=V3.getContext('2d');
 const TYPES=[['direct-tete','Direct tête'],['direct-corps','Direct corps'],['crochet-tete','Crochet tête'],['crochet-corps','Crochet corps'],['uppercut','Uppercut'],['garde','Garde'],['esquive','Esquive'],['blocage','Blocage']],NOM=Object.fromEntries(TYPES);
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]],PTS=[0,11,12,13,14,15,16,23,24,25,26,27,28],ECHANGE={11:12,13:14,15:16,23:24,25:26,27:28,7:8,2:5};for(const k of Object.keys(ECHANGE))ECHANGE[ECHANGE[k]]=+k;
@@ -65,18 +65,31 @@ const proposer=(de=-1,a=1e12)=>{const G=[],e=creerCoups({surCoup:()=>{},surGeste
   const L=[];for(const g of G.filter(g=>g.pic>=4&&g.net>=-.7).sort((p,q)=>q.pic-p.pic)){const t=g.g[0].t;if(L.some(c=>Math.abs(c.t-t)<(c.main===g.bras?320:180)))continue;L.push(neuf(t,g.bras,g.proche,'propose'))}C=[...C.filter(c=>c.etat!=='propose'||c.t<de||c.t>a),...L.filter(l=>!C.some(c=>c.etat!=='propose'&&c.main===l.main&&Math.abs(c.t-l.t)<250))].sort((a,b)=>a.t-b.t)};
 const neuf=(t,main,type,etat)=>({t:Math.round(t),main,type,etat,debut:Math.round(Math.max(bornes[0],t-420)),fin:Math.round(Math.min(bornes[1],t+420))});
 /* ---------- fiche du coup ---------- */
-TYPES.forEach(([id,n],i)=>{const b=document.createElement('button');b.type='button';b.dataset.id=id;b.innerHTML=`${n} <kbd>${i+1}</kbd>`;b.onclick=()=>regler({type:id});$('types').append(b)});
+TYPES.forEach(([id,n],i)=>{const b=document.createElement('button');b.type='button';b.dataset.id=id;b.innerHTML=`${n} <kbd>${i+1}</kbd>`;b.onclick=e=>{regler({type:id});if(e.detail)b.blur()};$('types').append(b)});
+/* ---------- angle de la caméra ---------- sa place autour du boxeur, vue de dessus, en degrés dans le sens des aiguilles d'une montre :
+   0 devant lui (là où il frappe), 90 à sa droite, 180 derrière, 270 à sa gauche. C'est la vraie droite du boxeur, même si la vidéo est en miroir. */
+const ANGLES=[[0,'devant lui','8'],[45,'devant, à sa droite','9'],[90,'à sa droite','6'],[135,'derrière, à sa droite','3'],[180,'derrière lui','2'],[225,'derrière, à sa gauche','1'],[270,'à sa gauche','4'],[315,'devant, à sa gauche','7']];
+for(const[a,n,k]of ANGLES){const b=document.createElement('button'),r=a*Math.PI/180;b.type='button';b.dataset.a=a;b.title=`Caméra ${n} (pavé numérique ${k})`;b.setAttribute('aria-label','Caméra '+n);b.style.left=50+39.2*Math.sin(r)+'%';b.style.top=50-39.2*Math.cos(r)+'%';b.onclick=e=>{regler({angle:a});if(e.detail)b.blur()};$('boussole').append(b)}
+// tant qu'un coup n'a pas d'angle, on propose celui du coup d'avant ; « C'est bon » l'accepte
+const angleDe=c=>{if(c.angle!=null)return c.angle;let p=null;for(const q of C)if(q!==c&&q.angle!=null&&q.etat!=='refuse'&&(q.t<=c.t||!p))p=q;return p?p.angle:null},manque=()=>C.filter(c=>c.etat==='valide'&&c.angle==null);
+const majAngle=()=>{if(!choisi)return;const a=angleDe(choisi),sur=choisi.angle!=null,n=ANGLES.find(q=>q[0]===a);for(const b of $('boussole').querySelectorAll('button')){const ici=+b.dataset.a===a;b.setAttribute('aria-pressed',ici&&sur);b.classList.toggle('propose',ici&&!sur)}
+  $('angleNom').textContent=!n?'Clique sur un point':sur?`Caméra ${n[1]}`:`${n[1][0].toUpperCase()+n[1].slice(1)}, comme le coup voisin ?`;
+  const o=n?a*Math.PI/180:0;$('champ').setAttribute('d',n?`M${125+98*Math.sin(o)} ${125-98*Math.cos(o)} L${125+45*Math.cos(o)} ${125+45*Math.sin(o)} L${125-45*Math.cos(o)} ${125-45*Math.sin(o)} Z`:'');
+  const v=C.filter(c=>c!==choisi&&c.angle==null&&c.etat!=='refuse').length;$('angleTous').hidden=!sur||!v;$('angleTous').textContent=v>1?`Donner cet angle aux ${v} coups qui n’en ont pas`:'Donner cet angle au coup qui n’en a pas'};
+$('angleTous').onclick=()=>{if(!choisi||choisi.angle==null)return;const a=choisi.angle,t=choisi;retenir();C=C.map(c=>c.angle==null&&c.etat!=='refuse'?{...c,angle:a}:c);choisi=C.find(c=>c===t)||null;garder();maj()};
+$('sansAngle').onclick=()=>{const l=manque();if(l.length)choisir(l.find(c=>choisi&&c.t>choisi.t)||l[0])};
 const heure=t=>`${Math.floor(t/60000)}:${((t%60000)/1000).toFixed(2).padStart(5,'0')}`;
 const choisir=(c,bouge=true)=>{choisi=c;if(c&&bouge){jouer(false);aller(c.t);if(zoom){const u=serre(c.t),d=(zoom[1]-zoom[0])/2;if(u<zoom[0]||u>zoom[1])zoom=[u-d,u+d]}}maj()};
 const regler=o=>{if(!choisi)return;Object.assign(choisi,o);if(choisi.etat==='refuse')choisi.etat='propose';garder();maj()};
 const suivantA=(d,seul)=>{const l=C.filter(c=>!seul||c.etat==='propose');if(!l.length)return null;const t=choisi?choisi.t:temps();return d>0?l.find(c=>c.t>t)||l[0]:[...l].reverse().find(c=>c.t<t)||l.at(-1)};
-const juger=e=>{if(!choisi)return;choisi.etat=e;garder();choisir(suivantA(1,true)||choisi)};
+const juger=e=>{if(!choisi)return;if(e==='valide'&&choisi.angle==null){const a=angleDe(choisi);if(a!=null)choisi.angle=a}choisi.etat=e;garder();choisir(suivantA(1,true)||choisi)};
 $('valider').onclick=()=>juger('valide');$('refuser').onclick=()=>juger('refuse');$('prec').onclick=()=>choisir(suivantA(-1));$('suiv').onclick=()=>choisir(suivantA(1));
 $('mG').onclick=()=>regler({main:'G'});$('mD').onclick=()=>regler({main:'D'});$('cDeb').onclick=()=>regler({debut:Math.round(Math.min(temps(),choisi.t-30))});$('cFin').onclick=()=>regler({fin:Math.round(Math.max(temps(),choisi.t+30))});
 $('ajouter').onclick=()=>{const i=indice(temps()),c=neuf(temps(),courbes&&courbes.D[i]>courbes.G[i]?'D':'G','direct-tete','propose');C.push(c);C.sort((a,b)=>a.t-b.t);garder();choisir(c)};
 const maj=()=>{
   const v=C.filter(c=>c.etat==='valide').length,r=C.filter(c=>c.etat==='propose').length;$('bilan').textContent=C.length?`${v} coup${v>1?'s':''} validé${v>1?'s':''}, ${r} à vérifier`:'Aucun coup proposé : ajoute-les avec le bouton du bas.';
-  $('fiche').hidden=!choisi;if(choisi){for(const b of $('types').children)b.setAttribute('aria-pressed',b.dataset.id===choisi.type);$('mG').setAttribute('aria-pressed',choisi.main==='G');$('mD').setAttribute('aria-pressed',choisi.main==='D')}
+  $('fiche').hidden=!choisi;if(choisi){for(const b of $('types').children)b.setAttribute('aria-pressed',b.dataset.id===choisi.type);$('mG').setAttribute('aria-pressed',choisi.main==='G');$('mD').setAttribute('aria-pressed',choisi.main==='D');majAngle()}
+  {const m=manque().length;$('sansAngle').hidden=!m;$('sansAngle').textContent=`Voir ${m>1?`les ${m} coups validés`:'le coup validé'} sans angle`}
   {const e=bornes[0]<50&&bornes[1]>duree-50;const g=morceaux(...bornes).reduce((s,m)=>s+m[1]-m[0],0);$('portee').textContent=e?(J.length?`Il reste ${heure(g)} de vidéo sur ${heure(duree)}`:`Toute la vidéo (${heure(duree)})`):`Passage choisi : ${heure(bornes[0])} à ${heure(bornes[1])}`;for(const i of['marqueT','jeter','que'])$(i).disabled=e;$('remettre').disabled=!J.length&&!X.length;const k=F.some(f=>f.t>=bornes[0]&&f.t<=bornes[1]);$('oublier').hidden=!k;$('oublier').textContent=e?'Supprimer toute l’analyse':'Supprimer l’analyse de ce passage'}$('annuler').disabled=!annuler.length;$('lisser').disabled=!choisi;frise();dessiner3();
 };
 $('marqueA').onclick=()=>{bornes[0]=Math.min(temps(),bornes[1]-500);maj()};$('marqueB').onclick=()=>{bornes[1]=Math.max(temps(),bornes[0]+500);maj()};
@@ -133,7 +146,7 @@ const frise=(t=temps())=>{if($('bas').hidden)return;const w=PI.width,h=PI.height
   if(choisi){px.fillStyle='rgba(255,255,255,.1)';px.fillRect(X_(choisi.debut),HAUT.regle*d,X_(choisi.fin)-X_(choisi.debut),hb-HAUT.regle*d)}
   if(courbes)for(const[c,k]of[['G','#4FB3FF'],['D','#FF6B6B']]){px.strokeStyle=k;px.lineWidth=1.6*d;px.beginPath();let v=false;for(let i=0;i<F.length;i++){const a=X_(F[i].t);if(a<-20||a>w+20){v=false;continue}if(i&&F[i].t-F[i-1].t>400)v=false;const b=hb-5*d-courbes[c][i]/courbes.max*(hb-68*d);v?px.lineTo(a,b):px.moveTo(a,b);v=true}px.stroke()}
   px.textAlign='center';let fin=-1e9;const xs=choisi?X_(choisi.t):-1e9;
-  for(const c of C){const a=X_(c.t);if(a<-40||a>w+40)continue;const s=c===choisi;px.fillStyle=COUL[c.etat];px.beginPath();px.arc(a,HAUT.coups*d,(s?9:6.5)*d,0,7);px.fill();px.fillRect(a-.75*d,HAUT.coups*d,1.5*d,hb-HAUT.coups*d);if(s||a-fin>84*d&&Math.abs(a-xs)>84*d){px.fillStyle=s?'#fff':'#A9B4CB';px.fillText(`${NOM[c.type]} ${c.main==='G'?'g.':'d.'}`,borne(a,42*d,w-42*d),HAUT.noms*d);fin=a}}
+  for(const c of C){const a=X_(c.t);if(a<-40||a>w+40)continue;const s=c===choisi;px.fillStyle=COUL[c.etat];px.beginPath();px.arc(a,HAUT.coups*d,(s?9:6.5)*d,0,7);px.fill();if(c.etat==='valide'&&c.angle==null){px.fillStyle='#0C1122';px.beginPath();px.arc(a,HAUT.coups*d,3.2*d,0,7);px.fill();px.fillStyle=COUL[c.etat]}px.fillRect(a-.75*d,HAUT.coups*d,1.5*d,hb-HAUT.coups*d);if(s||a-fin>84*d&&Math.abs(a-xs)>84*d){px.fillStyle=s?'#fff':'#A9B4CB';px.fillText(`${NOM[c.type]} ${c.main==='G'?'g.':'d.'}`,borne(a,42*d,w-42*d),HAUT.noms*d);fin=a}}
   const u=X_(t);px.fillStyle='#fff';px.fillRect(u-d,0,2*d,h);px.beginPath();px.moveTo(u-7*d,0);px.lineTo(u+7*d,0);px.lineTo(u,10*d);px.fill();
   const z=$('defile');z.disabled=!zoom;if(zoom&&document.activeElement!==z)z.value=1000*fa/Math.max(1,garde()-(fb-fa))};
 // zoom : autour de la tête de lecture avec les boutons, autour de la souris avec la molette
@@ -154,13 +167,14 @@ $('boucle').onclick=()=>{boucle=!boucle;$('boucle').setAttribute('aria-pressed',
 $('vitesse').onclick=()=>{vit={1:.5,.5:.25,.25:1}[vit];$('vitesse').textContent='×'+String(vit).replace('.',',');V.playbackRate=vit};
 addEventListener('keydown',e=>{if($('bas').hidden||occupe||/^(SELECT|INPUT)$/.test(e.target.tagName)&&e.target.type!=='range')return;const k=e.key;
   if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){defaire();e.preventDefault();return}if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const pn=/^Numpad([1-9])$/.exec(e.code||'');if(pn){const q=ANGLES.find(q=>q[2]===pn[1]);if(q)regler({angle:q[0]});e.preventDefault();return}
   if(k===' '){jouer(!lecture)}else if(k==='ArrowLeft')pas(e.shiftKey?-10:-1);else if(k==='ArrowRight')pas(e.shiftKey?10:1);else if(k==='ArrowUp')choisir(suivantA(-1));else if(k==='ArrowDown')choisir(suivantA(1));
   else if(k>='1'&&k<='8')regler({type:TYPES[k-1][0]});else if(k.toLowerCase()==='g')regler({main:'G'});else if(k.toLowerCase()==='d')regler({main:'D'});else if(k==='Enter'&&e.target.tagName!=='BUTTON')juger('valide');else if(k==='Delete'||k==='Backspace')juger('refuse');else if(k.toLowerCase()==='b')$('boucle').click();else if(k.toLowerCase()==='i')$('marqueA').click();else if(k.toLowerCase()==='o')$('marqueB').click();else if(k.toLowerCase()==='x'&&!$('jeter').disabled)$('jeter').click();else if(k.toLowerCase()==='c')couper();else if(k==='+'||k==='=')zoomer(.5);else if(k==='-')zoomer(2);else if(k==='0')$('zTout').click();else return;e.preventDefault()});
 /* ---------- fichier ---------- */
 const r4=v=>Math.round(v*1e4),MONDE=[0,...PTS.slice(1)];
 const versFichier=f=>[f.t,...f.P.flatMap(p=>[r4(p[0]),r4(p[1]),Math.round(p[2]*100)]),...MONDE.flatMap(i=>f.W[i].map(v=>Math.round(v*1e3)))];
 const depuisFichier=a=>{const P=Array.from({length:33},(_,i)=>[a[1+i*3]/1e4,a[2+i*3]/1e4,a[3+i*3]/100]),W=Array.from({length:33},()=>[0,0,0]);MONDE.forEach((j,n)=>{W[j]=[0,1,2].map(c=>a[100+n*3+c]/1e3)});return{t:a[0],P,W}};
-$('exporter').onclick=()=>{const d={format:'gamera-analyse-1',cle,video:{nom,largeur:taille[0],hauteur:taille[1],duree},bornes,jetes:J.map(j=>j.map(Math.round)),miroir:$('miroir').checked,points:'33 points de l’image d’origine, puis '+MONDE.join(' ')+' en 3D',coups:C,images:F.map(versFichier)};
+$('exporter').onclick=()=>{const d={format:'gamera-analyse-1',cle,video:{nom,largeur:taille[0],hauteur:taille[1],duree},bornes,jetes:J.map(j=>j.map(Math.round)),miroir:$('miroir').checked,angles:'place de la caméra autour du boxeur, vue de dessus, sens horaire : 0 devant lui, 90 à sa droite, 180 derrière, 270 à sa gauche ; absent = pas indiqué',points:'33 points de l’image d’origine, puis '+MONDE.join(' ')+' en 3D',coups:C,images:F.map(versFichier)};
   const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.href=u;a.download=`gamera-analyse-${nom.replace(/\.[^.]*$/,'').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000)};
 addEventListener('beforeunload',e=>{if(occupe)e.preventDefault()});
 if(new URL(location.href).searchParams.has('test'))window.__t={etat:()=>({J,bornes,F:F.length,C,choisi,annuler:annuler.length}),F:()=>F};

@@ -188,6 +188,14 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 93 : l'angle de la caméra dans l'analyse vidéo
+
+- **Chaque coup a son angle** (`analyse.html`) : un boxeur vu de dessus, et huit points autour de lui, un tous les 45°. On clique là où se trouvait la caméra. « Devant », c'est là où il frappe. Au clavier : le pavé numérique, dans la même disposition (8 devant, 6 à sa droite, 2 derrière, 4 à sa gauche).
+- **Une seule fois si la caméra ne bouge pas** : le coup suivant propose l'angle du coup voisin (« C'est bon » l'accepte), et un bouton donne l'angle à tous les coups qui n'en ont pas. Un angle déjà choisi n'est jamais remplacé.
+- **Rien n'est oublié** : un coup validé sans angle a un trou sur la frise, et un bouton y mène.
+- Dans le fichier : `angle`, en degrés, sens horaire vu de dessus (0 devant lui, 90 à sa droite, 180 derrière, 270 à sa gauche). C'est la vraie droite du boxeur, même si la vidéo est en miroir. Les anciens fichiers s'ouvrent toujours.
+- La deuxième caméra ne se règle plus sur téléphone ; elle reste sur PC.
+
 ## Version 92 : des contres logiques
 
 Avant, le contre proposé dépendait seulement de l'attaque de l'adversaire : penché à droite, on pouvait se voir demander un crochet du gauche. Il suit maintenant l'esquive et la garde (`contreDe` dans `duel.js`) : c'est la main du côté où le poids est passé qui répond.

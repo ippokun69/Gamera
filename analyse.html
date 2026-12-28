@@ -21,11 +21,16 @@ button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visib
 #attente{position:absolute;left:0;right:0;bottom:0;padding:14px 18px;background:rgba(9,13,26,.9)}progress{width:100%;height:10px;accent-color:var(--rouge)}
 aside{border-left:1px solid var(--trait);background:var(--bloc);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:18px;grid-row:1/3;grid-column:2}
 details{display:block}summary{font-size:22px;font-weight:800;cursor:pointer;margin-bottom:8px}details>*+*{margin-top:9px}details>.fort,#oublier{width:100%}body.vide{grid-template-columns:1fr}body.vide aside{display:none}
-aside section{display:flex;flex-direction:column;gap:9px}h2{margin:0;font-size:22px;line-height:1.1;font-weight:800}.note{margin:0;color:var(--brume);font-size:16px}
+aside section{display:flex;flex-direction:column;gap:9px}h3{margin:14px 0 0;font-size:18px;line-height:1.1;font-weight:800}h2{margin:0;font-size:22px;line-height:1.1;font-weight:800}.note{margin:0;color:var(--brume);font-size:16px}
 .ligne{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ligne>button{flex:1}
 .types{display:grid;grid-template-columns:1fr 1fr;gap:7px}.types button{text-align:left;padding:7px 10px}.types kbd{float:right;opacity:.6}
 [aria-pressed=true]{background:var(--or)!important;color:var(--nuit)}kbd{font:inherit;font-size:14px;background:rgba(255,255,255,.12);border-radius:4px;padding:0 6px}
 label{display:flex;gap:8px;align-items:center}input[type=range]{flex:1;accent-color:var(--or)}input[type=checkbox]{width:20px;height:20px;accent-color:var(--or)}
+/* le boxeur vu de dessus : il regarde vers le haut, et chaque point est une place possible de la caméra */
+.boussole{position:relative;width:min(100%,250px);aspect-ratio:1;margin:4px auto 0}.boussole svg{position:absolute;inset:0;width:100%;height:100%}
+.boussole button{position:absolute;width:44px;height:44px;min-height:0;padding:0;margin:-22px 0 0 -22px;border-radius:50%;background:none;display:grid;place-items:center}.boussole button::before{content:'';width:18px;height:18px;border-radius:50%;background:#3A486F;transition:transform .12s}.boussole button:hover:not(:disabled){background:none}.boussole button:hover::before{background:#6C7DAE}
+.boussole button.propose::before{background:none;box-shadow:inset 0 0 0 4px var(--or)}.boussole button[aria-pressed=true]{background:none!important}.boussole button[aria-pressed=true]::before{background:var(--or);transform:scale(1.5)}
+#angleNom{text-align:center;color:var(--craie);min-height:1.35em}
 #v3{width:100%;height:200px;background:#0C1122;border-radius:10px;cursor:grab;touch-action:none}
 footer{grid-column:1;border-top:1px solid var(--trait);background:var(--bloc);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
 #piste{width:100%;height:190px;display:block;touch-action:none;cursor:pointer;border-radius:8px;background:#0C1122}
@@ -35,7 +40,7 @@ footer{grid-column:1;border-top:1px solid var(--trait);background:var(--bloc);pa
 </head>
 <body class="vide">
 <main id="scene"><video id="video" playsinline muted></video><canvas id="toile" width="960" height="540" tabindex="0" aria-label="Image de la vidéo avec le squelette"></canvas>
-<div id="accueil"><h1>Analyser une vidéo</h1><p>Le squelette est trouvé sur ton ordinateur, la vidéo n’est envoyée nulle part. Une seule personne, de face et vue jusqu’aux hanches, donne le meilleur résultat. Utilise tes propres vidéos, ou des vidéos que tu as le droit d’utiliser.</p><button class="fort" id="ouvrir" type="button">Choisir une vidéo</button><button id="reprendre" type="button">Reprendre un travail enregistré</button><p id="erreur" role="alert"></p></div>
+<div id="accueil"><h1>Analyser une vidéo</h1><p>Le squelette est trouvé sur ton ordinateur, la vidéo n’est envoyée nulle part. Une seule personne, vue jusqu’aux hanches, donne le meilleur résultat. Tous les angles de caméra sont possibles : tu l’indiques pour chaque coup. Utilise tes propres vidéos, ou des vidéos que tu as le droit d’utiliser.</p><button class="fort" id="ouvrir" type="button">Choisir une vidéo</button><button id="reprendre" type="button">Reprendre un travail enregistré</button><p id="erreur" role="alert"></p></div>
 <div id="attente" hidden><div class="ligne" style="justify-content:space-between"><b id="aTexte" role="status">Analyse…</b><button id="arreter" type="button" style="flex:none">Arrêter</button></div><progress id="aBarre" max="1" value="0"></progress></div>
 </main>
 <aside>
@@ -50,8 +55,11 @@ footer{grid-column:1;border-top:1px solid var(--trait);background:var(--bloc);pa
 <div id="fiche"><div class="types" id="types"></div>
 <div class="ligne" style="margin-top:8px"><button id="mG" type="button">Main gauche</button><button id="mD" type="button">Main droite</button></div>
 <div class="ligne" style="margin-top:8px"><button id="cDeb" type="button">Début du coup</button><button id="cFin" type="button">Fin du coup</button></div>
+<h3>Où est la caméra ?</h3><p class="note">Le boxeur est vu de dessus. Devant, c’est là où il frappe.</p>
+<div class="boussole" id="boussole" role="group" aria-label="Place de la caméra autour du boxeur"><svg viewBox="0 0 250 250" aria-hidden="true"><circle cx="125" cy="125" r="98" fill="none" stroke="#27314D" stroke-width="2"/><path id="champ" fill="#FFD23F" opacity=".14"/><g stroke-linecap="round" stroke-width="15" fill="none"><path d="M97 130 L90 104 L110 84" stroke="#4FB3FF"/><path d="M153 130 L160 104 L140 84" stroke="#FF6B6B"/></g><ellipse cx="125" cy="135" rx="38" ry="16" fill="#C9D3E4"/><circle cx="110" cy="80" r="11" fill="#4FB3FF"/><circle cx="140" cy="80" r="11" fill="#FF6B6B"/><circle cx="125" cy="127" r="17" fill="#F3F5FA"/><path d="M118 112 L125 103 L132 112 Z" fill="#F3F5FA"/></svg></div>
+<p class="note" id="angleNom" role="status"></p><button id="angleTous" type="button" style="width:100%">Donner cet angle aux coups qui n’en ont pas</button>
 <div class="ligne" style="margin-top:8px"><button class="fort" id="valider" type="button">C’est bon</button><button id="refuser" type="button">Pas un coup</button></div></div>
-<button id="ajouter" type="button">Ajouter un coup ici</button></section>
+<button id="ajouter" type="button">Ajouter un coup ici</button><button id="sansAngle" type="button" hidden></button></section>
 <section id="s3" hidden><h2>3. Vérifier et corriger</h2><canvas id="v3" width="640" height="460" tabindex="0" aria-label="Animation en 3D, à faire tourner"></canvas>
 <div class="ligne"><button id="boucle" type="button" aria-pressed="false">Lire en boucle</button><button id="vitesse" type="button">×1</button></div>
 <p class="note">Pour corriger, mets en pause et tire un point sur l’image.</p>
@@ -63,8 +71,8 @@ footer{grid-column:1;border-top:1px solid var(--trait);background:var(--bloc);pa
 <div class="ligne outils"><button id="arr" type="button" aria-label="Image précédente">‹</button><button id="lire" type="button" style="min-width:86px">Lire</button><button id="av" type="button" aria-label="Image suivante">›</button><span id="temps"></span><input id="allerA" type="text" inputmode="numeric" placeholder="aller à 12:30" aria-label="Aller à un temps, par exemple 12:30">
 <span class="sep"></span><button id="couper" type="button" class="or">✂ Couper ici <kbd>C</kbd></button><button id="jeter" type="button">Jeter le morceau <kbd>X</kbd></button><button id="que" type="button">Garder que lui</button><button id="defait" type="button" disabled>↶ Annuler</button><button id="remettre" type="button" disabled>Tout remettre</button>
 </div>
-<div class="ligne outils"><button id="zMoins" type="button">− Dézoomer</button><button id="zPlus" type="button">+ Zoomer</button><button id="zTout" type="button">Tout voir</button><button id="marqueT" type="button">Désélectionner</button><span class="note legende">Clique sur un morceau de la bande d’images pour le choisir.<i style="background:#4FB3FF"></i>gauche<i style="background:#FF6B6B"></i>droite<i style="background:#FFD23F"></i>à vérifier<i style="background:#7BC950"></i>validé</span></div></footer>
+<div class="ligne outils"><button id="zMoins" type="button">− Dézoomer</button><button id="zPlus" type="button">+ Zoomer</button><button id="zTout" type="button">Tout voir</button><button id="marqueT" type="button">Désélectionner</button><span class="note legende">Clique sur un morceau de la bande d’images pour le choisir.<i style="background:#4FB3FF"></i>gauche<i style="background:#FF6B6B"></i>droite<i style="background:#FFD23F"></i>à vérifier<i style="background:#7BC950"></i>validé, avec un trou s’il manque l’angle</span></div></footer>
 <button id="marqueA" type="button" hidden></button><button id="marqueB" type="button" hidden></button><input type="file" id="fVideo" accept="video/*" hidden><input type="file" id="fTravail" accept=".json,.txt,application/json" hidden>
-<script type="module" src="analyse.js?v=92"></script>
+<script type="module" src="analyse.js?v=93"></script>
 </body>
 </html>
