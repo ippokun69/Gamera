@@ -1,18 +1,16 @@
 # Gamera
 
-Boxe, rythme et course : trois jeux qui se jouent avec le corps, devant une simple webcam.
+Boxe et rythme : deux jeux qui se jouent avec le corps, devant une simple webcam.
 La caméra du téléphone (ou une webcam) repère le squelette du joueur grâce à
 [MediaPipe Pose Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) :
 tout est calculé dans le navigateur, aucune image n'est envoyée.
 
 ## Comment jouer
 
-- **Se décaler** à gauche ou à droite : changer de couloir
-- **Sauter** : passer par-dessus les barrières rouges
-- **Se baisser** : passer sous les barres bleues
-- Ramasser les pièces, éviter les blocs orange, 3 cœurs
+- **Boxe** : frappe pour de vrai (directs, crochets, uppercuts), protège-toi et esquive.
+- **Rythme** : donne le bon coup quand le rond arrive sur la cible.
 
-Au clavier (pour tester) : flèches gauche/droite, haut pour sauter, bas pour se baisser.
+Au clavier (pour tester) : A Z E R T et Q S D F G pour les coups, W X B pour esquiver, Espace pour la garde basse.
 
 ## Installation devant la télé
 
@@ -30,7 +28,7 @@ L’appli s’ouvre alors en plein écran, à l’horizontale, et marche hors li
 
 - `index.html` : la page et les écrans (menu, messages, fin de partie)
 - `style.css` : l'apparence
-- `jeu.js` : le jeu (dessin, obstacles, score) et la traduction des mouvements en commandes
+- `jeu.js` : le jeu (écrans, modes, dessin) et la traduction des mouvements en commandes
 - `detection.js` : la caméra et MediaPipe
 - `manifest.webmanifest`, `sw.js`, `icons/` : l’appli installable (PWA) et le fonctionnement hors ligne
 
@@ -187,6 +185,16 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
+
+## Version 95 : ménage, et des menus rangés
+
+- Le mode Course est retiré : il n'avait rien à voir avec la boxe. Restent Boxe et Rythme. Les sections plus bas qui parlent de couloirs, de sauts ou de vies racontent l'ancien jeu. Son code est à l'abri ailleurs.
+- Réglages : trois groupes, « Combat », « Son et écran », « Caméra et mouvements ». La sensibilité, la caméra, « Filmer mes combats », le plein écran et la mise à jour y sont, au lieu d'être cachés dans l'atelier. Deux colonnes sur PC, une seule sur le téléphone debout.
+- « Voir ma caméra » et « Voir la détection » ne font plus qu'un : « Vignette caméra » (image et squelette, squelette seul, cachée), touche V. La touche D ne sert plus.
+- Atelier : seulement les outils qui servent à fabriquer le jeu, en trois groupes, avec une phrase sous chaque bouton.
+- Avec les flèches ou la Joy-Con, haut et bas suivent la liste des réglages d'une colonne à l'autre.
+- `jeu.js` perd un sixième de sa taille : la course et du code qui ne servait plus.
+- Essayé dans Chromium avec une caméra simulée : menus sur quatre tailles d'écran, combat au clavier et à la caméra, rythme, calibration, labo, séance, « Moi en 3D ». Un vrai combat rejoué donne les mêmes gardes et le même nombre de coups qu'en 94. Pas essayé avec une vraie caméra ni de vraies Joy-Con.
 
 ## Version 94 : combos et uppercut au corps dans l'analyse vidéo
 

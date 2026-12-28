@@ -1,7 +1,7 @@
 {
   "name": "Gamera",
   "short_name": "Gamera",
-  "description": "Boxe, rythme et course : tu joues avec ton corps, devant une simple webcam.",
+  "description": "Boxe et rythme : tu joues avec ton corps, devant une simple webcam.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

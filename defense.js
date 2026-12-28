@@ -8,7 +8,6 @@ export const SEUIL={cote:.42,bas:.42};
 const VENTRE=.22;
 // garde : la garde normale, celle de base. tete : renforcée, les deux gants montés sur le visage. teteG / teteD : une main à la tempe.
 // corps : les deux mains sur le ventre. corpsG / corpsD : le buste penché, le coude baissé sur les côtes. relache : bras tombés.
-export const POSTURES=['garde','tete','teteG','teteD','corps','corpsG','corpsD','relache'];
 // Part des dégâts qui passe quand même. cote : le côté du joueur visé ('G', 'D', ou null si le coup arrive de face).
 // Plus la protection est ciblée, plus elle est solide ; la garde normale n'arrête presque rien.
 const PASSE={ // [de face, du bon côté, de l'autre côté] à la tête, puis au corps

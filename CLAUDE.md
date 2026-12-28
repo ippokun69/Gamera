@@ -1,6 +1,6 @@
 # Gamera : consignes pour Claude
 
-Jeu dans le navigateur (boxe, rythme, course) joué avec le corps devant une caméra, Joy-Con en option.
+Jeu dans le navigateur (boxe et rythme) joué avec le corps devant une caméra, Joy-Con en option.
 En ligne : https://ippokun69.github.io/Gamera/ (GitHub Pages, branche `main`). Pas d'étape de compilation : modules JS servis tels quels, three.js 0.160.0.
 
 ## Travailler avec l'auteur

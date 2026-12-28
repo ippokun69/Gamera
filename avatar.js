@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=94';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=94';
-import {GARDES,zonesDe,contact} from './zones.js?v=94';
+import {chargerModele} from './modele.js?v=95';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=95';
+import {GARDES,zonesDe,contact} from './zones.js?v=95';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),r=new T.WebGLRenderer({canvas:cv,antialias:!MOBILE,powerPreference:'high-performance'});r.setPixelRatio(Math.min(MOBILE?1:1.25,devicePixelRatio||1));r.shadowMap.enabled=!MOBILE;// sur téléphone, la carte graphique sert d'abord à suivre le joueur
@@ -185,7 +185,7 @@ export async function creerAvatar(cv){
         const b=B[k],S=s['s'+k],H=s['p'+k].clone();
         // Un gant ne peut pas entrer dans le corps ni dans la tête : il reste devant.
         for(const[x,y,r,z]of[[s.c.x,borne(H.y,s.bassin.y-.2,s.c.y),.76,-.04+(s.c.z-s.bassin.z)*borne((H.y-s.bassin.y)/1.2,0,1)+s.bassin.z],[t.x,t.y,.68,t.z]]){const e=r*r-(H.x-x)**2-(H.y-y)**2;if(e>0)H.z=Math.max(H.z,z+Math.sqrt(e))}
-        const Lm=this.mesures&&this.mesures[k],C=plier(S,H,BRAS,AVB,s['c'+k].clone().add(V(g*.05,-.15,0)));b.epaule.position.copy(S);place(b.haut,S,C);place(b.avant,C,H);os3['s'+k]=S;os3['c'+k]=C;os3['p'+k]=H;
+        const C=plier(S,H,BRAS,AVB,s['c'+k].clone().add(V(g*.05,-.15,0)));b.epaule.position.copy(S);place(b.haut,S,C);place(b.avant,C,H);os3['s'+k]=S;os3['c'+k]=C;os3['p'+k]=H;
         const dir=H.clone().sub(C).normalize();b.gant.position.copy(H).addScaledVector(dir,.12);const o=this.orient[k],pv=o?o([-g*.2,.08,.06]):[-g*.2,.08,.06];b.pouce.position.copy(b.gant.position).add(V(...pv));
         fant[k].visible=!!brut[k];if(brut[k])fant[k].position.lerp(brut[k],.5);
         const f=eclat[k];const on=f&&mt-f.t<700;b.gant.material.color.set(on?f.c:(k==='G'?'#2e9be6':'#ee4266'));b.pouce.material.color.copy(b.gant.material.color);b.gant.material.emissive.set(on?f.c:'#000');b.gant.material.emissiveIntensity=on?.5*(1-(mt-f.t)/700):0;b.gant.scale.setScalar(on?1.18:1);

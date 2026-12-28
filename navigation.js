@@ -11,6 +11,8 @@ export function creerNavigation({zone,retour,pause,valider=()=>false,bip=()=>{},
     const[dx,dy]={gauche:[-1,0],droite:[1,0],haut:[0,-1],bas:[0,1]}[d],r=actuel.getBoundingClientRect(),X=r.left+r.width/2,Y=r.top+r.height/2;
     if(dx&&actuel.type==='range'){actuel.value=+actuel.value+dx*(+actuel.step||1);actuel.dispatchEvent(new Event('input',{bubbles:true}));return true}
     if(dx&&actuel.classList.contains('cycle')){actuel.click();sentir();return true}
+    // dans les réglages, haut et bas suivent la liste, d'une colonne à l'autre, puis « Retour »
+    const col=actuel.closest('.colonnes'),suite=col&&dy?l[l.indexOf(actuel)+dy]:null;if(suite){montrer(suite);bip(1);sentir();return true}
     let b=null,n=1e9;for(const e of l)if(e!==actuel){const q=e.getBoundingClientRect(),x=q.left+q.width/2-X,y=q.top+q.height/2-Y,devant=dx?x*dx:y*dy;if(devant<6)continue;
       // l'écart de côté est nul quand les deux boutons se font face
       const cote=dx?Math.max(0,q.top-r.bottom+4,r.top-q.bottom+4):Math.max(0,q.left-r.right,r.left-q.right);if(dx&&cote>0)continue;const s=devant+cote*2.5+(dx?0:Math.abs(q.left-r.left)*.05);if(s<n){n=s;b=e}}
