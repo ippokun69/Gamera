@@ -44,6 +44,12 @@ Personnage créé par l'auteur du jeu dans Blender avec MPFB, l'outil de la comm
 
 Barlow Condensed, © 2017 The Barlow Project Authors, licence SIL Open Font License 1.1 : usage commercial permis, la police ne peut pas être vendue seule. https://github.com/jpt/barlow
 
+## Décors (`decor/`)
+
+- `salle-boxe.jpg` : « Basement Boxing Ring » de Sergej Majboroda, Poly Haven, licence CC0.
+- `arene.jpg` : « Circus Arena » de Oliksiy Yakovlyev, Poly Haven, licence CC0, recomposée pour le jeu.
+- `stade.jpg` : image fournie par l'auteur du jeu.
+
 ## Image du menu (`decor/titre.jpg`)
 
 Capture du jeu lui-même.
@@ -51,3 +57,12 @@ Capture du jeu lui-même.
 ## Outil des mains (`mains.js`)
 
 Hand Landmarker de MediaPipe (Google), licence Apache 2.0, comme l'outil du corps. Il est téléchargé depuis les serveurs de Google au moment de s'en servir : aucun fichier n'est copié dans ce dépôt.
+
+## Bibliothèques, chargées depuis Internet et non copiées ici
+
+- three.js 0.160.0, licence MIT.
+- MediaPipe Tasks Vision 0.10.14 et Pose Landmarker (Google), licence Apache 2.0.
+
+## Musique et sons
+
+Fabriqués par le jeu lui-même (`sons.js`, `rythme.js`), sans fichier extérieur.

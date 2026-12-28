@@ -4,7 +4,7 @@ Jeu dans le navigateur (boxe et rythme) joué avec le corps devant une caméra, 
 En ligne : https://ippokun69.github.io/Gamera/ (GitHub Pages, branche `main`). Pas d'étape de compilation : modules JS servis tels quels, three.js 0.160.0.
 
 ## Au début et à la fin d'une séance
-- Le dépôt privé `gamera-donnees` contient `SUIVI.md` (où on en est, à faire, décisions) et `GDD.md` (tout le jeu décrit). Lire le suivi avant de commencer. S'il n'est pas dans la séance, demander à l'ajouter.
+- Le dépôt privé `gamera-donnees` contient `SUIVI.md` (où on en est, à faire, décisions), `GDD.md` (tout le jeu décrit) et `HISTORIQUE.md` (ce qui a changé à chaque version). Lire le suivi avant de commencer. S'il n'est pas dans la séance, demander à l'ajouter.
 - À la fin : mettre à jour `SUIVI.md`, et `GDD.md` si une règle, un menu ou un mode a changé.
 
 ## Travailler avec l'auteur
@@ -22,7 +22,7 @@ En ligne : https://ippokun69.github.io/Gamera/ (GitHub Pages, branche `main`). P
 ## Publier une version
 1. `bash outils/version.sh 89 90` : change le numéro partout (imports `?v=`, menu, cache de `sw.js`) puis vérifie. Un oubli fait servir un ancien fichier.
 2. Nouveau fichier : l'ajouter à la liste de `sw.js`.
-3. `README.md` : ajouter une section `## Version N : …` au-dessus de la précédente.
+3. `README.md` : une à trois lignes dans « Dernières versions », et n'y garder que les trois dernières. Le détail (mesures, choix, pièges) va en haut de `HISTORIQUE.md`, dans le dépôt privé.
 4. Essayer dans un navigateur, puis `bash outils/verifier.sh`, commit. Push sur `main` seulement quand l'auteur a dit oui pour cette version. Le jeu ouvert se met à jour au menu.
 
 ## Où est quoi
