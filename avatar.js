@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=81';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=81';
-import {GARDES,zonesDe,contact} from './zones.js?v=81';
+import {chargerModele} from './modele.js?v=82';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=82';
+import {GARDES,zonesDe,contact} from './zones.js?v=82';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),r=new T.WebGLRenderer({canvas:cv,antialias:true});r.setPixelRatio(Math.min(1.25,devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
@@ -334,6 +334,8 @@ export async function creerAvatar(cv){
       this.elan1=(this.elan1||0)*Math.exp(-dt/.11);const base=large<1?82:66;
       return{x:o.p.x,y:o.p.y,z:o.p.z,vx:o.v.x,vy:o.v.y,vz:o.v.z,champ:base-this.elan1*3,roulis:-o.p.x*.05,monde:this.ring.monde(o.p.x,o.p.z)};
     },
+    // machine trop lente : d'abord sans ombres portées et avec moins de détails, puis une image plus petite
+    alleger(n){r.setPixelRatio(n>1?.7:Math.min(1,devicePixelRatio||1));so.castShadow=false},
     // un point de la scène, à l'écran
     ecran(p,w,h){const b=V(p.x,p.y,p.z).project(cam3);return{x:(b.x+1)/2*w,y:(1-b.y)/2*h}},
     V,

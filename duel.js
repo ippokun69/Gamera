@@ -1,9 +1,9 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=81';
-import {couverture} from './defense.js?v=81';
-import {place} from './zones.js?v=81';
-import {STYLES,creerLecteur,conseil} from './adversaires.js?v=81';
+import {TYPES,NOMS,famille} from './coups.js?v=82';
+import {couverture} from './defense.js?v=82';
+import {place} from './zones.js?v=82';
+import {STYLES,creerLecteur,conseil} from './adversaires.js?v=82';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',PV=290,PVJ=150;
 // Trois rounds d'une minute. Entre deux, on souffle dans son coin et le coach donne un conseil.
 export const ROUNDS=3,DUREE=60,PAUSE=15;
@@ -190,36 +190,42 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   };
   // oeil : place un point 3D à l'écran ; ou un type de coup, pour montrer l'ouverture
   const dessin=(affichage=true,oeil=null)=>{
-    const[W,H]=taille(),cx=W/2;c.clearRect(0,0,W,H);
-    for(const e of B.effets){const p=e.p&&oeil&&oeil.point(e.p,W,H);if(!p)continue;const k=e.t/.35;c.globalAlpha=1-k*k;etoile(p.x,p.y,H*(.04+.08*k)*e.k,e.coul);etoile(p.x,p.y,H*(.02+.045*k)*e.k,'#fff');c.globalAlpha=1}
+    const[W,H]=taille(),cx=W/2,haut=H>W,K=haut?Math.min(H*.62,W*1.25):H;// K : l'unité des tailles ; en portrait, elle suit la largeur
+    c.clearRect(0,0,W,H);
+    for(const e of B.effets){const p=e.p&&oeil&&oeil.point(e.p,W,H);if(!p)continue;const k=e.t/.35;c.globalAlpha=1-k*k;etoile(p.x,p.y,K*(.04+.08*k)*e.k,e.coul);etoile(p.x,p.y,K*(.02+.045*k)*e.k,'#fff');c.globalAlpha=1}
     if(B.mal>0){const g=c.createRadialGradient(cx,H/2,H*.3,cx,H/2,Math.hypot(W,H)*.55);g.addColorStop(0,'rgba(220,30,45,0)');g.addColorStop(1,`rgba(220,30,45,${.75*Math.min(1,B.mal/.3)})`);c.fillStyle=g;c.fillRect(0,0,W,H)}
     const las=B.repos>0||B.koJ>0?0:fatigue();if(las>.05){const p=.75+.25*Math.sin(B.t*(5+3*las)),g=c.createRadialGradient(cx,H/2,H*(.5-.32*las),cx,H/2,Math.hypot(W,H)*(.56-.1*las));g.addColorStop(0,'rgba(6,10,30,0)');g.addColorStop(1,`rgba(4,7,24,${.96*Math.pow(las,.8)*p})`);c.fillStyle=g;c.fillRect(0,0,W,H)}
     if(B.koJ>0){c.fillStyle=`rgba(8,10,22,${Math.min(.72,(2.8-B.koJ)*.4)})`;c.fillRect(0,0,W,H)}
     c.lineJoin='round';c.textAlign='center';c.textBaseline='middle';
-    for(const n of B.nombres){const p=n.p&&oeil&&oeil.point(n.p,W,H);if(!p)continue;const z=H*.05*n.k*(1+.35*Math.exp(-n.t*14)),y=p.y-H*(.05+.11*n.t);c.globalAlpha=Math.min(1,(.9-n.t)*3);c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.lineWidth=z*.2;c.strokeStyle=ENCRE;c.strokeText(n.txt,p.x,y);c.fillStyle=n.coul;c.fillText(n.txt,p.x,y);c.globalAlpha=1}
+    for(const n of B.nombres){const p=n.p&&oeil&&oeil.point(n.p,W,H);if(!p)continue;const z=K*.05*n.k*(1+.35*Math.exp(-n.t*14)),y=p.y-H*(.05+.11*n.t);c.globalAlpha=Math.min(1,(.9-n.t)*3);c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.lineWidth=z*.2;c.strokeStyle=ENCRE;c.strokeText(n.txt,p.x,y);c.fillStyle=n.coul;c.fillText(n.txt,p.x,y);c.globalAlpha=1}
     if(!affichage)return;
     // l'ouverture : un rond de la couleur du coup, à l'endroit découvert
-    const o=B.ouverture;if(o&&B.ko<=0&&oeil){const p=oeil.zone(o.type,W,H);if(p){p.x+=o.cote*H*.2;const r=H*.058,reste=1-o.t/o.dur,puls=1+.08*Math.sin(B.t*14);rond(p.x,p.y,r*1.16*puls,'#fff');symbole(c,p.x,p.y,r*puls,o.type,o.cote<0?'G':'D');c.strokeStyle='#fff';c.lineWidth=H*.012;c.beginPath();c.arc(p.x,p.y,r*1.5,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,reste));c.stroke()}}
+    const o=B.ouverture;if(o&&B.ko<=0&&oeil){const p=oeil.zone(o.type,W,H);if(p){p.x+=o.cote*K*.2;const r=K*.058,reste=1-o.t/o.dur,puls=1+.08*Math.sin(B.t*14);rond(p.x,p.y,r*1.16*puls,'#fff');symbole(c,p.x,p.y,r*puls,o.type,o.cote<0?'G':'D');c.strokeStyle='#fff';c.lineWidth=K*.012;c.beginPath();c.arc(p.x,p.y,r*1.5,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,reste));c.stroke()}}
     // l'attaque arrive : en bleu, ce qu'il faut faire ; le cercle se referme jusqu'à l'impact
-    const a=B.attaque;if(a&&!a.fait&&B.koJ<=0&&oeil){const p=oeil.zone('direct-tete',W,H);if(p){const r=H*.05,u=Math.min(1,a.t/(a.prep+VOL)),y=Math.max(r*2.6+H*.1,p.y-H*.03);p.x-=a.cote*H*.3;aide(p.x,y,r,a.type,a.cote);c.strokeStyle=u>.7?'#FF6B6B':'#fff';c.lineWidth=H*.009;c.beginPath();c.arc(p.x,y,r*(2.1-1.0*u),0,7);c.stroke()}}
+    const a=B.attaque;if(a&&!a.fait&&B.koJ<=0&&oeil){const p=oeil.zone('direct-tete',W,H);if(p){const r=K*.05,u=Math.min(1,a.t/(a.prep+VOL)),y=Math.max(r*2.6+(haut?H*.15:H*.1),p.y-K*.03);p.x=haut?Math.max(r*2.3,Math.min(W-r*2.3,p.x-a.cote*K*.3)):p.x-a.cote*H*.3;aide(p.x,y,r,a.type,a.cote);c.strokeStyle=u>.7?'#FF6B6B':'#fff';c.lineWidth=K*.009;c.beginPath();c.arc(p.x,y,r*(2.1-1.0*u),0,7);c.stroke()}}
     // énergie de l'adversaire : la partie claire montre ce qu'il vient de perdre
-    const s=Math.max(18,Math.min(W,H)*.045),lw=Math.min(W*.44,H*.8),ly=H*.05,lh=H*.032,x0=cx-lw/2;c.fillStyle='rgba(20,26,46,.85)';boite(x0-4,ly-4,lw+8,lh+8,lh);c.fill();
+    const s=Math.max(18,Math.min(W,H)*.045),lw=haut?W*.9:Math.min(W*.44,H*.8),ly=haut?H*.062:H*.05,lh=haut?H*.022:H*.032,x0=cx-lw/2;c.fillStyle='rgba(20,26,46,.85)';boite(x0-4,ly-4,lw+8,lh+8,lh);c.fill();
     const barre=(v,f)=>{if(v<=.004)return;c.save();boite(x0,ly,lw,lh,lh/2);c.clip();c.fillStyle=f;c.fillRect(x0,ly,lw*v,lh);c.restore()};barre(B.pvMin/B.pvMax,'#fff');barre(B.pv/B.pvMax,B.pv/B.pvMax>.5?'#7BC950':B.pv/B.pvMax>.22?'#F6A03C':'#EE4266');
+    if(haut){
+      // portrait : le nom, le round et le temps sur une ligne au-dessus de la barre
+      const q=Math.ceil(B.temps),z=s*1.5,y=ly-z*.72;c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.fillStyle='#fff';c.textAlign='left';c.fillText('Lui',x0,y);c.textAlign='right';c.fillText(`${Math.floor(q/60)}:${String(q%60).padStart(2,'0')}`,x0+lw,y);c.textAlign='center';c.font=`700 ${z*.72}px 'Barlow Condensed',sans-serif`;c.fillStyle='rgba(255,255,255,.85)';c.fillText(`Round ${B.round}/${ROUNDS}`,cx,y);if(B.serie>1){c.textAlign='right';c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.fillStyle=JAUNE;c.fillText(`×${B.serie}`,x0+lw,ly+lh+z*.8)}
+    }else{
     c.font=`800 ${s}px 'Barlow Condensed',sans-serif`;c.fillStyle='#fff';{const q=Math.ceil(B.temps);c.textAlign='left';c.fillText(`${Math.floor(q/60)}:${String(q%60).padStart(2,'0')}`,x0+lw+s*.7,ly+lh*.6);c.font=`700 ${s*.72}px 'Barlow Condensed',sans-serif`;c.fillStyle='rgba(255,255,255,.8)';c.fillText(`Round ${B.round}/${ROUNDS}`,x0+lw+s*.7,ly+lh*.6+s*1.05);c.font=`800 ${s}px 'Barlow Condensed',sans-serif`;c.fillStyle='#fff'}
     c.textAlign='right';c.fillText('Lui',x0-s*.7,ly+lh*.6);c.textAlign='left';if(B.serie>1){c.fillStyle=JAUNE;c.fillText(`×${B.serie}`,x0+lw+s*2.9,ly+lh*.6)}
+    }
     // le joueur : son énergie, et en bleu son souffle
-    {const w=Math.min(W*.4,H*.72),x=cx-w/2,h=H*.026,y=H-h*2.9,trait=(yy,hh,v,v2,f)=>{c.fillStyle='rgba(20,26,46,.85)';boite(x-3,yy-3,w+6,hh+6,hh);c.fill();const b=(q,g)=>{if(q<=.004)return;c.save();boite(x,yy,w,hh,hh/2);c.clip();c.fillStyle=g;c.fillRect(x,yy,w*q,hh);c.restore()};b(v2,'#fff');b(v,f)},v=B.pvJ/B.pvJMax,q=B.souffle/SOUFFLE;
-      trait(y,h,v,B.pvJMin/B.pvJMax,v>.5?'#7BC950':v>.25?'#F6A03C':'#EE4266');trait(y+h*1.5,h*.72,q,q,q<.25?(Math.sin(B.t*14)>0?'#fff':'#FF7A5C'):q<.45?'#F6C24B':'#4FB3FF');c.textAlign='right';c.fillStyle='#fff';c.font=`800 ${s*.8}px 'Barlow Condensed',sans-serif`;c.fillText('Toi',x-s*.5,y+h*.55)}
+    {const w=haut?W*.9:Math.min(W*.4,H*.72),x=cx-w/2,h=haut?H*.021:H*.026,y=H-h*(haut?3.4:2.9),trait=(yy,hh,v,v2,f)=>{c.fillStyle='rgba(20,26,46,.85)';boite(x-3,yy-3,w+6,hh+6,hh);c.fill();const b=(q,g)=>{if(q<=.004)return;c.save();boite(x,yy,w,hh,hh/2);c.clip();c.fillStyle=g;c.fillRect(x,yy,w*q,hh);c.restore()};b(v2,'#fff');b(v,f)},v=B.pvJ/B.pvJMax,q=B.souffle/SOUFFLE;
+      trait(y,h,v,B.pvJMin/B.pvJMax,v>.5?'#7BC950':v>.25?'#F6A03C':'#EE4266');trait(y+h*1.5,h*.72,q,q,q<.25?(Math.sin(B.t*14)>0?'#fff':'#FF7A5C'):q<.45?'#F6C24B':'#4FB3FF');c.fillStyle='#fff';if(haut){c.textAlign='left';c.font=`800 ${s*1.4}px 'Barlow Condensed',sans-serif`;c.fillText('Toi',x,y-s)}else{c.textAlign='right';c.font=`800 ${s*.8}px 'Barlow Condensed',sans-serif`;c.fillText('Toi',x-s*.5,y+h*.55)}}
     c.textAlign='center';
     // une phrase longue se coupe toute seule en lignes
     const lignes=(t,z,max)=>{c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;const L=[];let l='';for(const m of t.split(' ')){const e=l?l+' '+m:m;if(c.measureText(e).width>max&&l){L.push(l);l=m}else l=e}L.push(l);return L};
-    if(B.presente>0&&B.style&&!B.repos){const a=Math.min(1,B.presente*2,(3.4-B.presente)*4),z=H*.052;c.globalAlpha=a;const L=lignes(B.style.phrase,z*.62,W*.6),h=z*1.5+L.length*z*.85+z*.6,y=H*.2;c.fillStyle='rgba(16,21,42,.82)';boite(cx-W*.33,y,W*.66,h,z*.5);c.fill();c.fillStyle=B.style.couleur;c.fillRect(cx-W*.33+z*.5,y+h-6,W*.66-z,4);c.fillStyle='#fff';c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.fillText(B.style.nom,cx,y+z*.95);c.fillStyle='#C9D3E4';L.forEach((l,i)=>{c.font=`700 ${z*.62}px 'Barlow Condensed',sans-serif`;c.fillText(l,cx,y+z*1.95+i*z*.85)});c.globalAlpha=1}
+    if(B.presente>0&&B.style&&!B.repos){const a=Math.min(1,B.presente*2,(3.4-B.presente)*4),z=K*(haut?.075:.052);c.globalAlpha=a;const L=lignes(B.style.phrase,z*.62,W*(haut?.8:.6)),h=z*1.5+L.length*z*.85+z*.6,y=H*.2;c.fillStyle='rgba(16,21,42,.82)';boite(cx-W*(haut?.46:.33),y,W*(haut?.92:.66),h,z*.5);c.fill();c.fillStyle=B.style.couleur;c.fillRect(cx-W*(haut?.46:.33)+z*.5,y+h-6,W*(haut?.92:.66)-z,4);c.fillStyle='#fff';c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.fillText(B.style.nom,cx,y+z*.95);c.fillStyle='#C9D3E4';L.forEach((l,i)=>{c.font=`700 ${z*.62}px 'Barlow Condensed',sans-serif`;c.fillText(l,cx,y+z*1.95+i*z*.85)});c.globalAlpha=1}
     if(B.repos>0){
-      const z=H*.058,e=Math.min(1,(PAUSE-B.repos)*2.5);c.globalAlpha=e;c.fillStyle='rgba(10,14,32,.72)';c.fillRect(0,0,W,H);c.fillStyle='#C9D3E4';c.font=`700 ${z*.62}px 'Barlow Condensed',sans-serif`;c.fillText(`Fin du round ${B.round} · ${B.rd.touches} coup${B.rd.touches>1?'s':''} placé${B.rd.touches>1?'s':''}, ${B.rd.pris} pris`,cx,H*.24);
-      c.fillStyle='#fff';lignes('« '+B.conseil+' »',z,W*.72).forEach((l,i)=>{c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.fillText(l,cx,H*.38+i*z*1.15)});
-      c.fillStyle=JAUNE;c.font=`800 ${z*1.9}px 'Barlow Condensed',sans-serif`;c.fillText(String(Math.ceil(B.repos)),cx,H*.68);c.fillStyle='#C9D3E4';c.font=`700 ${z*.5}px 'Barlow Condensed',sans-serif`;c.fillText('Souffle… A ou Entrée pour reprendre tout de suite',cx,H*.78);c.globalAlpha=1;c.textAlign='left';c.textBaseline='top';return;
+      const z=K*(haut?.075:.058),e=Math.min(1,(PAUSE-B.repos)*2.5);c.globalAlpha=e;c.fillStyle='rgba(10,14,32,.72)';c.fillRect(0,0,W,H);c.fillStyle='#C9D3E4';c.font=`700 ${z*.62}px 'Barlow Condensed',sans-serif`;c.fillText(`Fin du round ${B.round} · ${B.rd.touches} coup${B.rd.touches>1?'s':''} placé${B.rd.touches>1?'s':''}, ${B.rd.pris} pris`,cx,H*.24);
+      c.fillStyle='#fff';lignes('« '+B.conseil+' »',z,W*(haut?.88:.72)).forEach((l,i)=>{c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.fillText(l,cx,H*.38+i*z*1.15)});
+      c.fillStyle=JAUNE;c.font=`800 ${z*1.9}px 'Barlow Condensed',sans-serif`;c.fillText(String(Math.ceil(B.repos)),cx,H*.68);c.fillStyle='#C9D3E4';c.font=`700 ${z*.5}px 'Barlow Condensed',sans-serif`;c.fillText(haut?'Souffle… touche l’écran pour reprendre':'Souffle… A ou Entrée pour reprendre tout de suite',cx,H*.78);c.globalAlpha=1;c.textAlign='left';c.textBaseline='top';return;
     }
-    if(B.texte){const z=H*(B.ko>0||B.koJ>0?.13:.07);c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.lineWidth=z*.18;c.strokeStyle=ENCRE;const y=H*(B.ko>0||B.koJ>0?.42:B.attaque?.165:.24);c.globalAlpha=Math.min(1,B.texte.r*4);c.strokeText(B.texte.t,cx,y);c.fillStyle=B.texte.coul;c.fillText(B.texte.t,cx,y);c.globalAlpha=1}
+    if(B.texte){const z=Math.min(K*(B.ko>0||B.koJ>0?.13:.07)*(haut?1.35:1),W*.9/Math.max(6,B.texte.t.length)*2.1);c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.lineWidth=z*.18;c.strokeStyle=ENCRE;const y=H*(B.ko>0||B.koJ>0?.42:B.attaque?.165:.24);c.globalAlpha=Math.min(1,B.texte.r*4);c.strokeText(B.texte.t,cx,y);c.fillStyle=B.texte.coul;c.fillText(B.texte.t,cx,y);c.globalAlpha=1}
     c.textAlign='left';c.textBaseline='top';
   };
   return{B,reset,fatigue,coup,geste,impact,qualifier,maj,dessin,couleurAdversaire:()=>B.style?B.style.couleur:TENUES[0],passer(){if(B.repos>1.2)B.repos=1.2},brancher(a,r){arene=a;ressentir=r||ressentir},

@@ -188,6 +188,13 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 82 : la boxe en portrait sur téléphone
+
+- Sur téléphone, la boxe se joue debout : menu, combat, pause et fin sont dessinés pour le portrait, avec des barres sur toute la largeur et des textes plus gros. Rythme et course restent à l'horizontale.
+- Vue FPS par défaut sur téléphone. L'aide parle du téléphone seul, sans télé ni Joy-Con ; la ligne Joy-Con disparaît si l'appareil ne sait pas les lire.
+- **Mode léger automatique** : si l'image reste sous 27 par seconde pendant 4 s, les ombres puis la finesse de l'image baissent.
+- Sur téléphone, l'écran de fin donne la vitesse mesurée (images et suivis du corps par seconde).
+
 ## Version 81 : coups remis au propre, mêlés aux gestes du joueur
 
 - **Début et fin** : chaque coup, esquive et enchaînement part de la garde et y revient exactement (avant, un genou ou un gant pouvait sauter), avec un départ progressif.
