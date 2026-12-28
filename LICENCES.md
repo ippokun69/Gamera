@@ -1,6 +1,6 @@
 # Licences
 
-`base-coups.js` contient des mesures calculées à partir des enregistrements du projet [shadow-box](https://github.com/teddycitrus/shadow-box).
+`reseau.js` a été entraîné, entre autres, avec des mesures calculées à partir des enregistrements du projet [shadow-box](https://github.com/teddycitrus/shadow-box).
 
 MIT License
 
