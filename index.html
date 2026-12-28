@@ -7,7 +7,7 @@
 <meta name="description" content="Boxe, rythme et course : tu joues avec ton corps, devant une simple webcam.">
 <link rel="preload" href="polices/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="decor/titre.jpg" as="image">
-<link rel="stylesheet" href="style.css?v=85">
+<link rel="stylesheet" href="style.css?v=86">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#090D1A">
 <link rel="icon" href="icons/icone-192.png">
@@ -107,12 +107,13 @@
 <button id="bSeance" class="pour-boxe" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/></svg>Séance</button>
 <a class="pour-boxe" id="lJoy" href="joycon.html" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Test Joy-Con</a>
 <a class="pour-boxe" id="bDeux" href="./deux-cameras.html" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9v7H3zM12 9l4-2v7l-4-2M9 17h12M18 14l3 3-3 3"/></svg>Deux caméras</a>
+<a href="analyse.html" id="lAnalyse"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 9l5 3-5 3z"/></svg>Analyser une vidéo</a>
 <button id="bLabo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M6 16l4-5 3 3 5-8"/></svg>Labo</button>
 </div>
 <div class="puces">
 <button id="bFilmer" type="button">Filmer mes combats : non</button><button class="pour-boxe bSensi" type="button" hidden></button><button class="pour-boxe" id="bRecal" type="button" hidden>Calibration complète</button><button id="bReglage" type="button">Régler la caméra</button><button class="pour-boxe" id="bMonDecor" type="button" hidden>Mon image 360°…</button><input id="fDecor" type="file" accept="image/*,.hdr" hidden><button class="pour-boxe" id="bMonBoxeur" type="button" hidden>Mon boxeur .glb…</button><input id="fMonBoxeur" type="file" accept=".glb,model/gltf-binary" hidden><button class="pour-boxe" id="bCharger" type="button" hidden>Charger des séances</button><button class="pour-boxe" id="bOublier" type="button" hidden>Oublier mes coups</button><button id="bIA" type="button">IA : auto</button><button id="bDbg" type="button">Voir la détection</button><button id="bVoirCam" type="button">Voir ma caméra</button><button id="bKey" type="button">Clavier</button><button id="bFs" type="button">Plein écran</button><button id="bMaj" type="button">Recharger le jeu</button><button id="bInstall" type="button" hidden>Installer l’appli</button><input id="seaCharger" type="file" accept=".json,application/json" multiple hidden>
 </div>
-<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 85</b></p></div>
+<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 86</b></p></div>
 </div>
 <p class="tip" id="filmTip" hidden>● Combat filmé. Le film reste sur ton appareil.</p><p class="tip" id="chargerEtat" role="status" hidden></p><p class="tip" id="err" role="alert"></p>
 <p class="touchesJoy" id="touchesJoy" hidden><kbd>stick</kbd> choisir <kbd>A</kbd> valider <kbd>B</kbd> retour</p>
@@ -129,6 +130,6 @@
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
-<script type="module" src="jeu.js?v=85"></script>
+<script type="module" src="jeu.js?v=86"></script>
 </body>
 </html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gamera : analyser une vidéo</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icons/icone-192.png">
+<style>
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(polices/barlow-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:800;font-display:swap;src:url(polices/barlow-condensed-latin-800-normal.woff2) format('woff2')}
+:root{--nuit:#090D1A;--bloc:#131A2E;--trait:#27314D;--craie:#F3F5FA;--brume:#A9B4CB;--rouge:#EE4266;--or:#FFD23F;--vert:#7BC950;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;height:100vh;height:100dvh;background:var(--nuit);color:var(--craie);font:600 17px/1.35 'Barlow Condensed',system-ui,sans-serif;display:grid;grid-template-columns:1fr 350px;grid-template-rows:1fr auto;overflow:hidden}
+button,select{font:inherit;color:inherit;background:#232D49;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;min-height:40px}button:hover:not(:disabled){background:#303C5F}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.fort{background:var(--rouge);font-weight:800;font-size:20px}.fort:hover:not(:disabled){background:#ff5a7d}
+#scene{position:relative;overflow:hidden;display:grid;place-items:center;background:#05070F}
+#video{position:absolute;opacity:0;pointer-events:none;width:2px;height:2px}#toile{max-width:100%;max-height:100%;display:block;touch-action:none}
+#accueil{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:24px;background:#05070F}#accueil h1{margin:0;font-size:clamp(34px,5vw,60px);line-height:1;font-weight:800}#accueil p{margin:0;max-width:34em;color:var(--brume)}#accueil.survol{outline:4px dashed var(--or);outline-offset:-16px}
+#attente{position:absolute;left:0;right:0;bottom:0;padding:14px 18px;background:rgba(9,13,26,.9)}progress{width:100%;height:10px;accent-color:var(--rouge)}
+aside{border-left:1px solid var(--trait);background:var(--bloc);overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:18px;grid-row:1/3;grid-column:2}
+details{display:block}summary{font-size:22px;font-weight:800;cursor:pointer;margin-bottom:8px}details>*+*{margin-top:9px}details>.fort{width:100%}body.vide{grid-template-columns:1fr}body.vide aside{display:none}
+aside section{display:flex;flex-direction:column;gap:9px}h2{margin:0;font-size:22px;line-height:1.1;font-weight:800}.note{margin:0;color:var(--brume);font-size:16px}
+.ligne{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ligne>button{flex:1}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:7px}.types button{text-align:left;padding:7px 10px}.types kbd{float:right;opacity:.6}
+[aria-pressed=true]{background:var(--or)!important;color:var(--nuit)}kbd{font:inherit;font-size:14px;background:rgba(255,255,255,.12);border-radius:4px;padding:0 6px}
+label{display:flex;gap:8px;align-items:center}input[type=range]{flex:1;accent-color:var(--or)}input[type=checkbox]{width:20px;height:20px;accent-color:var(--or)}
+#v3{width:100%;height:200px;background:#0C1122;border-radius:10px;cursor:grab;touch-action:none}
+footer{grid-column:1;border-top:1px solid var(--trait);background:var(--bloc);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+#piste{width:100%;height:118px;display:block;touch-action:none;cursor:pointer;border-radius:8px;background:#0C1122}
+#temps{font-variant-numeric:tabular-nums;min-width:8.5em}.legende{color:var(--brume);font-size:15px}.legende i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 5px 0 12px}
+@media (max-width:900px){body{grid-template-columns:1fr;grid-template-rows:52vh auto auto;overflow:auto;height:auto}aside{grid-column:1;grid-row:3;border:0}footer{grid-row:2}}
+</style>
+</head>
+<body class="vide">
+<main id="scene"><video id="video" playsinline muted></video><canvas id="toile" width="960" height="540" tabindex="0" aria-label="Image de la vidéo avec le squelette"></canvas>
+<div id="accueil"><h1>Analyser une vidéo</h1><p>Le squelette est trouvé sur ton ordinateur, la vidéo n’est envoyée nulle part. Une seule personne, de face et vue jusqu’aux hanches, donne le meilleur résultat. Utilise tes propres vidéos, ou des vidéos que tu as le droit d’utiliser.</p><button class="fort" id="ouvrir" type="button">Choisir une vidéo</button><button id="reprendre" type="button">Reprendre un travail enregistré</button><p id="erreur" role="alert"></p></div>
+<div id="attente" hidden><div class="ligne" style="justify-content:space-between"><b id="aTexte" role="status">Analyse…</b><button id="arreter" type="button" style="flex:none">Arrêter</button></div><progress id="aBarre" max="1" value="0"></progress></div>
+</main>
+<aside>
+<details id="s1" hidden open><summary>1. Analyser</summary><p class="note" id="sNom"></p>
+<div class="ligne"><button id="marqueA" type="button">Début ici</button><button id="marqueB" type="button">Fin ici</button></div><p class="note" id="portee"></p>
+<label>Images par seconde <select id="ips"><option>15</option><option selected>30</option><option>60</option></select></label>
+<label>Précision <select id="modele"><option value="full">rapide</option><option value="heavy" selected>précise</option></select></label>
+<label><input type="checkbox" id="miroir"> Vidéo filmée en miroir (selfie)</label>
+<p class="note">Plusieurs personnes ? Clique sur celle à suivre avant d’analyser.</p>
+<button class="fort" id="analyser" type="button">Analyser</button></details>
+<section id="s2" hidden><h2>2. Nommer les coups</h2><p class="note" id="bilan"></p>
+<div class="ligne"><button id="prec" type="button">‹ Précédent</button><button id="suiv" type="button">Suivant ›</button></div>
+<div id="fiche"><div class="types" id="types"></div>
+<div class="ligne" style="margin-top:8px"><button id="mG" type="button">Main gauche</button><button id="mD" type="button">Main droite</button></div>
+<div class="ligne" style="margin-top:8px"><button id="cDeb" type="button">Début du coup</button><button id="cFin" type="button">Fin du coup</button></div>
+<div class="ligne" style="margin-top:8px"><button class="fort" id="valider" type="button">C’est bon</button><button id="refuser" type="button">Pas un coup</button></div></div>
+<button id="ajouter" type="button">Ajouter un coup ici</button></section>
+<section id="s3" hidden><h2>3. Vérifier et corriger</h2><canvas id="v3" width="640" height="460" tabindex="0" aria-label="Animation en 3D, à faire tourner"></canvas>
+<div class="ligne"><button id="boucle" type="button" aria-pressed="false">Lire en boucle</button><button id="vitesse" type="button">×1</button></div>
+<p class="note">Pour corriger, mets en pause et tire un point sur l’image.</p>
+<label>Images voisines entraînées <input type="range" id="portee2" min="0" max="12" value="3"><b id="pV">3</b></label>
+<div class="ligne"><button id="lisser" type="button">Lisser ce coup</button><button id="annuler" type="button" disabled>Annuler</button></div></section>
+<section id="s4" hidden><h2>4. Garder</h2><button class="fort" id="exporter" type="button">Enregistrer le fichier</button><p class="note">Le fichier contient les points et les noms des coups, pas la vidéo. Donne-le à Claude pour entraîner le jeu.</p><button id="autre" type="button">Ouvrir une autre vidéo</button></section>
+</aside>
+<footer id="bas" hidden><canvas id="piste" width="1400" height="236" tabindex="0" aria-label="Frise : vitesse des deux mains et coups"></canvas>
+<div class="ligne"><button id="arr" type="button" style="flex:none" aria-label="Image précédente">‹</button><button id="lire" type="button" style="flex:none;min-width:92px">Lire</button><button id="av" type="button" style="flex:none" aria-label="Image suivante">›</button><span id="temps"></span><span class="legende"><i style="background:#4FB3FF"></i>main gauche<i style="background:#FF6B6B"></i>main droite<i style="background:#FFD23F"></i>à vérifier<i style="background:#7BC950"></i>validé</span></div></footer>
+<input type="file" id="fVideo" accept="video/*" hidden><input type="file" id="fTravail" accept=".json,.txt,application/json" hidden>
+<script type="module" src="analyse.js?v=86"></script>
+</body>
+</html>

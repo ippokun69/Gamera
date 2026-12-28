@@ -188,6 +188,10 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 86 : analyser une vidéo
+
+`analyse.html` (Atelier > Analyser une vidéo) : on ouvre une vidéo de son ordinateur, le squelette est trouvé image par image, le moteur propose les coups, et on les valide, les renomme ou les refuse. On peut tirer un point mal placé (les images voisines suivent), lisser un coup, le revoir en boucle et au ralenti, en 2D et en 3D. Le travail est gardé dans le navigateur et s'enregistre dans un fichier sans image, prêt pour l'entraînement. Rien n'est envoyé.
+
 ## Version 85 : le moteur s'améliore en jouant
 
 `adapte.js` ajuste le moteur commun à chaque joueur, sur son appareil, avec les coups dont on connaît le nom : ceux demandés par le mode Rythme ou une séance, et ceux placés dans une ouverture pendant un combat (ils comptent moins, le joueur a pu faire autre chose).
