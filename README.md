@@ -188,6 +188,15 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 90 : le téléphone seul, sans Joy-Con
+
+Réglée d'après deux vrais combats joués au téléphone (28 à 30 images et 17 suivis du corps par seconde), rejoués image par image dans le jeu.
+
+- **Le boxeur se déplace tout seul** (`ring.js`) quand on joue à la caméra sans Joy-Con : il suit l'adversaire jusqu'à la distance où les coups portent, et les deux boxeurs reviennent doucement vers le milieu du ring. En combat simulé, les coups dans le vide passent de 3 à 11 % selon l'adversaire à moins de 1 %, et le joueur ne reste plus aux cordes (la moitié du temps avant). Avec un joystick ou les flèches, rien ne change. Le coach ne demande plus d'avancer à qui n'a pas de joystick.
+- **Bloquer au corps** (`defense.js`) : les deux bras devant le ventre au moment du choc suffisent. Avant, le jeu attendait que la garde dure, et ne regardait plus les bras juste après un geste vif. Sur six vrais combats, quand les bras couvraient le ventre : 17 blocages sur 36 avant, 36 sur 36 après. L'adversaire voit les mains basses et vise alors plus souvent la tête.
+- **Un geste, un coup** (`creerRetour` dans `coups.js`) : sans Joy-Con, l'élan d'un crochet ou le retour du bras comptait souvent comme un deuxième coup. La main doit maintenant être revenue avant de refrapper. Sur les cinq combats avec Joy-Con, 168 vrais coups : 85 doubles avant, 11 après ; faux coups isolés 31 puis 22 ; coups vus 95 % puis 92 %. Ces cinq combats ont servi à entraîner le modèle : seule la comparaison avant/après compte. Les « faux coups » de la version 89 ne comptaient pas les doubles.
+- L'aide du téléphone tient sur un écran, et la vignette de la caméra ne cache plus le titre à la fin du combat.
+
 ## Version 89 : reconnaissance entraînée à nouveau
 
 Deux petits réseaux (`reseau.js`, environ 3 300 nombres) remplacent le modèle de forme et l'ancienne base d'exemples : le premier dit si un geste est un coup, le second lequel.

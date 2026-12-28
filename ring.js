@@ -1,7 +1,7 @@
 // Le ring vu d'en haut : où sont le joueur et l'adversaire, comment ils se déplacent, et la caméra qui les suit.
 // Unités : 1 = environ 45 cm. Les deux boxeurs se font toujours face. Rien ici ne dépend de la 3D : on peut le tester seul.
 export const ECHELLE=1.45,BORD=5.1,PORTEE=2.95;
-const VITESSE=3,PRES=1.98,GARDE=2.42,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),lon=Math.hypot,doux=u=>{u=borne(u,0,1);return u*u*u*(u*(u*6-15)+10)};
+const VITESSE=3,PRES=1.98,GARDE=2.42,BONNE=2.5,SUIVRE=2.66,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),lon=Math.hypot,doux=u=>{u=borne(u,0,1);return u*u*u*(u*(u*6-15)+10)};
 // Ressort sans rebond : rejoint la valeur voulue en douceur, vitesse comprise. C'est lui qui rend la caméra fluide.
 const ressort=(v=0)=>({v,d:0,vers(b,tau,dt){const w=2/tau,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=this.v-b,t=(this.d+w*c)*dt;this.d=(this.d-w*t)*e;this.v=b+(c+t)*e;return this.v},poser(b){this.v=b;this.d=0}});
 export function creerRing(hasard=Math.random){
@@ -11,15 +11,25 @@ export function creerRing(hasard=Math.random){
   // f : vers l'adversaire ; d : la droite du joueur, à l'écran
   const axes=()=>({f:[Math.sin(R.angle),Math.cos(R.angle)],d:[-Math.cos(R.angle),Math.sin(R.angle)]});
   const rouler=(p,vx,vz,tau,dt)=>{const k=1-Math.exp(-dt/tau);p.vx+=(vx-p.vx)*k;p.vz+=(vz-p.vz)*k;p.x+=p.vx*dt;p.z+=p.vz*dt;for(const n of['x','z'])if(Math.abs(p[n])>BORD){p[n]=Math.sign(p[n])*BORD;p['v'+n]=0}};
-  const maj=(dt,{manche=[0,0],cible=false,ko=0,attaque=0,ecart=0}={})=>{
+  // Sans joystick, les pieds du joueur se règlent seuls : il suit l'adversaire qui s'éloigne, jusqu'à la distance où tous les coups
+  // portent. Entre les deux seuils il ne bouge pas : l'image reste calme.
+  let suit=false,pas=0;
+  const pieds=dt=>{
+    if(R.dist>SUIVRE)suit=true;else if(R.dist<BONNE)suit=false;
+    return pas+=((suit?borne(.3+(R.dist-BONNE)*5,0,2.6):0)-pas)*(1-Math.exp(-dt/.1));
+  };
+  // Et les deux boxeurs reviennent ensemble vers le milieu : personne ne reste coincé dans les cordes, leur distance ne change pas.
+  const milieu=()=>{const x=(R.j.x+R.a.x)/2,z=(R.j.z+R.a.z)/2,l=lon(x,z),v=borne((l-.5)*.45,0,.9)/(l||1);return[-x*v,-z*v]};
+  const maj=(dt,{manche=[0,0],seul=false,cible=false,ko=0,attaque=0,ecart=0}={})=>{
     R.t+=dt;let[mx,my]=manche;const m=lon(mx,my);if(m>1){mx/=m;my/=m}R.manche=[mx,my];const{f,d}=axes();
     // le joueur : le joystick pousse vers l'adversaire, en arrière ou sur les côtés ; on recule un peu moins vite
-    const av=my*(my<0?.85:1)*VITESSE,co=mx*VITESSE*.9;rouler(R.j,f[0]*av+d[0]*co,f[1]*av+d[1]*co,.11,dt);
+    if(ko>0)seul=false;if(!seul){suit=false;pas=0}const[mix,miz]=seul?milieu():[0,0];
+    const av=seul?pieds(dt):my*(my<0?.85:1)*VITESSE,co=mx*VITESSE*.9;rouler(R.j,f[0]*av+d[0]*co+mix,f[1]*av+d[1]*co+miz,.11,dt);
     // l'adversaire : il tourne, avance, recule un instant, et revient toujours à portée pour échanger
     if((ia.reste-=dt)<=0){const h=hasard();ia={sens:hasard()<.5?-1:1,vite:h<.25?0:.4+hasard()*.9,ecart:h>.8?3.7:GARDE+hasard()*.25,reste:h>.8?.9:1.1+hasard()*1.8}}
     // attaque : 1 il s'approche en armant, 2 il s'est engagé et ne corrige plus sa distance : reculer marche
     const veut=(cible||attaque?Math.min(ia.ecart,GARDE+.1):ia.ecart)+(cible||attaque?Math.min(ecart,.05):ecart),e=R.dist-veut,app=ko>0||attaque===2?0:borne(e*2.2,-1.7,2.4),lat=ko>0||attaque===2?0:ia.sens*ia.vite*(cible||attaque?.5:1);
-    rouler(R.a,-f[0]*app+d[0]*lat,-f[1]*app+d[1]*lat,.2,dt);
+    rouler(R.a,-f[0]*app+d[0]*lat+mix,-f[1]*app+d[1]*lat+miz,.2,dt);
     // bloqué dans les cordes, il repart de l'autre côté
     if((Math.abs(R.a.x)>=BORD||Math.abs(R.a.z)>=BORD)&&ia.vite&&!ia.mur){ia.sens*=-1;ia.mur=true}
     mesurer();

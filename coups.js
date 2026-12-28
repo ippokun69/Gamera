@@ -1,7 +1,7 @@
 // Reconnaissance des coups. À chaque pic de vitesse d'une main, on regarde tout le mouvement autour (0,4 s avant,
 // 0,13 s après) : élan, frappe et position des deux mains. Le modèle compare ce mouvement aux exemples appris.
 // Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
-import {RESEAU} from './reseau.js?v=89';
+import {RESEAU} from './reseau.js?v=90';
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
 // Une couleur par famille, la même dans tout le jeu : directs rouges, crochets orange, uppercuts jaunes. Au corps : le haut du cercle
@@ -104,6 +104,32 @@ export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',cap
     der[bras]=h[i].t;x.type=nom;x.sur=Math.round(Math.min(99,50+50*net));surCoup(x);
   },vite?.03:R.apres);
   return{ecouter:f=>{libre=f},remise(){s.remise();der={G:-1e9,D:-1e9}},image:(t,points,aspect=4/3)=>s.image(t,points,aspect)};
+}
+
+// Un geste, un coup. Un crochet a deux pics de vitesse (l'élan, puis la frappe) et un direct aussi (l'aller, puis le retour du bras) :
+// sans Joy-Con, le même geste comptait souvent deux fois. Après un coup, la même main ne peut donc refrapper que si elle est d'abord
+// revenue vers son point de départ, puis repartie. Au-delà de RETOUR ms, c'est de toute façon un nouveau geste.
+const RETOUR=550;
+export function creerRetour(){
+  let L=null;const T={G:[],D:[]},der={G:null,D:null};
+  return{
+    remise(){L=null;T.G=[];T.D=[];der.G=der.D=null},
+    // points : ceux de l'image, à l'heure t. On garde le trajet de chaque main, en largeurs d'épaules.
+    image(t,P,asp){
+      const A=P[11],B=P[12],l=lon((A.x-B.x)*asp,A.y-B.y);if(l<.02)return;L=L==null?l:Math.max(l,L*.9985);
+      for(const[k,i]of[['G',15],['D',16]]){T[k].push([t,(P[i].x-(A.x+B.x)/2)*asp/L,(P[i].y-(A.y+B.y)/2)/L]);while(t-T[k][0][0]>1400)T[k].shift()}
+    },
+    joue(x){der[x.bras]=x.g[0].t},
+    // vrai si ce geste n'est que la suite du coup précédent de la même main
+    suite(x){
+      const t0=der[x.bras],t=x.g[0].t;if(t0==null||t-t0>RETOUR)return false;if(t<=t0)return true;
+      const av=T[x.bras].filter(p=>p[0]>=t0-380&&p[0]<=t0),en=T[x.bras].filter(p=>p[0]>=t0-60&&p[0]<=t);if(av.length<2||en.length<3)return true;
+      // le départ : le point le plus éloigné de là où était la main au moment du coup
+      const f=av[av.length-1];let de=av[0],e=0;for(const q of av){const d=lon(q[1]-f[1],q[2]-f[2]);if(d>e){e=d;de=q}}
+      const d=en.map(q=>lon(q[1]-de[1],q[2]-de[2])),loin=d.indexOf(Math.max(...d));let pres=loin;for(let i=loin;i<d.length;i++)if(d[i]<d[pres])pres=i;
+      return d[pres]>d[loin]*.5||pres===d.length-1;
+    }
+  };
 }
 
 // Un exemple = un mouvement résumé en nombres, prêt à être enregistré.
