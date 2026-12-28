@@ -188,6 +188,13 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 94 : combos et uppercut au corps dans l'analyse vidéo
+
+- **Combos** (`analyse.html`) : le bouton « Relier au coup d'avant » (touche L) enchaîne deux coups, puis trois, puis plus. La page écrit le combo en entier et peut le lire en boucle. Sur la frise, un trait violet relie ses coups. Une esquive ou un blocage peut en faire partie. Un coup refusé en sort tout seul.
+- **Uppercut au corps** : nouveau nom de coup, à côté de « Uppercut tête ». Seulement dans l'analyse : le combat ne le reconnaît pas encore, il faut d'abord des exemples.
+- Les chiffres du clavier vont de 1 à 9 : 6 pour l'uppercut au corps, 7 garde, 8 esquive, 9 blocage.
+- Dans le fichier : `combo`, le même numéro pour tous les coups d'un combo, et le type `uppercut-corps`. Les anciens fichiers s'ouvrent toujours.
+
 ## Version 93 : l'angle de la caméra dans l'analyse vidéo
 
 - **Chaque coup a son angle** (`analyse.html`) : un boxeur vu de dessus, et huit points autour de lui, un tous les 45°. On clique là où se trouvait la caméra. « Devant », c'est là où il frappe. Au clavier : le pavé numérique, dans la même disposition (8 devant, 6 à sa droite, 2 derrière, 4 à sa gauche).
