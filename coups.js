@@ -35,14 +35,16 @@ const COURT=v=>[...v.slice(0,42),...v.slice(54)];
 const suivre=(surPic,apres=R.apres)=>{
   let h=[],larg=null;
   return{remise(){h=[];larg=null},image(t,P,asp){
-    const A=P[11],B=P[12],l=lon((A.x-B.x)*asp,A.y-B.y);if(l<.02)return;const p=h[h.length-1];if(p&&t-p.t>300){h=[]}
+    const A=P[11],B=P[12],l=lon((A.x-B.x)*asp,A.y-B.y);if(l<.02)return;const p=h[h.length-1];if(p&&t-p.t>450){h=[]}
     larg=larg==null?l:larg+(l-larg)*(1-Math.exp(-(p?t-p.t:33)/1000));const mx=(A.x+B.x)*asp/2,my=(A.y+B.y)/2,q=[];
     for(const[w,c]of[[15,13],[16,14]])q.push((P[w].x*asp-mx)/larg,(P[w].y-my)/larg,(P[c].x*asp-mx)/larg,(P[c].y-my)/larg);
     h.push({t,q,v:null,vu:[0,0]});if(h.length>120)h.shift();const n=h.length;if(n<4)return;
     // vitesse sur 12 ms de chaque côté au moins, quelle que soit la cadence de la caméra
-    for(let i=n-2;i>0&&!h[i].v;i--){let a=i-1,b=i+1;while(a>0&&h[i].t-h[a].t<12)a--;while(b<n-1&&h[b].t-h[i].t<12)b++;if(h[b].t-h[i].t<12)continue;const A=h[a],B_=h[b],dt=(B_.t-A.t)/1000;h[i].v=[0,1].map(k=>lon(B_.q[k*4]-A.q[k*4],B_.q[k*4+1]-A.q[k*4+1])/dt)}
+    // cadence réelle : un téléphone analyse parfois moins de 10 images par seconde. Tout ce qui suit s'y adapte.
+    const pasMs=(h[n-1].t-h[Math.max(0,n-6)].t)/Math.min(5,n-1),lent=pasMs>55;
+    for(let i=n-2;i>0&&!h[i].v;i--){let a=i-1,b=i+1;while(a>0&&h[i].t-h[a].t<12)a--;while(b<n-1&&h[b].t-h[i].t<12)b++;if(h[b].t-h[i].t<12)continue;const A=h[a],B_=h[b],dt=(B_.t-A.t)/1000;h[i].v=[0,1].map(k=>{const d=(X,Y)=>lon(Y.q[k*4]-X.q[k*4],Y.q[k*4+1]-X.q[k*4+1])/((Y.t-X.t)/1000);let v=lon(B_.q[k*4]-A.q[k*4],B_.q[k*4+1]-A.q[k*4+1])/dt;return lent?Math.max(v,d(h[i-1],h[i]),d(h[i],h[i+1])):v})}
     // un pic est confirmé quand la suite nécessaire est arrivée
-    for(let i=n-3;i>1&&t-h[i].t<apres*1000+90;i--){if(t-h[i].t<apres*1000||!h[i].v)continue;
+    for(let i=lent?n-2:n-3;i>(lent?0:1)&&t-h[i].t<apres*1000+Math.max(90,pasMs*2.2);i--){if(t-h[i].t<apres*1000||!h[i].v)continue;
       for(const k of[0,1]){if(h[i].vu[k])continue;h[i].vu[k]=1;const v=h[i].v[k];if(v<R.vitesse)continue;let ok=true;for(let j=i-1;j>=0&&h[i].t-h[j].t<R.ecart*1000;j--)if(h[j].v&&h[j].v[k]>v)ok=false;for(let j=i+1;j<n-1;j++)if(h[j].v&&h[j].v[k]>=v)ok=false;if(ok)surPic(h,i,k?'D':'G',v)}}
   }};
 };
@@ -70,10 +72,13 @@ const ampleurDe=v=>{let m=0;for(let i=6;i<R.points*6;i+=6)m=Math.max(m,lon(v[i]-
 // Étendue : la plus grande distance entre deux positions de la main pendant le geste, en largeurs d'épaules.
 const etendueDe=v=>{let m=0;for(let i=0;i<R.points*6;i+=6)for(let j=i+6;j<R.points*6;j+=6)m=Math.max(m,lon(v[i]-v[j],v[i+1]-v[j+1]));return m};
 
+// La même chose pour l'autre main : quand les deux bougent autant, c'est la garde qui change, pas un coup.
+const etendueAutre=v=>{let m=0;for(let i=4;i<R.points*6;i+=6)for(let j=i+6;j<R.points*6;j+=6)m=Math.max(m,lon(v[i]-v[j],v[i+1]-v[j+1])/.35);return m};
+
 export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',capteur=()=>null,vite=false,surCoup,surRejet=()=>{},surGeste=()=>{}}){
   let libre=null,der={G:-1e9,D:-1e9};
   const s=suivre((h,i,bras,pic)=>{
-    const v=extraireVecteur(h,i,bras,meneur()),x={bras,g:[{t:h[i].t}],pic,v,w:vecteurCapteur(capteur(bras),h[i].t,bras),ampleur:ampleurDe(v),etendue:etendueDe(v)};
+    const v=extraireVecteur(h,i,bras,meneur()),x={bras,g:[{t:h[i].t}],pic,v,w:vecteurCapteur(capteur(bras),h[i].t,bras),ampleur:ampleurDe(v),etendue:etendueDe(v),accompagne:etendueAutre(v)};
     if(libre){libre(x);return}
     const p=profil(),r=modele(p,!!x.w,vite)(x),l=Object.entries(r).filter(e=>e[0]!=='rien').sort((a,b)=>b[1]-a[1])[0];
     if(!l)return;

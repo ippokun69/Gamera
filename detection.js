@@ -2,9 +2,10 @@
 // L'IA tourne dans un « worker » (ia.js). Si le navigateur ne le permet pas, elle tourne dans la page.
 // Chaque résultat : épaules, hanches et nez en coordonnées 0..1 (x déjà inversé en miroir), avec l'heure de l'image.
 const VERSION='0.10.14';export const BASE=self.__iaTest||{bibli:`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/vision_bundle.mjs`,wasm:`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`,modele:n=>`https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_${n}/float16/1/pose_landmarker_${n}.task`};
-const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+export const MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 export let modele=MOBILE?'lite':'full',cadence=30,mode='',duree=0,apart=false;
-try{const m=localStorage.getItem('c3c-modele2'),c=+localStorage.getItem('c3c-cadence');if(['lite','full','heavy'].includes(m))modele=m;if(c===60)cadence=60}catch(e){}
+try{const m=localStorage.getItem('c3c-modele2'),c=+localStorage.getItem('c3c-cadence');if(!MOBILE&&['lite','full','heavy'].includes(m))modele=m;// un téléphone garde toujours le modèle rapide
+  if(c===60)cadence=60}catch(e){}
 if(typeof globalThis.dbg!=='function')globalThis.dbg=(...m)=>console.warn('[MediaPipe]',...m);
 
 let ouvrier=null,attente=new Map(),id=0,libre=true,envoi=0,surPose=()=>{},PL=null,fileset=null,ici=null,erreurs=0,secours=false;
@@ -33,7 +34,7 @@ export async function chargerIA(){
   let pref=null;try{pref=localStorage.getItem('c3c-ia2')}catch(e){}
   const essais=pref==='CPU'?[['CPU',modele==='heavy'?'full':modele]]:[['GPU',modele],['CPU','lite']];
   if('Worker' in self&&'OffscreenCanvas' in self&&'createImageBitmap' in self){
-    try{ouvrier=new Worker(new URL('./ia.js?v=82',import.meta.url));ouvrier.onmessage=recu;ouvrier.onerror=()=>{for(const f of attente.values())f('worker');attente.clear()};
+    try{ouvrier=new Worker(new URL('./ia.js?v=83',import.meta.url));ouvrier.onmessage=recu;ouvrier.onerror=()=>{for(const f of attente.values())f('worker');attente.clear()};
       for(const[m,n]of essais)try{await creer(m,n);apart=true;return}catch(e){console.warn('[IA à part]',m,e)}
     }catch(e){}
     try{ouvrier?.terminate()}catch(e){}ouvrier=null;
@@ -43,7 +44,7 @@ export async function chargerIA(){
 }
 // id : la caméra principale déjà utilisée, pour ne pas la confondre avec une deuxième caméra branchée plus tard
 export async function ouvrirCamera(video,id=null){
-  const flux=await navigator.mediaDevices.getUserMedia({video:{...(id?{deviceId:{ideal:id}}:{facingMode:'user'}),width:{ideal:MOBILE?480:640},height:{ideal:MOBILE?360:480},frameRate:{ideal:cadence}},audio:false});
+  const flux=await navigator.mediaDevices.getUserMedia({video:{...(id?{deviceId:{ideal:id}}:{facingMode:'user'}),width:{ideal:MOBILE?480:640},height:{ideal:MOBILE?360:480},frameRate:{ideal:MOBILE?30:cadence}},audio:false});
   video.srcObject=flux;video.setAttribute('playsinline','');await video.play();
 }
 const lire=(l,w)=>{

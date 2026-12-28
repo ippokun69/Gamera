@@ -188,6 +188,13 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 83 : reconnaissance des coups sur téléphone
+
+- **Cause trouvée** : sous 9 analyses du corps par seconde, aucun coup ne pouvait être validé (la fenêtre de jugement était plus courte que l'écart entre deux images). Elle suit maintenant la cadence réelle. Rejoué sur cinq vrais combats ralentis, 168 frappes : à 8 analyses par seconde, 0 % avant, environ 80 % après. À 30, sur PC, rien ne change.
+- **Sans Joy-Con**, un geste où l'autre main bouge autant (changement de garde) n'est plus un coup : environ 40 % de faux coups en moins, pour 1 à 3 % de vrais coups perdus.
+- **Téléphone** : toujours le modèle de suivi rapide (le réglage automatique en choisissait un deux fois plus lourd), 3D sans ombres et limitée à 30 images par seconde, vignette de la caméra cachée pendant le combat. Au premier combat, le jeu compare carte graphique et processeur et garde le plus rapide.
+- Mesuré aussi : une caméra de trois quarts ne reconnaît pas mieux qu'une caméra de face (92 et 91 frappes sur 114, avec plus de faux coups de trois quarts).
+
 ## Version 82 : la boxe en portrait sur téléphone
 
 - Sur téléphone, la boxe se joue debout : menu, combat, pause et fin sont dessinés pour le portrait, avec des barres sur toute la largeur et des textes plus gros. Rythme et course restent à l'horizontale.

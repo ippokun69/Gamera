@@ -278,3 +278,4 @@ body[data-jeu=boxe] .que-autre{display:none}
   #bPause{top:auto;bottom:calc(7.2vh + 10px);left:auto;right:12px}
 }
 @media not (pointer:fine){.pc-seul{display:none!important}}
+@media not (pointer:fine){body.joue #dbg{display:none}}
