@@ -8,7 +8,7 @@
 
 ## Le jeu
 
-- **Arcade** : le combat pour s'amuser. Tes coups, blocages et esquives remplissent une jauge de rage ; pleine, tu lèves les deux poings et tes gants prennent feu. À la fin, un dernier coup à placer pour l'envoyer voler.
+- **Arcade** : le combat pour s'amuser. Tes coups, blocages et esquives remplissent une jauge de rage ; pleine, tu lèves les deux poings et tes gants prennent feu. Un dernier coup à placer l'envoie voler. Cinq adversaires à la suite, chacun avec son super coup à éviter ; au tapis, on se relève en frappant vite. Et une note à la fin.
 - **Boxe** : le même ring, plus réaliste. Trois rounds contre un adversaire en 3D qui attaque, se protège et finit par lire tes habitudes. Directs, crochets, uppercuts, à la tête ou au corps ; gardes, esquives et contres. Trois adversaires : le cogneur, le contreur, le technicien.
 - **Rythme** : le bon coup au bon moment, en musique, avec un coach qui montre les gestes.
 
@@ -28,7 +28,7 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
-**100, en préparation** : le mode Arcade (rage, « Finis-le ! », impacts plus forts). Et deux essais pour les bras dans « Moi en 3D », sur PC, coupés au départ. « Essai poings » regarde la grosseur et l'orientation des poings ; « Essai coup reconnu » tend le bras quand un direct est reconnu.
+**100, en préparation** : le mode Arcade (rage, « Finis-le ! », cinq adversaires et leurs super coups, se relever, note). Et deux essais pour les bras dans « Moi en 3D », sur PC, coupés au départ. « Essai poings » regarde la grosseur et l'orientation des poings ; « Essai coup reconnu » tend le bras quand un direct est reconnu.
 
 **99** : « Filmer » dans la page d'analyse, main avant et main arrière, droitier ou gaucher.
 

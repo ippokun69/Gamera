@@ -281,7 +281,7 @@ export async function creerAvatar(cv){
       if(ko>0){const pieds=P.aG.clone().add(P.aD).multiplyScalar(.5),a=ko*1.5;for(const n in P){const p=P[n];if(!p.isVector3)continue;const y=p.y-SOL,z=p.z-pieds.z;p.y=SOL+Math.max(/^[gao][GD]$/.test(n)?.1:.12+.26*Math.sin(a),y*Math.cos(a)+z*Math.sin(a)*.2);p.z=pieds.z+z*Math.cos(a)-y*Math.sin(a)*.82}}
     },
     // P : pose de l'animation, vue de face. touche : 1 au moment du coup, puis 0. ko : 0 debout, 1 au sol. couleur : sa tenue.
-    placerAdversaire(P,{touche=0,cote=1,haut=true,force=3,ko=0,couleur='#2EC4B6',dt=0,garde=null,frappe=null,saut=0}={}){
+    placerAdversaire(P,{touche=0,cote=1,haut=true,force=3,ko=0,couleur='#2EC4B6',gants='#2a3558',dt=0,garde=null,frappe=null,saut=0}={}){
       if(!adv)return;pencher(P,ANIM);
       // sa garde du moment : les poignets vont là où elle le demande, les coudes suivent
       if(garde&&ko<=0){const g=GARDES[garde],q=1-Math.exp(-dt/.085);if(!this.garde3)this.garde3={G:null,D:null};
@@ -316,7 +316,7 @@ export async function creerAvatar(cv){
         for(const c of['G','D'])P['g'+c]=plier(P['h'+c],P['a'+c],1.02,1.08,P['g'+c].clone().add(V(0,0,-.4)))}
       // en vue FPS, son gant s'arrête juste devant l'œil ; s'il passe à côté, il continue sa course
       if(this.fps&&!this.libre&&this.oeil1&&ko<=0)for(const k of['G','D']){const p=P['p'+k],e=this.oeil1.p,dx=p.x-e.x,dy=p.y-e.y,l=Math.hypot(dx,dy),h_=borne((l-.2)/.3,0,1),m=1.12-.55*h_*h_*(3-2*h_);if(l<m){const z=e.z+Math.sqrt(m*m-l*l);if(p.z<z){const d=z-p.z;p.z=z;if(P['m'+k])P['m'+k].z+=d;P['c'+k]=plier(P['s'+k],p,BRAS,AVB,P['c'+k])}}}
-      P.face=-1;adv.poser(P);if(adv.tenue!==couleur){adv.tenue=couleur;adv.teindre('Short',couleur);adv.teindre(/^(Gant|Pouce)/,'#2a3558')}
+      P.face=-1;adv.poser(P);if(adv.tenue!==couleur+gants){adv.tenue=couleur+gants;adv.teindre('Short',couleur);adv.teindre(/^(Gant|Pouce)/,gants)}
       for(const k of['G','D'])adv.gant(k,'#ff4a3d',frappe&&frappe.main===k?frappe.lueur*.5:0);
       this.zones=ko<=0?zonesDe(P):null;if(this.zones&&garde==='ouverte')this.zones.Z=this.zones.Z.filter(z=>z.nom!=='garde');
     },
