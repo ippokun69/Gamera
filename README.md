@@ -188,6 +188,16 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 85 : le moteur s'améliore en jouant
+
+`adapte.js` ajuste le moteur commun à chaque joueur, sur son appareil, avec les coups dont on connaît le nom : ceux demandés par le mode Rythme ou une séance, et ceux placés dans une ouverture pendant un combat (ils comptent moins, le joueur a pu faire autre chose).
+
+- **Garde-fou** : la version ajustée ne sert que si elle fait nettement mieux sur des coups mis de côté. Petit progrès, petit pas.
+- Vérifié sur les séances enregistrées. Joueur que le moteur ne connaît pas du tout (moteur appris sur une seule autre personne) : 41 % de bons coups au départ, 71 % après 18 coups, 82 % après 36. Joueur déjà bien reconnu : rien ne change (94 %). Étiquettes au hasard : refusé.
+- L'écran de fin dit combien de coups ont été appris, et le progrès quand il y en a un. « Oublier mes coups » efface tout.
+- **Chaque combat est étudié** (`partie.js`) : points du corps, gestes vus et décisions du jeu, jamais l'image. L'écran de fin en donne le résumé, les cinq derniers restent sur l'appareil, et « Envoyer mes parties à étudier » en fait un fichier.
+- Une partie de Rythme seule ne remplace plus le moteur par l'ancienne base.
+
 ## Version 84 : bon dès le premier combat, sans apprentissage
 
 Pour un joueur dont le jeu ne connaît pas encore les coups (nouveau téléphone, testeur), mesuré à 17 analyses par seconde :

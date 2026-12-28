@@ -77,12 +77,15 @@ const etendueAutre=v=>{let m=0;for(let i=4;i<R.points*6;i+=6)for(let j=i+6;j<R.p
 
 // Joueur inconnu (aucun coup appris) : la famille du coup se lit dans la forme du geste, et la hauteur du poing dit tête ou corps.
 // Quelques réglages seulement, trouvés sur des coups étiquetés de deux personnes. Aucun mouvement enregistré n'est dans le jeu.
-const FORME={m:[-0.112,-0.103,-0.38,1.069,1.192,0.965,0.302,0.256,0.187,0.302,-0.179,-0.296,-0.239,-0.351],s:[0.61,0.784,0.494,0.673,0.57,0.685,0.869,0.517,0.558,0.577,0.73,0.687,0.999,0.901],w:[[-0.377,0.144,-0.08,-1.294,-0.585,-0.222,-0.276,-0.186,0.312,-0.123,0.172,0.013,0.393,0.302,0.207],[0.378,-0.071,0.095,1.578,-0.564,-0.042,0.136,-0.326,0.089,-0.133,0.13,-0.331,-0.07,0.186,0.173],[-0.001,-0.074,-0.016,-0.283,1.149,0.264,0.14,0.512,-0.401,0.256,-0.302,0.318,-0.323,-0.488,-0.38]],seuil:0.8},FAMILLES=['direct','crochet','uppercut'];
-const deviner=v=>{
+export const FORME={m:[-0.112,-0.103,-0.38,1.069,1.192,0.965,0.302,0.256,0.187,0.302,-0.179,-0.296,-0.239,-0.351],s:[0.61,0.784,0.494,0.673,0.57,0.685,0.869,0.517,0.558,0.577,0.73,0.687,0.999,0.901],w:[[-0.377,0.144,-0.08,-1.294,-0.585,-0.222,-0.276,-0.186,0.312,-0.123,0.172,0.013,0.393,0.302,0.207],[0.378,-0.071,0.095,1.578,-0.564,-0.042,0.136,-0.326,0.089,-0.133,0.13,-0.331,-0.07,0.186,0.173],[-0.001,-0.074,-0.016,-0.283,1.149,0.264,0.14,0.512,-0.401,0.256,-0.302,0.318,-0.323,-0.488,-0.38]],seuil:0.8},FAMILLES=['direct','crochet','uppercut'];
+export const traitsForme=v=>{
   const X=[],Y=[],CX=[],CY=[];for(let i=0;i<8;i++){X.push(v[i*6]);Y.push(v[i*6+1]);CX.push(v[i*6+2]/.7);CY.push(v[i*6+3]/.7)}
-  const mx=Math.min(...X),my=Math.min(...Y),My=Math.max(...Y),f=[X[6]-X[0],Y[6]-Y[0],mx,Math.max(...X)-mx,My-my,My,Y[6],CY[6]-Y[6],CX[6]-X[6],Math.min(...CY),X[6]-X[4],Y[6]-Y[4],X[7]-X[5],Y[7]-Y[5]];
-  const o=FORME.w.map(w=>f.reduce((s,x,i)=>s+w[i]*(x-FORME.m[i])/FORME.s[i],w[14])),n=FAMILLES[o.indexOf(Math.max(...o))];
-  return n==='uppercut'?n:n+(Math.max(Y[6],Y[7])>FORME.seuil?'-corps':'-tete');
+  const mx=Math.min(...X),my=Math.min(...Y),My=Math.max(...Y);return[X[6]-X[0],Y[6]-Y[0],mx,Math.max(...X)-mx,My-my,My,Y[6],CY[6]-Y[6],CX[6]-X[6],Math.min(...CY),X[6]-X[4],Y[6]-Y[4],X[7]-X[5],Y[7]-Y[5]];
+};
+// FORME.perso : les réglages ajustés au joueur par adapte.js, quand ils font mieux que ceux d'origine
+const deviner=v=>{
+  const f=traitsForme(v),o=(FORME.perso||FORME.w).map(w=>f.reduce((s,x,i)=>s+w[i]*(x-FORME.m[i])/FORME.s[i],w[14])),n=FAMILLES[o.indexOf(Math.max(...o))];
+  return n==='uppercut'?n:n+(Math.max(v[37],v[43])>FORME.seuil?'-corps':'-tete');
 };
 
 export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',capteur=()=>null,vite=false,surCoup,surRejet=()=>{},surGeste=()=>{}}){
