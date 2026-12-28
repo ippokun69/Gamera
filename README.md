@@ -191,6 +191,7 @@ Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le pu
 - `analyse.html` regarde si une version plus récente est en ligne, au départ, au retour sur l'onglet et toutes les dix minutes. Elle propose de recharger, le travail est gardé avant.
 - `sw.js` : une page est toujours redemandée au site, pour ne plus servir l'ancienne pendant dix minutes.
 - « Supprimer » est aussi dans l'analyse ouverte, à côté de « Fermer ».
+- « Tester la lecture » : la même vidéo est montrée cinq secondes avec trois méthodes, et on garde la plus fluide. La troisième dessine les images avec une petite réserve d’avance, pour les vidéos au rythme irrégulier. Les vidéos 1080p de l’application Caméra de Windows saccadaient dans la page, pas dans le lecteur de Windows. Ici rien ne saccade : la cause reste à confirmer sur le PC de l’auteur.
 
 ## Version 97 : des analyses à ouvrir et à fermer
 
