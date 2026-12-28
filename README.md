@@ -188,6 +188,16 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 84 : bon dès le premier combat, sans apprentissage
+
+Pour un joueur dont le jeu ne connaît pas encore les coups (nouveau téléphone, testeur), mesuré à 17 analyses par seconde :
+
+- **Bon type de coup** : 31 % avant (presque tout était pris pour un uppercut), 86 à 94 % sur des séances que le modèle n'avait pas apprises. En vrai combat, environ deux coups sur trois. Un petit modèle de forme (`deviner` dans `coups.js`, 74 nombres) remplace l'ancienne base pour choisir le coup. Il n'a été entraîné que sur deux personnes.
+- **Retard** : le coup est décidé juste après le pic de vitesse, comme sur PC avec un profil. Médiane 114 ms au lieu de 342 après la frappe sentie par la Joy-Con, sans compter le temps de la caméra et du suivi.
+- **Coups vus** : 92 % des frappes franches au lieu de 83 %, avec un peu plus de faux coups.
+
+Avec un profil appris, rien ne change.
+
 ## Version 83 : reconnaissance des coups sur téléphone
 
 - **Cause trouvée** : sous 9 analyses du corps par seconde, aucun coup ne pouvait être validé (la fenêtre de jugement était plus courte que l'écart entre deux images). Elle suit maintenant la cadence réelle. Rejoué sur cinq vrais combats ralentis, 168 frappes : à 8 analyses par seconde, 0 % avant, environ 80 % après. À 30, sur PC, rien ne change.

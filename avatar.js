@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=83';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=83';
-import {GARDES,zonesDe,contact} from './zones.js?v=83';
+import {chargerModele} from './modele.js?v=84';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=84';
+import {GARDES,zonesDe,contact} from './zones.js?v=84';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),r=new T.WebGLRenderer({canvas:cv,antialias:!MOBILE,powerPreference:'high-performance'});r.setPixelRatio(Math.min(MOBILE?1:1.25,devicePixelRatio||1));r.shadowMap.enabled=!MOBILE;// sur téléphone, la carte graphique sert d'abord à suivre le joueur

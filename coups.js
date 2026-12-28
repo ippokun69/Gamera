@@ -75,13 +75,23 @@ const etendueDe=v=>{let m=0;for(let i=0;i<R.points*6;i+=6)for(let j=i+6;j<R.poin
 // La même chose pour l'autre main : quand les deux bougent autant, c'est la garde qui change, pas un coup.
 const etendueAutre=v=>{let m=0;for(let i=4;i<R.points*6;i+=6)for(let j=i+6;j<R.points*6;j+=6)m=Math.max(m,lon(v[i]-v[j],v[i+1]-v[j+1])/.35);return m};
 
+// Joueur inconnu (aucun coup appris) : la famille du coup se lit dans la forme du geste, et la hauteur du poing dit tête ou corps.
+// Quelques réglages seulement, trouvés sur des coups étiquetés de deux personnes. Aucun mouvement enregistré n'est dans le jeu.
+const FORME={m:[-0.112,-0.103,-0.38,1.069,1.192,0.965,0.302,0.256,0.187,0.302,-0.179,-0.296,-0.239,-0.351],s:[0.61,0.784,0.494,0.673,0.57,0.685,0.869,0.517,0.558,0.577,0.73,0.687,0.999,0.901],w:[[-0.377,0.144,-0.08,-1.294,-0.585,-0.222,-0.276,-0.186,0.312,-0.123,0.172,0.013,0.393,0.302,0.207],[0.378,-0.071,0.095,1.578,-0.564,-0.042,0.136,-0.326,0.089,-0.133,0.13,-0.331,-0.07,0.186,0.173],[-0.001,-0.074,-0.016,-0.283,1.149,0.264,0.14,0.512,-0.401,0.256,-0.302,0.318,-0.323,-0.488,-0.38]],seuil:0.8},FAMILLES=['direct','crochet','uppercut'];
+const deviner=v=>{
+  const X=[],Y=[],CX=[],CY=[];for(let i=0;i<8;i++){X.push(v[i*6]);Y.push(v[i*6+1]);CX.push(v[i*6+2]/.7);CY.push(v[i*6+3]/.7)}
+  const mx=Math.min(...X),my=Math.min(...Y),My=Math.max(...Y),f=[X[6]-X[0],Y[6]-Y[0],mx,Math.max(...X)-mx,My-my,My,Y[6],CY[6]-Y[6],CX[6]-X[6],Math.min(...CY),X[6]-X[4],Y[6]-Y[4],X[7]-X[5],Y[7]-Y[5]];
+  const o=FORME.w.map(w=>f.reduce((s,x,i)=>s+w[i]*(x-FORME.m[i])/FORME.s[i],w[14])),n=FAMILLES[o.indexOf(Math.max(...o))];
+  return n==='uppercut'?n:n+(Math.max(Y[6],Y[7])>FORME.seuil?'-corps':'-tete');
+};
+
 export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',capteur=()=>null,vite=false,surCoup,surRejet=()=>{},surGeste=()=>{}}){
   let libre=null,der={G:-1e9,D:-1e9};
   const s=suivre((h,i,bras,pic)=>{
     const v=extraireVecteur(h,i,bras,meneur()),x={bras,g:[{t:h[i].t}],pic,v,w:vecteurCapteur(capteur(bras),h[i].t,bras),ampleur:ampleurDe(v),etendue:etendueDe(v),accompagne:etendueAutre(v)};
     if(libre){libre(x);return}
     const p=profil(),r=modele(p,!!x.w,vite)(x),l=Object.entries(r).filter(e=>e[0]!=='rien').sort((a,b)=>b[1]-a[1])[0];
-    if(!l)return;
+    if(!l)return;if(!(p&&p.ex&&p.ex.length))l[0]=deviner(v);
     const net=l[1]-(r.rien||0);Object.assign(x,{scores:r,proche:l[0],net});surGeste(x);
     const marge=R.marge+(sensibilite()-1)*.5;
     if(net<marge){x.raison=net>marge-.3?`pas assez net (${NOMS[l[0]].toLowerCase()} ?)`:'mouvement ordinaire';if(pic>6)surRejet(x);return}
