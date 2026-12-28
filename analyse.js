@@ -1,9 +1,9 @@
 // Analyse d'une vidéo : le squelette est trouvé image par image, le moteur du jeu propose les coups, et on les nomme ou on les corrige.
 // Tout se passe dans le navigateur. Le fichier enregistré contient des points et des noms de coups, jamais la vidéo.
-import {BASE as MP} from './detection.js?v=97';
-import {creerCoups,NOMS} from './coups.js?v=97';
-import * as M from './analyses.js?v=97';
-import {branche,envoyer,enClair,heureFichier} from './envoi.js?v=97';
+import {BASE as MP} from './detection.js?v=98';
+import {creerCoups,NOMS} from './coups.js?v=98';
+import * as M from './analyses.js?v=98';
+import {branche,envoyer,enClair,heureFichier} from './envoi.js?v=98';
 const $=id=>document.getElementById(id),lon=Math.hypot,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),V=$('video'),T=$('toile'),x=T.getContext('2d'),PI=$('piste'),pf=PI.getContext('2d'),fond=document.createElement('canvas'),px=fond.getContext('2d'),V3=$('v3'),x3=V3.getContext('2d');
 const TYPES=[['direct-tete','Direct tête'],['direct-corps','Direct corps'],['crochet-tete','Crochet tête'],['crochet-corps','Crochet corps'],['uppercut','Uppercut tête'],['uppercut-corps','Uppercut corps'],['garde','Garde'],['esquive','Esquive'],['blocage','Blocage']],NOM=Object.fromEntries(TYPES);
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]],PTS=[0,11,12,13,14,15,16,23,24,25,26,27,28],ECHANGE={11:12,13:14,15:16,23:24,25:26,27:28,7:8,2:5};for(const k of Object.keys(ECHANGE))ECHANGE[ECHANGE[k]]=+k;
@@ -44,6 +44,7 @@ const majAnalyse=()=>{if(!A)return;if(document.activeElement!==$('nomAnalyse'))$
 const nouvelleAnalyse=async n=>{if(A&&!(await fermer()))return false;A=M.nouvelle(n||`Analyse du ${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'})}`);M.persister();await noter();majAnalyse();inviter();return true};
 const ouvrirAnalyse=async id=>{if(A&&!(await fermer()))return;const a=await M.lire('analyses',id).catch(()=>null);if(!a){erreur('Cette analyse est introuvable.');return}A=a;erreur('');majAnalyse();const v=a.videos.find(v=>v.id===a.vue)||a.videos[0];v?await afficher(v):inviter()};
 const fermer=async()=>{if(!(await libre()))return false;await garderVite();await noter();rien();A=null;$('sGarde').textContent='';return true};
+const supprimerOuverte=async()=>{const a=A;if(!a||!(await libre())||!confirm(`Supprimer l’analyse « ${a.nom} » ? Ses vidéos sont retirées de la mémoire du navigateur, et les coups nommés sont perdus. Tes fichiers sur l’ordinateur ne bougent pas.`))return;clearTimeout(aGarder);aGarder=0;rien();A=null;$('sGarde').textContent='';await M.supprimer(a).catch(()=>{});accueil()};
 const retirer=async v=>{if(!(await libre())||!confirm(`Retirer « ${v.nom} » de cette analyse ? Ses coups nommés sont perdus. Le fichier sur ton ordinateur ne bouge pas.`))return;if(v===W_)rien();else await garderVite();A.videos=A.videos.filter(q=>q!==v);await noter();await M.effacer('videos',v.id).catch(()=>{});await M.effacer('travaux',v.id).catch(()=>{});majAnalyse();if(!W_)A.videos.length?afficher(A.videos[0]):inviter()};
 const charge=f=>new Promise((ok,non)=>{const z=setTimeout(()=>non(new Error('délai')),20000);V.onloadeddata=()=>{clearTimeout(z);ok()};V.onerror=()=>{clearTimeout(z);non(new Error('format'))};V.src=URL.createObjectURL(f)});
 // Affiche une vidéo de l'analyse, avec son travail. fichier : quand on vient de la choisir. Sinon elle sort de la mémoire du navigateur.
@@ -70,7 +71,7 @@ const ajouter=async l=>{l=[...l].filter(f=>/^video\//.test(f.type)||/\.(mp4|m4v|
     montre=montre||[v,f];suite.push([v,f])}
   await noter();majAnalyse();if(!(await afficher(...montre))&&!video){await M.effacer('travaux',montre[0].id).catch(()=>{});A.videos=A.videos.filter(v=>v!==montre[0]||v.coups);suite.shift();await noter();majAnalyse()}for(const[v,f]of suite)await ranger(v,f)};
 const memeDuree=f=>new Promise(ok=>{const e=document.createElement('video'),u=URL.createObjectURL(f),fin=r=>{URL.revokeObjectURL(u);ok(r)};e.preload='metadata';e.onloadedmetadata=()=>fin(Math.abs(e.duration*1000-duree)<250);e.onerror=()=>fin(false);setTimeout(()=>fin(false),8000);e.src=u});
-$('nouvelle').onclick=()=>nouvelleAnalyse();$('fermer').onclick=async()=>{if(await fermer())accueil()};
+$('nouvelle').onclick=()=>nouvelleAnalyse();$('supprimerAnalyse').onclick=supprimerOuverte;$('fermer').onclick=async()=>{if(await fermer())accueil()};
 $('ajouterVideo').onclick=$('inviteChoisir').onclick=$('retrouver').onclick=()=>$('fVideo').click();$('fVideo').onchange=e=>{const l=[...e.target.files];e.target.value='';ajouter(l)};
 $('nomAnalyse').onchange=()=>{const n=$('nomAnalyse').value.trim();if(A&&n)A.nom=n;noter();$('nomAnalyse').value=A?A.nom:''};$('nomAnalyse').onkeydown=e=>{if(e.key==='Enter')$('nomAnalyse').blur()};
 for(const n of['dragover','dragleave','drop'])$('scene').addEventListener(n,e=>{e.preventDefault();for(const i of['accueil','invite'])$(i).classList.toggle('survol',n==='dragover');if(n==='drop')ajouter(e.dataTransfer.files)});
@@ -264,3 +265,8 @@ $('envoyer').onclick=async()=>{const b=$('envoyer');if(!A||!(await libre()))retu
 addEventListener('beforeunload',e=>{if(occupe)e.preventDefault()});
 if(new URL(location.href).searchParams.has('test'))window.__t={etat:()=>({J,bornes,F:F.length,C,choisi,annuler:annuler.length}),F:()=>F};
 M.reprendreAnciens().catch(e=>console.warn('[analyses]',e)).then(accueil);
+/* ---------- nouvelle version ---------- la page peut rester ouverte longtemps : elle regarde si le site a changé. Le travail est gardé avant de recharger. */
+const ICI=+new URL(import.meta.url).searchParams.get('v');let tVersion=0;
+const verifierVersion=async()=>{if(Date.now()-tVersion<60000)return;tVersion=Date.now();try{const h=await(await fetch('analyse.html',{cache:'no-store'})).text(),v=+(/analyse\.js\?v=(\d+)/.exec(h)||[])[1];if(v>ICI)$('nouvelleVersion').hidden=false}catch(e){}};
+$('recharger').onclick=async()=>{if(!(await libre()))return;await garderVite();location.reload()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)verifierVersion()});setInterval(verifierVersion,600000);verifierVersion();

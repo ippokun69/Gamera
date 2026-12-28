@@ -2,7 +2,7 @@
 // Fichiers du jeu : réseau d'abord (pour recevoir les mises à jour), cache si pas de réseau.
 // Fichiers de l'IA (MediaPipe, polices) : cache d'abord, car ils ne changent pas.
 
-const VERSION = 'v97';
+const VERSION = 'v98';
 const CACHE = `gamera-${VERSION}`;
 const APP = [
   './', './index.html', './style.css', './jeu.js', './rythme.js','./coach.js', './ring.js', './zones.js', './duel.js', './defense.js', './postures.js', './dosage.js', './acteur.js', './film.js', './seconde.js', './adversaires.js', './sons.js', './fusion3d.js', './navigation.js', './adapte.js', './partie.js', './envoi.js', './decor/titre.jpg', './polices/barlow-condensed-latin-600-normal.woff2', './polices/barlow-condensed-latin-800-normal.woff2', './decor/salle-boxe.jpg', './decor/arene.jpg', './decor/stade.jpg', './coups.js', './avatar.js', './joycon.js', './joycon.html', './deux-cameras.html', './deux-cameras.js', './analyse.html', './analyse.js', './analyses.js', './test-joycon.js', './bras.js', './profondeur.js', './poids-profondeur.js', './aimant.js', './poses-boxe.js', './modele.js', './animations.js', './animations-boxe.js', './modele/boxeur.glb', './modele/boxeur-realiste.glb', './modele/boxeur-pbr.glb', './reseau.js', './detection.js', './ia.js',
@@ -39,7 +39,8 @@ self.addEventListener('fetch', (e) => {
 
   if (url.origin === self.location.origin) {
     e.respondWith(
-      fetch(req).then((rep) => {
+      // une page est toujours redemandée au site : sinon le navigateur peut rendre l'ancienne pendant dix minutes
+      (req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache' }) : fetch(req)).then((rep) => {
         if (rep.ok) { const copie = rep.clone(); caches.open(CACHE).then((c) => c.put(req, copie)); }
         return rep;
       }).catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))

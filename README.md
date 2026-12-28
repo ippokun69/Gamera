@@ -186,6 +186,12 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 98 : la page d'analyse se met à jour
+
+- `analyse.html` regarde si une version plus récente est en ligne, au départ, au retour sur l'onglet et toutes les dix minutes. Elle propose de recharger, le travail est gardé avant.
+- `sw.js` : une page est toujours redemandée au site, pour ne plus servir l'ancienne pendant dix minutes.
+- « Supprimer » est aussi dans l'analyse ouverte, à côté de « Fermer ».
+
 ## Version 97 : des analyses à ouvrir et à fermer
 
 - `analyse.html` : on crée une « analyse », on lui donne un nom, on y met une ou plusieurs vidéos, on la ferme et on en ouvre une autre. Tout est gardé dans le navigateur (`analyses.js`), vidéos comprises si la place suffit. Sinon le travail est gardé, et on rechoisit la vidéo.
