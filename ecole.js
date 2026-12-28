@@ -1,7 +1,7 @@
 // « Entraîner l'IA » : le jeu demande un coup ou un enchaînement, le joueur le fait plusieurs fois, et son personnage le joue comme en
 // combat, avec le même moteur. Le jeu compare tout seul ce qu'il a demandé et ce qu'il a compris. Si le personnage a mal bougé, le
 // joueur le signale tout de suite ; s'il s'est trompé lui-même, il refait. Chaque essai est noté avec les mesures (partie.js).
-import {NOMS} from './coups.js?v=102';
+import {NOMS} from './coups.js?v=103';
 const BLANC='#fff',GRIS='#C9D3E4',JAUNE='#FFD23F',VERT='#7BE07B',ROUGE='#FF7A6B',ENCRE='#1B2A41';
 const T='direct-tete',DC='direct-corps',H='crochet-tete',HC='crochet-corps',U='uppercut';
 // a : main avant, r : main arrière. Elles s'échangent pour un gaucher.

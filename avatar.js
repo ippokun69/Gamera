@@ -1,8 +1,9 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=102';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=102';
-import {GARDES,zonesDe,contact} from './zones.js?v=102';
+import {chargerModele} from './modele.js?v=103';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=103';
+import {creerCalme} from './calme.js?v=103';
+import {GARDES,zonesDe,contact} from './zones.js?v=103';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),r=new T.WebGLRenderer({canvas:cv,antialias:!MOBILE,powerPreference:'high-performance'});r.setPixelRatio(Math.min(MOBILE?1:1.25,devicePixelRatio||1));r.shadowMap.enabled=!MOBILE;// sur téléphone, la carte graphique sert d'abord à suivre le joueur
@@ -101,6 +102,12 @@ export async function creerAvatar(cv){
     P.bassin.z-=rec;for(const k of['hG','hD'])if(P[k])P[k].z-=rec;return P};
   // Petites boules claires : la position mesurée du poing, avant l'aimant.
   const brut={G:null,D:null},fant={};for(const c of['G','D']){const m=new T.Mesh(new T.SphereGeometry(.1,18,12),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75,depthTest:false}));m.renderOrder=9;m.visible=false;sc.add(m);fant[c]=m}
+  // Personnage libre : bras filtrés autour de leur épaule, le reste avec le corps (calme.js)
+  const calme=creerCalme(),apaiser=(J,dt,echange)=>{
+    const S={},f=(k,v,q)=>v.set(...calme.filtrer(k,v.toArray(),dt,q));for(const k of['G','D'])for(const n of['p','c'])S[n+k]=J[n+k].clone().sub(J['s'+k]);
+    for(const k in J)if(!/^[pc][GD]$/.test(k))f(k,J[k],'corps');
+    for(const k of['G','D'])for(const n of['c','p'])J[n+k].copy(f(n+k,S[n+k],echange?k==='G'?'D':'G':k)).add(J['s'+k]);
+  };
   const viser=(J,dt)=>{for(const k in J){const o=vus.s[k];if(!o){vus.s[k]={c:J[k].clone(),v:V(0,0,0),n:0};continue}const v=J[k].clone().sub(o.c).divideScalar(dt);if(v.length()>40)v.setLength(40);const n=v.length();o.v.lerp(v,.6);o.n+=(n-o.n)*(n>o.n?.8:.25);o.c.copy(J[k])}vus.t=performance.now()};
   // Un ressort sans rebond rejoint le point visé : la position et la vitesse changent en douceur, donc aucun à-coup entre deux images.
   // Lent, il efface les tremblements ; rapide, il colle au geste. Les mains suivent plus vite que le reste du corps.
@@ -110,14 +117,15 @@ export async function creerAvatar(cv){
   return{
     // p : pose ; asp : largeur/hauteur ; av : avancée des poings (0 à 1, ou null) ; ref : position de départ
     // longueurs des bras mesurées bras en croix, en largeurs d'épaules
-    mesures:null,mocap:null,vue3:false,vueCoach:false,fps:false,oeil1:null,acteur:null,coup3:null,zones:null,garde3:null,ring:null,finKo:0,pas:null,decale:0,elan:.75,
+    mesures:null,mocap:null,calme:false,mains:null,vue3:false,vueCoach:false,fps:false,oeil1:null,acteur:null,coup3:null,zones:null,garde3:null,ring:null,finKo:0,pas:null,decale:0,elan:.75,
     // vrai : comme si on regardait quelqu'un d'autre (sa gauche est à droite de l'écran) ; faux : miroir
     inverse:false,
     orient:{G:null,D:null},poings:null,// poings : côté de l'index de chaque main (essai de « Moi en 3D »)
     poser(p,asp,av,ref,dt=.033){
       dt=borne(dt,.008,.1);
       const P=p.points,q=(i)=>[P[i].x*asp,P[i].y],[ax,ay]=q(11),[bx,by]=q(12),l=Math.hypot(ax-bx,ay-by);if(l<.02)return;
-      if(p.monde){const m=p.monde,a=Math.atan2(m[11].z-m[12].z,Math.max(.05,Math.abs(m[11].x-m[12].x)));angle+=(borne(a,-1.35,1.35)-angle)*(1-Math.exp(-dt/.05))}
+      const doux=this.calme&&larg!=null;if(doux)calme.image(dt,P,asp,larg,this.mains);else calme.remise();const lent=n=>doux?calme.lent(n):1;
+      if(p.monde){const m=p.monde,a=Math.atan2(m[11].z-m[12].z,Math.max(.05,Math.abs(m[11].x-m[12].x)));angle+=(borne(a,-1.35,1.35)-angle)*(1-Math.exp(-dt/(.05*lent(6))))}
       // Buste : posture de garde, plus l'élan du coup (surtout au corps). L'inclinaison du joueur est mesurée plus bas.
       {let coup=0;for(const k of['G','D']){const o=this.mocap&&this.mocap[k];if(o&&o.h){const bas=borne(-(o.h[1]+o.a[1])/2-.25,0,.4)/.4;coup=Math.max(coup,borne(o.av,0,1)*(4+9*bas))}}
         const v=GARDE+coup*this.elan;penche+=(v-penche)*(1-Math.exp(-dt/(v>penche?.09:.22)))}
@@ -127,7 +135,7 @@ export async function creerAvatar(cv){
       // paraît plus court. Reculé : la tête bascule, le nez passe au-dessus des oreilles, ce qui n'arrive presque jamais autrement.
       let hx=0;{const u=P[23],v=P[24],g=P[7],d=P[8];let f=1,vise=0,rec=0,zv=0;
         if(u&&v&&u.v>.5&&v.v>.5){const h=((u.y+v.y)/2-my)/larg;hx=((u.x+v.x)/2*asp-mx)/larg;const h_=borne(h,1.3,2.5);if(torse0==null)torse0=Math.max(1.6,h_);else if(Math.abs(angle)<.6)torse0+=(h_-torse0)*(1-Math.exp(-dt/(h_>torse0?.8:15)));f=borne(h/torse0,.5,1)}
-        court+=(f-court)*(1-Math.exp(-dt/.07));
+        court+=(f-court)*(1-Math.exp(-dt/(.07*lent(4))));
         if(torse0&&g&&d&&Math.min(g.v,d.v)>.3){
           const e=(my-(g.y+d.y)/2)/larg/torse0,bas=tete0-e,tc=Math.acos(borne(court/.95,.5,1))*57.3;
           if(court>.92&&Math.abs(bas)<.06)tete0+=(e-tete0)*Math.min(1,dt/4);
@@ -142,8 +150,8 @@ export async function creerAvatar(cv){
           for(let i=0;i<3;i++)tailles[i]+=(t[i]-tailles[i])*Math.min(1,dt/(t[i]>tailles[i]?.7:3));
           if(Math.abs(angle)<.95)zv=-borne((1/borne(q,.6,1.4)-1-.08)*8,0,1.15)*(1-av);
         }
-        recule+=(zv-recule)*(1-Math.exp(-dt/.06));this.mesureRecul=recule;
-        this.mesureBuste=vise;incline+=(vise-incline)*(1-Math.exp(-dt/.07))}
+        recule+=(zv-recule)*(1-Math.exp(-dt/(.06*lent(9))));this.mesureRecul=recule;
+        this.mesureBuste=vise;incline+=(vise-incline)*(1-Math.exp(-dt/(.07*lent(8))))}
       const buste=(incline>0?penche+incline*(1-penche/60):penche+incline)+recule*9;
       const pt=(i,z)=>V((P[i].x*asp-mx)/larg+ox,(my-P[i].y)/larg+oy,z),E={};
       const J={c,nez:pt(0,.4),bassin:V(ox+borne(hx,-.7,.7)*.8,oy-TRONC*Math.cos(buste/57.3)/Math.cos(GARDE/57.3),-.06)},flex=v=>{for(const k in v)v[k].y-=FLEXION};
@@ -161,9 +169,9 @@ export async function creerAvatar(cv){
       if(!lisse){lisse={};vus={s:{},t:0}}if(this.inverse){for(const k in J)J[k].x*=-1;for(const b of[brut.G,brut.D])if(b)b.x*=-1;for(const n of['s','c','p','h','g','a'])if(J[n+'G'])[J[n+'G'],J[n+'D']]=[J[n+'D'],J[n+'G']];[brut.G,brut.D]=[brut.D,brut.G]}
       if(!jambes){flex(J);for(const b of[brut.G,brut.D])if(b)b.y-=FLEXION}
       const epAvant={G:J.sG.clone(),D:J.sD.clone()};pencher(J,buste,TRONC);if(recule<-.01)for(const k in J)if(!/^[ga][GD]$/.test(k))J[k].z+=recule*(k==='bassin'?.55:.8);for(const k of['G','D'])if(brut[k]){brut[k].add(J['s'+k].clone().sub(epAvant[k]))}
-      viser(J,dt);
+      if(doux)apaiser(J,dt,this.inverse);viser(J,dt);
       // Regard : position du nez entre les deux oreilles.
-      const og=P[7],od=P[8];if(og&&od&&Math.abs(og.x-od.x)>.01){const e=Math.abs(og.x-od.x)*asp,m=(og.x+od.x)/2;const l=borne((P[0].x-m)*asp/e*1.5,-1.1,1.1),b=borne(((og.y+od.y)/2-P[0].y)/e+.18,-.7,.7);regard[0]+=(l-regard[0])*.35;regard[1]+=(b-regard[1])*.35}
+      const og=P[7],od=P[8];if(og&&od&&Math.abs(og.x-od.x)>.01){const e=Math.abs(og.x-od.x)*asp,m=(og.x+od.x)/2;const l=borne((P[0].x-m)*asp/e*1.5,-1.1,1.1),b=borne(((og.y+od.y)/2-P[0].y)/e+.18,-.7,.7);const r=doux?1-Math.exp(-dt/(.07*lent(9))):.35;regard[0]+=(l-regard[0])*r;regard[1]+=(b-regard[1])*r}
       suivi={jambes,oy};
     },
     // Personnage simple pour une animation, si le modèle 3D n'est pas là

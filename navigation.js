@@ -23,11 +23,13 @@ export function creerNavigation({zone,retour,pause,valider=()=>false,bip=()=>{},
   addEventListener('pointermove',()=>{if(actuel){actuel.classList.remove('foyer')}},{passive:true});
   return{
     aller,agir,montrer,choix,
-    // un écran vient de s'ouvrir : on part de son bouton principal, et on ignore 0,6 s les boutons déjà serrés dans la main
+    // un écran vient de s'ouvrir : on part de son bouton principal, et on ignore un court moment les boutons déjà serrés dans la main
     ecran(){actuel?.classList.remove('foyer');actuel=null;ouverte=performance.now()},
+    // manette en main : le bouton choisi est encadré dès l'ouverture, sinon le premier appui semble perdu
+    accueillir(){const a=document.activeElement;if(!actuel&&performance.now()-ouverte>120&&zone()&&!(a&&a.matches('input:not([type=range]),textarea,select')))choix()},
     bouton(nom){
       if(nom==='plus'||nom==='moins'){pause();return}
-      if(performance.now()-ouverte<600)return;
+      const depuis=performance.now()-ouverte;if(depuis<(zone()?.id==='end'?600:250))return;
       if(nom==='A'||nom==='stick')agir();else if(nom==='B')retour();
       else if(['haut','bas','gauche','droite'].includes(nom))aller(nom);
     },

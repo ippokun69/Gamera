@@ -20,6 +20,9 @@ export const creerHorloge=()=>{
 export const possible=()=>'hid'in navigator;
 // masques : octet propre à la manette, puis octet partagé (moins, plus, sticks enfoncés)
 const BOUTONS_D=[[1,'Y'],[2,'X'],[4,'B'],[8,'A'],[64,'R'],[128,'ZR'],[512,'plus'],[1024,'stick']],BOUTONS_G=[[1,'bas'],[2,'haut'],[4,'droite'],[8,'gauche'],[64,'L'],[128,'ZL'],[256,'moins'],[2048,'stick']];
+// Mode simple (rapport 0x3f) : la manette y revient parfois toute seule. Elle n'envoie plus ses capteurs, mais ses boutons restent lisibles.
+// Ils sont donnés comme si on la tenait couchée ; on les remet debout.
+const SIMPLE_D=[[1,'A'],[2,'X'],[4,'B'],[8,'Y'],[512,'plus'],[2048,'stick']],SIMPLE_G=[[1,'gauche'],[2,'bas'],[4,'haut'],[8,'droite'],[256,'moins'],[1024,'stick']];
 export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{},surEtat=()=>{},surBrut=()=>{},surJournal=()=>{},surBouton=()=>{}}){
   const M={G:null,D:null};
   const envoyer=async(m,id,octets)=>{m.n=(m.n+1)&15;try{await m.app.sendReport(id,new Uint8Array([m.n,...octets]));m.echecs=0;return true}catch(e){m.echecs++;m.erreurs++;return false}};
@@ -50,7 +53,11 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
   const lire=(m,ev)=>{
     const v=ev.data,now=performance.now();m.types[ev.reportId]=(m.types[ev.reportId]||0)+1;surBrut(m.main,ev.reportId,v);
     if(ev.reportId===0x21&&v.byteLength>14)m.reponse=v.getUint8(13);
-    if(ev.reportId===0x3f)m.vu3f=now;
+    if(ev.reportId===0x3f){
+      m.vu3f=now;if(v.byteLength<3)return;const g=m.main==='G',b=v.getUint8(0)|v.getUint8(1)<<8,neufs=b&~(m.boutons3f||0),h=v.getUint8(2);m.boutons3f=b;
+      const a=(h+(g?2:6))%8*Math.PI/4;m.manche3f=h<8?[Math.sin(a),Math.cos(a)]:null;
+      for(const[k,nom]of g?SIMPLE_G:SIMPLE_D)if(neufs&k)surBouton(nom,m.main);return;
+    }
     if(ev.reportId!==0x30||v.byteLength<48)return;
     if(!v.getInt16(12,true)&&!v.getInt16(14,true)&&!v.getInt16(16,true))m.vides++;else m.vides=0;
     // Joystick : deux valeurs de 12 bits. Le centre et la course sont appris tout seuls, ils changent d'une manette à l'autre.
@@ -113,7 +120,7 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
     // plus grande poussée sentie par cette main depuis l'instant t0 (en g), ou null si la manette n'envoie pas assez
     pic(c,t0){if(!this.actif(c)||!M[c].un)return null;let p=0,n=0;for(let i=M[c].fs.length-1;i>=0&&M[c].fs[i][0]>=t0;i--){n++;p=Math.max(p,M[c].fs[i][1])}return n>=6?p:null},
     // joystick : x vers la droite, y vers le haut, de -1 à 1. Celui des deux qui est poussé.
-    joystick(){let r=[0,0],l=0;for(const c of['G','D'])if(this.actif(c)){const j=M[c].manche,n=lon(j.x,j.y);if(n>l){l=n;r=[j.x,j.y]}}return r},
+    joystick(){let r=[0,0],l=0;for(const c of['G','D'])if(this.actif(c)){const j=M[c].manche,n=lon(j.x,j.y);if(n>l){l=n;r=[j.x,j.y]}}else{const m=M[c];if(!l&&m&&m.manche3f&&performance.now()-m.vu3f<3000)r=m.manche3f}return r},
     async vibrer(c,ms=90,force=.6,f=160){const m=M[c];if(!m||!m.pret)return;const v=vibre(f,force);await envoyer(m,0x10,[...v,...v]);clearTimeout(m.fin);m.fin=setTimeout(()=>envoyer(m,0x10,[...NEUTRE,...NEUTRE]),ms)}
   };
 }

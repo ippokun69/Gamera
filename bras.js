@@ -1,4 +1,4 @@
-import {creerProfondeur} from './profondeur.js?v=102';
+import {creerProfondeur} from './profondeur.js?v=103';
 // Avant-bras mesuré par la Joy-Con ET la caméra. La manette, serrée dans la main, tourne avec l'avant-bras : son gyroscope et
 // la pesanteur donnent sa direction dans l'espace. L'image montre cette même direction à plat (gauche-droite, haut-bas).
 // En comparant les deux en continu, on trouve comment la manette est tenue et où est la caméra ; la profondeur s'en déduit.
@@ -65,6 +65,8 @@ export function creerBras({retard=60}={}){
     },
     // direction estimée à l'instant t, ou null si la manette n'a rien envoyé récemment
     direction(t){if(!u||!debut)return null;const h=a(t-retard);return h?dir(h.q):null},
+    // la main part-elle ? de 0 (posée) à 1 : vitesse de rotation et poussée des 80 dernières millisecondes
+    vivacite(){const n=H.length-1;if(n<4)return 0;let i=n,f=0;while(i>0&&H[n].t-H[i].t<80){f=Math.max(f,H[i].f);i--}const a=H[n].q,b=H[i].q,c=Math.min(1,Math.abs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3])),w=2*Math.acos(c)/Math.max(.02,(H[n].t-H[i].t)/1000);return borne(Math.max((w-2)/6,(f-.4)/1.2),0,1)},
     figer(){qRef=q},
     orienter(v){if(!q||!qRef)return v;const c=Math.cos(psi),s=Math.sin(psi),w=[v[0]*c+v[2]*s,v[0]*s-v[2]*c,v[1]],r=tourner(mul(q,inv(qRef)),w);return[c*r[0]+s*r[1],r[2],s*r[0]-c*r[1]]},
     get ecart(){return err},get axe(){return u},get cap(){return psi},get obs(){return obs.length},get tEstime(){return H.length?H[H.length-1].t:0},

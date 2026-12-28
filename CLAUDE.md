@@ -30,6 +30,7 @@ En ligne : https://ippokun69.github.io/Gamera/ (GitHub Pages, branche `main`). P
 - `detection.js` + `ia.js` (worker) : MediaPipe. `seconde.js`, `fusion3d.js`, `profondeur.js` : deuxième caméra et profondeur.
 - `arbitre.js` : avec une Joy-Con, une poussée sentie est un coup et l'image donne le nom ; petite file d'attente. Le départ commun joué pendant l'hésitation est `hesiter` dans `acteur.js`. Sans Joy-Con, rien de tout ça ne joue : c'est `depart.js` (petit réseau) qui devine le départ à l'image, et `sentir` dans `acteur.js` qui avance le poing puis le ramène en douceur. Animation seulement, jamais un coup compté. `ecole.js` : « Entraîner l'IA » (`B.ecole` dans `duel.js` : l'adversaire ne riposte pas).
 - `coups.js` : trouve les gestes et les juge avec `reseau.js` (deux réseaux : « est-ce un coup ? », « lequel ? »). `adapte.js` : s'ajuste au joueur, avec garde-fou. Il apprend en combat ; ce qu'il retient reste dans le navigateur du joueur.
+- `calme.js` : filtre du personnage libre (« Moi en 3D », fin de combat) : il ne va vite que si l'image a vraiment bougé. Affichage seulement, jamais en combat.
 - `avatar.js`, `modele.js`, `acteur.js`, `animations*.js`, `poses-boxe.js`, `film.js`, `bras.js`, `aimant.js`, `dosage.js`, `ring.js` : personnages 3D, animations, bras du joueur, caméra du ring.
 - `poing.js` + `mains.js` (worker) : essais de « Moi en 3D », poing regardé et coup reconnu.
 - `joycon.js` (WebHID), `navigation.js` (menus à la Joy-Con), `sons.js`, `partie.js` (enregistre les points d'un combat ; le joueur choisit de l'envoyer).
