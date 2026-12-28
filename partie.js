@@ -8,16 +8,23 @@ export function creerParties({coffre}){
   const T=()=>Math.round(performance.now()-t0);
   return{
     get active(){return!!P},
-    commencer(infos){t0=performance.now();vuF=vuD=vuA=null;P={format:'gamera-partie-1',date:new Date().toISOString(),...infos,points:POINTS,images:[],gestes:[],evts:[],impacts:[]}},
+    // mains : les points du poing en plus ; brut : les capteurs des Joy-Con, une mesure sur deux (« Entraîner l'IA »)
+    commencer(infos,complet=false){t0=performance.now();vuF=vuD=vuA=null;P={format:'gamera-partie-1',date:new Date().toISOString(),...infos,points:complet?[...POINTS,17,18,19,20,21,22]:POINTS,...(complet?{demandes:[],imu:[],masques:[]}:{}),images:[],gestes:[],evts:[],impacts:[]}},
     // t : l'heure de l'image de la caméra. Une image sans joueur est notée aussi : on saura quand le suivi l'a perdu.
-    image(t,p){if(!P||P.images.length>9000)return;const f=[Math.round(t-t0)];if(p){for(const i of POINTS){const q=p.points[i];f.push(r3(q.x),r3(q.y),Math.round(q.v*100))}if(p.monde)for(const i of MONDE){const q=p.monde[i];f.push(r3(q.x),r3(q.y),r3(q.z))}}P.images.push(f)},
+    image(t,p){if(!P||P.images.length>(P.demandes?14000:9000))return;const f=[Math.round(t-t0)];if(p){for(const i of P.points){const q=p.points[i];f.push(r3(q.x),r3(q.y),Math.round(q.v*100))}if(p.monde)for(const i of MONDE){const q=p.monde[i];f.push(r3(q.x),r3(q.y),r3(q.z))}}P.images.push(f)},
     // [décidé à, pic à, main, vitesse, note, étendue, autre main, coup deviné, rapide ?, joué ?, ouverture montrée]
     geste(x,vite,joue,ouv){if(P&&P.gestes.length<4000)P.gestes.push([T(),Math.round(x.g[0].t-t0),x.bras,+x.pic.toFixed(1),+(x.net||0).toFixed(2),+(x.etendue||0).toFixed(2),+(x.accompagne||0).toFixed(2),x.proche,vite?1:0,joue?1:0,...(ouv?[ouv]:[])])},
+    // un coup décidé par la Joy-Con : [joué à, poussée à, main, nom]
+    decide(p,type){if(!P)return;(P.decides=P.decides||[]).push([T(),Math.round(p.t-t0),p.bras,type]);if(p.x){const t=Math.round(p.x.g[0].t-t0),g=P.gestes.findLast(g=>g[1]===t&&g[2]===p.bras);if(g)g[9]=1}},
+    demande(d){if(P&&P.demandes)P.demandes.push({...d,t:d.t.map(t=>Math.round(t-t0)),vus:d.vus.map(v=>[v[0],v[1],Math.round(v[2]-t0),...v.slice(3)])})},
+    imu(c,t,b){if(P&&P.imu&&(P.pair=!P.pair)&&P.imu.length<120000)P.imu.push([Math.round(t-t0),c==='G'?0:1,...b])},
+    masque(t,v){if(P&&P.masques)P.masques.push([Math.round(t-t0),v])},
+    get complet(){return!!(P&&P.demandes)},
     impact(c,f){if(P)P.impacts.push([T(),c,+f.toFixed(1)])},
     suivre(B){if(!P)return;const f=B.frappe,d=B.dernier,a=B.derAtt;if(f&&f!==vuF){vuF=f;P.evts.push([T(),'coup',f.cote<0?'G':'D',f.type])}if(d&&d!==vuD){vuD=d;P.evts.push([T(),'resultat',d.cote<0?'G':'D',d.quoi])}if(a&&a!==vuA){vuA=a;P.evts.push([T(),'attaque',a.type,a.quoi])}},
     // renvoie l'étude rapide faite sur place, ou null si le combat était trop court
     async finir(bilan){
-      const p=P;P=null;if(!p||p.images.length<60)return null;Object.assign(p,{bilan,duree:Math.round(performance.now()-t0)});
+      const p=P;P=null;if(!p||p.images.length<60)return null;delete p.pair;Object.assign(p,{bilan,duree:Math.round(performance.now()-t0)});
       const vifs=p.gestes.filter(g=>g[3]>=4.6),un=[];for(const g of vifs){const m=un.find(u=>u[2]===g[2]&&Math.abs(u[1]-g[1])<270);if(m){if(g[9])m[9]=1}else un.push([...g])}
       const joues=un.filter(g=>g[9]).length,perdues=p.images.filter(f=>f.length===1).length/p.images.length,ecarts=p.images.slice(1).map((f,i)=>f[0]-p.images[i][0]).sort((a,b)=>a-b);
       p.etude={vifs:un.length,joues,perdues:+perdues.toFixed(3),suivis:+(p.images.length*1000/Math.max(1,p.images.at(-1)[0]-p.images[0][0])).toFixed(1),pire:ecarts[Math.floor(ecarts.length*.97)]||0};

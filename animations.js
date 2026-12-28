@@ -1,6 +1,6 @@
 // Lecteur des vraies animations de boxe : image par image, au ralenti, en miroir.
-import {IMPACT} from './coach.js?v=100';
-import {IPS,POINTS,CLIPS,DONNEES} from './animations-boxe.js?v=100';
+import {IMPACT} from './coach.js?v=101';
+import {IPS,POINTS,CLIPS,DONNEES} from './animations-boxe.js?v=101';
 const D=(()=>{const s=atob(DONNEES),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new Int16Array(u.buffer)})(),N=POINTS.length;
 const autre=n=>n.length===2&&/[GD]$/.test(n)?n[0]+(n[1]==='G'?'D':'G'):n;
 export{CLIPS};
