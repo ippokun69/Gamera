@@ -97,21 +97,35 @@ let aGarder=0;const garderVite=async()=>{if(!aGarder)return;clearTimeout(aGarder
 const garder=()=>{clearTimeout(aGarder);aGarder=setTimeout(garderVite,700)};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)garderVite()});
 /* ---------- squelette ---------- */
-const charger=async()=>{const m=$('modele').value;if(PL&&modeleCharge===m)return;const v=await import(MP.bibli),fs=await v.FilesetResolver.forVisionTasks(MP.wasm);PL?.close?.();const o=d=>({baseOptions:{modelAssetPath:MP.modele(m),delegate:d},runningMode:'VIDEO',numPoses:3,minPoseDetectionConfidence:.4,minPosePresenceConfidence:.4,minTrackingConfidence:.4});try{PL=await v.PoseLandmarker.createFromOptions(fs,o('GPU'))}catch(e){PL=await v.PoseLandmarker.createFromOptions(fs,o('CPU'))}modeleCharge=m};
-let horo=0;const detecter=()=>{horo=Math.max(horo+1,performance.now());const r=PL.detectForVideo(V,horo);return(r.landmarks||[]).map((l,i)=>({P:l.map(q=>[q.x,q.y,q.visibility??1]),W:(r.worldLandmarks[i]||l).map(q=>[q.x,q.y,q.z])}))};
+// Une erreur de réseau ou de carte graphique ne doit pas obliger à recharger la page : on réessaie, par un autre serveur, puis sur le processeur.
+let surProcesseur=false,outil_=null;const etapes=async(quoi,f)=>{try{return await f()}catch(e){const x=new Error(quoi+' : '+(e&&e.message||e&&e.type||e));x.quoi=quoi;throw x}};
+const sources=()=>self.__iaTest?[[MP.bibli,MP.wasm]]:[0,1,2].map(n=>{const u=t=>n===1?t.replace('cdn.jsdelivr.net/npm','unpkg.com'):t;return[u(MP.bibli)+(n===2?'?essai='+Date.now():''),u(MP.wasm)]});
+const charger=async()=>{const m=$('modele').value;if(PL&&modeleCharge===m)return;const ancien=PL;PL=null;modeleCharge='';try{ancien?.close?.()}catch(e){}
+  if(!outil_){let der;for(const[b,w]of sources())try{const v=await etapes('outil',()=>import(b)),fs=await etapes('outil',()=>v.FilesetResolver.forVisionTasks(w));outil_={v,fs};await creerPL(m);return}catch(e){der=e;outil_=null;console.warn('[détection]',b,e)}throw der}
+  await creerPL(m)};
+const creerPL=async m=>{const{v,fs}=outil_,o=d=>({baseOptions:{modelAssetPath:MP.modele(m),delegate:d},runningMode:'VIDEO',numPoses:3,minPoseDetectionConfidence:.4,minPosePresenceConfidence:.4,minTrackingConfidence:.4});let der;
+  for(const d of surProcesseur?['CPU','CPU']:['GPU','CPU','CPU'])try{PL=await v.PoseLandmarker.createFromOptions(fs,o(d));modeleCharge=m;return}catch(e){der=e;console.warn('[détection]',d,e);await new Promise(r=>setTimeout(r,400))}
+  const x=new Error('modèle : '+(der&&der.message||der));x.quoi='modele';throw x};
+let horo=0;const lireImage=()=>{horo=Math.max(horo+1,performance.now());const r=PL.detectForVideo(V,horo);return(r.landmarks||[]).map((l,i)=>({P:l.map(q=>[q.x,q.y,q.visibility??1]),W:(r.worldLandmarks[i]||l).map(q=>[q.x,q.y,q.z])}))};
+// l'image doit être prête ; après une erreur l'outil est inutilisable : on en refait un, sur le processeur
+const imagePrete=async()=>{for(let k=0;k<60&&V.readyState<2;k++)await new Promise(r=>setTimeout(r,50));if(V.readyState<2||!V.videoWidth){const x=new Error('image pas prête');x.quoi='image';throw x}};
+const detecter=async()=>{if(V.readyState<2)await imagePrete();try{return lireImage()}catch(e){console.warn('[détection]',e);surProcesseur=true;try{PL?.close?.()}catch(x){}PL=null;modeleCharge='';outil_=null;await charger();return etapes('lecture',async()=>lireImage())}};
+const RAISON={outil:'L’outil de détection n’a pas pu être téléchargé. Vérifie ta connexion, ou un bloqueur de publicité.',modele:'Le modèle de détection n’a pas pu se charger. Vérifie ta connexion, ou choisis une autre précision.',image:'L’image de la vidéo n’était pas encore prête.',lecture:'La détection a échoué sur cette image.'};
+const panne=e=>{attendre(null);$('sNom').textContent=(RAISON[e.quoi]||'La détection s’est arrêtée.')+` (${String(e.message||e).slice(0,140)})`;$('reessayer').hidden=false;console.warn(e)};
 const centre=P=>[(P[11][0]+P[12][0]+P[23][0]+P[24][0])/4,(P[11][1]+P[12][1]+P[23][1]+P[24][1])/4],grandeur=P=>lon((P[11][0]+P[12][0]-P[23][0]-P[24][0])/2,(P[11][1]+P[12][1]-P[23][1]-P[24][1])/2);
 // la personne suivie : la plus proche de la dernière position connue ; au départ, celle choisie, sinon la plus grande
 const suivre=l=>{if(!l.length)return null;if(!cible)return l.sort((a,b)=>grandeur(b.P)-grandeur(a.P))[0];const d=l.map(q=>{const c=centre(q.P);return[lon(c[0]-cible[0],c[1]-cible[1]),q]}).sort((a,b)=>a[0]-b[0])[0];return d[0]<.3?d[1]:null};
 const attendre=(t,v)=>{$('attente').hidden=t==null;if(t!=null){$('aTexte').textContent=t;$('aBarre').value=v||0}};
-const apercu=async()=>{if(occupe||!video)return;occupe=true;try{attendre('Chargement de la détection…',0);await charger();vus=detecter();vusT=temps();attendre(null);dessiner()}catch(e){attendre(null);$('sNom').textContent='La détection n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.';console.warn(e)}occupe=false};
+const apercu=async()=>{if(occupe||!video)return;occupe=true;try{attendre('Chargement de la détection…',0);await charger();vus=await detecter();vusT=temps();$('reessayer').hidden=true;$('sNom').textContent=`${taille[0]}×${taille[1]} · ${heure(duree)}`;attendre(null);dessiner()}catch(e){panne(e)}occupe=false};
+$('reessayer').onclick=()=>{$('reessayer').hidden=true;apercu()};
 $('analyser').onclick=async()=>{
   if(occupe||!video)return;const[a,b]=bornes,ici_=c=>c.t>=a&&c.t<=b;if(C.some(c=>ici_(c)&&(c.etat==='valide'||c.retouche))&&!confirm('Refaire l’analyse de ce passage efface les coups que tu y as validés. Continuer ?'))return;
   occupe=analyse_=true;arret=false;jouer(false);$('analyser').disabled=true;const dep=cible&&[...cible],F0=F,C0=C,N_=[];
   try{attendre('Chargement de la détection…',0);await charger();const ec=1000/+$('ips').value,Q_=morceaux(a,b).flatMap(([c,d])=>Array.from({length:Math.floor((d-c)/ec)+1},(_,k)=>c+k*ec)),N=Math.max(1,Q_.length-1),t0=performance.now();let perdu=0;
-    for(let k=0;k<Q_.length&&!arret;k++){const t=Q_[k];if(k&&t-Q_[k-1]>2000)cible=dep&&[...dep];await seek(t/1000);const q=suivre(detecter());if(q){perdu=0;cible=centre(q.P);N_.push({t:Math.round(t),P:q.P,W:q.W})}else if(++perdu>30)cible=null;
+    for(let k=0;k<Q_.length&&!arret;k++){const t=Q_[k];if(k&&t-Q_[k-1]>2000)cible=dep&&[...dep];await seek(t/1000);const q=suivre(await detecter());if(q){perdu=0;cible=centre(q.P);N_.push({t:Math.round(t),P:q.P,W:q.W})}else if(++perdu>30)cible=null;
       if(k%4===0){const r=(performance.now()-t0)/(k+1)*(N-k)/1000;attendre(`Analyse ${Math.round(100*k/N)} %${k>12?`, encore ${r>90?Math.round(r/60)+' min':Math.max(1,Math.round(r))+' s'}`:''}`,k/N);dessiner(t,N_.at(-1));await new Promise(r=>setTimeout(r))}}
     cible=dep;const fini=arret&&N_.length?N_.at(-1).t:b;if(N_.length<10){attendre(null);$('s1').open=true;$('sNom').textContent='Personne n’a été trouvé. Choisis un passage où tout le buste est visible.'}else{F=[...F0.filter(f=>f.t<a||f.t>fini),...N_].sort((p,q)=>p.t-q.t);C=C0.filter(c=>c.t<a||c.t>fini);annuler=[];calculer();proposer(a,fini);montrer();choisir(C.find(c=>c.t>=a&&c.t<=fini)||null);garder()}
-  }catch(e){console.warn(e);$('sNom').textContent='L’analyse s’est arrêtée : '+(e.message||e)}
+  }catch(e){panne(e)}
   attendre(null);occupe=analyse_=false;$('analyser').disabled=false;
 };
 $('arreter').onclick=()=>{arret=true};
