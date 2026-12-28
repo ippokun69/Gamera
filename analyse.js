@@ -2,11 +2,11 @@
 // Tout se passe dans le navigateur. Le fichier enregistré contient des points et des noms de coups, jamais la vidéo.
 import {BASE as MP} from './detection.js?v=95';
 import {creerCoups,NOMS} from './coups.js?v=95';
-const $=id=>document.getElementById(id),lon=Math.hypot,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),V=$('video'),T=$('toile'),x=T.getContext('2d'),PI=$('piste'),px=PI.getContext('2d'),V3=$('v3'),x3=V3.getContext('2d');
+const $=id=>document.getElementById(id),lon=Math.hypot,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),V=$('video'),T=$('toile'),x=T.getContext('2d'),PI=$('piste'),pf=PI.getContext('2d'),fond=document.createElement('canvas'),px=fond.getContext('2d'),V3=$('v3'),x3=V3.getContext('2d');
 const TYPES=[['direct-tete','Direct tête'],['direct-corps','Direct corps'],['crochet-tete','Crochet tête'],['crochet-corps','Crochet corps'],['uppercut','Uppercut tête'],['uppercut-corps','Uppercut corps'],['garde','Garde'],['esquive','Esquive'],['blocage','Blocage']],NOM=Object.fromEntries(TYPES);
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]],PTS=[0,11,12,13,14,15,16,23,24,25,26,27,28],ECHANGE={11:12,13:14,15:16,23:24,25:26,27:28,7:8,2:5};for(const k of Object.keys(ECHANGE))ECHANGE[ECHANGE[k]]=+k;
 const estGauche=i=>i%2===1&&i>10;
-let nom='',cle='',taille=[960,540],duree=0,bornes=[0,0],J=[],X=[],F=[],C=[],choisi=null,cible=null,vus=[],lecture=false,boucle=false,vit=1,tNu=0,arret=false,occupe=false,annuler=[],zoom=null,PL=null,modeleCharge='',courbes=null,video=false;
+let nom='',cle='',taille=[960,540],duree=0,bornes=[0,0],J=[],X=[],F=[],C=[],choisi=null,cible=null,vus=[],vusT=-1,lecture=false,boucle=false,vit=1,tNu=0,arret=false,occupe=false,annuler=[],zoom=null,PL=null,modeleCharge='',courbes=null,video=false;
 /* ---------- temps : celui de la vidéo, ou une horloge simple quand on a repris un travail sans sa vidéo ---------- */
 const temps=()=>video?V.currentTime*1000:tNu;
 // J : passages jetés [début, fin]. serre/ouvre : du temps de la vidéo au temps gardé, et retour
@@ -14,7 +14,7 @@ const serre=t=>{let r=t;for(const[a,b]of J)if(t>a)r-=Math.min(t,b)-a;return r},o
 const morceaux=(a,b)=>{const l=[];for(const[c,d]of J){if(d<=a||c>=b)continue;if(c>a)l.push([a,c]);a=Math.max(a,d)}if(b-a>1)l.push([a,b]);return l.filter(m=>m[1]-m[0]>60)};
 const aller=t=>{t=borne(t,0,duree);const j=jete(t);if(j)t=t<temps()&&j[0]>0||j[1]>=duree?Math.max(0,j[0]-20):j[1];if(video)V.currentTime=t/1000;else tNu=t;dessiner(t)};
 const indice=t=>{let a=0,b=F.length-1;if(b<0)return-1;while(b-a>1){const m=(a+b)>>1;F[m].t<=t?a=m:b=m}return Math.abs(F[a].t-t)<=Math.abs(F[b].t-t)?a:b};
-const jouer=on=>{lecture=on;$('lire').textContent=on?'Pause':'Lire';if(video){V.playbackRate=vit;on?V.play().catch(()=>{lecture=false}):V.pause()}};
+const jouer=on=>{const lisait=lecture;lecture=on;$('lire').textContent=on?'Pause':'Lire';if(video){V.playbackRate=vit;on?V.play().catch(()=>{lecture=false}):V.pause()}if(!on&&lisait&&!occupe){dessiner();if(video&&!F.length)apercu()}};
 const pas=k=>{jouer(false);if(F.length){const i=borne(indice(temps())+k,0,F.length-1);aller(F[i].t)}else aller(temps()+k*33)};
 const seek=s=>new Promise(ok=>{const fin=()=>{clearTimeout(z);V.removeEventListener('seeked',fin);ok()},z=setTimeout(fin,1500);V.addEventListener('seeked',fin);V.currentTime=s});
 /* ---------- ouvrir ---------- */
@@ -41,7 +41,7 @@ const centre=P=>[(P[11][0]+P[12][0]+P[23][0]+P[24][0])/4,(P[11][1]+P[12][1]+P[23
 // la personne suivie : la plus proche de la dernière position connue ; au départ, celle choisie, sinon la plus grande
 const suivre=l=>{if(!l.length)return null;if(!cible)return l.sort((a,b)=>grandeur(b.P)-grandeur(a.P))[0];const d=l.map(q=>{const c=centre(q.P);return[lon(c[0]-cible[0],c[1]-cible[1]),q]}).sort((a,b)=>a[0]-b[0])[0];return d[0]<.3?d[1]:null};
 const attendre=(t,v)=>{$('attente').hidden=t==null;if(t!=null){$('aTexte').textContent=t;$('aBarre').value=v||0}};
-const apercu=async()=>{if(occupe||!video)return;occupe=true;try{attendre('Chargement de la détection…',0);await charger();vus=detecter();attendre(null);dessiner()}catch(e){attendre(null);$('sNom').textContent='La détection n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.';console.warn(e)}occupe=false};
+const apercu=async()=>{if(occupe||!video)return;occupe=true;try{attendre('Chargement de la détection…',0);await charger();vus=detecter();vusT=temps();attendre(null);dessiner()}catch(e){attendre(null);$('sNom').textContent='La détection n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.';console.warn(e)}occupe=false};
 $('analyser').onclick=async()=>{
   if(occupe||!video)return;const[a,b]=bornes,ici_=c=>c.t>=a&&c.t<=b;if(C.some(c=>ici_(c)&&(c.etat==='valide'||c.retouche))&&!confirm('Refaire l’analyse de ce passage efface les coups que tu y as validés. Continuer ?'))return;
   occupe=true;arret=false;jouer(false);$('analyser').disabled=true;const dep=cible&&[...cible],F0=F,C0=C,N_=[];
@@ -109,15 +109,21 @@ $('jeter').onclick=()=>jeter([[...bornes]]);$('que').onclick=()=>jeter([[0,borne
 $('oublier').onclick=()=>{jouer(false);retenir();effacer(...bornes);refaire()};$('defait').onclick=()=>defaire();
 $('marqueT').onclick=()=>{bornes=[0,duree];maj()};$('miroir').onchange=()=>{if(F.length){calculer();proposer();choisi=null;garder();maj()}};$('modele').onchange=()=>{if(!F.length)apercu()};
 /* ---------- image et squelette ---------- */
-const ajuster=()=>{const s=$('scene').getBoundingClientRect(),k=Math.min(s.width/taille[0],s.height/taille[1]),d=Math.min(2,devicePixelRatio||1);T.style.width=taille[0]*k+'px';T.style.height=taille[1]*k+'px';T.width=Math.round(taille[0]*k*d);T.height=Math.round(taille[1]*k*d);const p=PI.getBoundingClientRect();if(p.width){PI.width=Math.round(p.width*d);PI.height=Math.round(p.height*d)}dessiner()};
+const ajuster=()=>{const s=$('scene').getBoundingClientRect(),k=Math.min(s.width/taille[0],s.height/taille[1]),d=Math.min(2,devicePixelRatio||1);for(const e of[T,V]){e.style.width=taille[0]*k+'px';e.style.height=taille[1]*k+'px'}V.style.visibility=video?'visible':'hidden';T.width=Math.round(taille[0]*k*d);T.height=Math.round(taille[1]*k*d);const p=PI.getBoundingClientRect();if(p.width){PI.width=Math.round(p.width*d);PI.height=Math.round(p.height*d)}dessiner()};
 new ResizeObserver(()=>{if(!$('bas').hidden)ajuster()}).observe($('scene'));addEventListener('resize',()=>{if(!$('bas').hidden){ajuster();maj()}});
 const couleur=i=>i>10?(estGauche(i)!==$('miroir').checked?'#4FB3FF':'#FF6B6B'):'#fff';
 const squelette=(P,fort=true)=>{const w=T.width,h=T.height,u=Math.max(1,h/540);x.lineCap='round';x.globalAlpha=fort?1:.45;for(const[a,b]of OS){if(P[a][2]<.25||P[b][2]<.25)continue;x.strokeStyle=a%2===b%2?couleur(a):'#E7ECF6';x.lineWidth=4*u;x.beginPath();x.moveTo(P[a][0]*w,P[a][1]*h);x.lineTo(P[b][0]*w,P[b][1]*h);x.stroke()}for(const i of PTS){x.fillStyle=prise&&prise.i===i?'#FFD23F':couleur(i);x.beginPath();x.arc(P[i][0]*w,P[i][1]*h,(i===15||i===16?8:5.5)*u,0,7);x.fill();x.strokeStyle='#090D1A';x.lineWidth=1.5*u;x.stroke()}x.globalAlpha=1};
 let prise=null;
-const dessiner=(t=temps(),direct=null)=>{x.fillStyle='#0C1122';x.fillRect(0,0,T.width,T.height);if(video)try{x.drawImage(V,0,0,T.width,T.height)}catch(e){}
-  if(direct)squelette(direct.P);else if(F.length){const f=F[indice(t)];if(f&&Math.abs(f.t-t)<250)squelette(f.P)}else for(const q of vus){const c=centre(q.P),lui=cible?lon(c[0]-cible[0],c[1]-cible[1])<.02:q===[...vus].sort((a,b)=>grandeur(b.P)-grandeur(a.P))[0];squelette(q.P,lui)}
-  $('temps').textContent=`${heure(serre(t))} / ${heure(garde())}`;frise(t);dessiner3(t)};
-V.addEventListener('seeked',()=>{if(!occupe)dessiner()});
+// La vidéo s'affiche elle-même, sous la toile : ici on ne dessine que le squelette. « leger », pendant la lecture : la frise ne bouge que sa tête.
+// tImage : le moment de l'image vraiment affichée, pour que le squelette colle à elle.
+let tImage=-1,der3=-1;if('requestVideoFrameCallback' in V){const suivre_=(n,m)=>{tImage=m.mediaTime*1000;V.requestVideoFrameCallback(suivre_)};V.requestVideoFrameCallback(suivre_)}
+const dessiner=(t=temps(),direct=null,leger=false)=>{x.clearRect(0,0,T.width,T.height);const ts=leger&&video&&Math.abs(tImage-t)<200?tImage:t;
+  if(direct)squelette(direct.P);else if(F.length){const f=F[indice(ts)];if(f&&Math.abs(f.t-ts)<250)squelette(f.P)}
+  // avant l'analyse, le squelette n'est connu que pour l'image où il a été cherché
+  else if(!leger&&Math.abs(vusT-t)<20){const lui=suivre([...vus]);for(const q of vus)squelette(q.P,q===lui)}
+  const h=`${heure(serre(t))} / ${heure(garde())}`;if($('temps').textContent!==h)$('temps').textContent=h;
+  if(!leger){frise(t);dessiner3(t)}else{tete(t);const i=F.length?indice(ts):-1;if(i!==der3){der3=i;dessiner3(ts)}}};
+let tApercu=0;V.addEventListener('seeked',()=>{if(occupe)return;dessiner();clearTimeout(tApercu);if(!F.length&&!lecture)tApercu=setTimeout(()=>{if(!F.length&&!lecture)apercu()},250)});
 const ici=e=>{const r=T.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
 T.addEventListener('pointerdown',e=>{const[a,b]=ici(e);if(!F.length){const q=vus.map(q=>{const c=centre(q.P);return[lon(c[0]-a,c[1]-b),c]}).sort((m,n)=>m[0]-n[0])[0];if(q&&q[0]<.3){cible=q[1];dessiner()}else apercu();return}
   jouer(false);const n=indice(temps()),P=F[n].P,r=T.getBoundingClientRect();let m=null;for(const i of PTS){const d=lon((P[i][0]-a)*r.width,(P[i][1]-b)*r.height);if(d<22&&(!m||d<m[0]))m=[d,i]}if(!m)return;
@@ -140,8 +146,10 @@ const HAUT={regle:18,coups:32,noms:51,bas:52},H_=190,clips=()=>{const p=[...new 
 const court=t=>{const h=Math.floor(t/3600000),m=Math.floor(t/60000)%60,q=Math.floor(t/1000)%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(q).padStart(2,'0')};
 /* vignettes : une deuxième lecture de la même vidéo, une image à la fois, seulement pour ce qui est affiché */
 const V2=document.createElement('video');V2.muted=true;V2.preload='auto';const vignettes=new Map();let file=[],enVue=false;
-const vignette=async()=>{if(enVue||!video||!file.length||occupe)return;enVue=true;try{while(file.length&&!occupe){const t=file.shift();if(vignettes.has(t))continue;if(V2.src!==V.src){V2.src=V.src;await new Promise(ok=>{V2.onloadeddata=ok;setTimeout(ok,6000)})}await new Promise(ok=>{const z=setTimeout(ok,1500);V2.onseeked=()=>{clearTimeout(z);ok()};V2.currentTime=t/1000});const c=document.createElement('canvas');c.height=90;c.width=Math.max(20,Math.round(90*taille[0]/taille[1]));c.getContext('2d').drawImage(V2,0,0,c.width,c.height);vignettes.set(t,c);if(vignettes.size>400)vignettes.delete(vignettes.keys().next().value);if(!lecture)frise()}}catch(e){}enVue=false};
-const frise=(t=temps())=>{if($('bas').hidden)return;const w=PI.width,h=PI.height,d=h/H_,hb=h-HAUT.bas*d;px.fillStyle='#0C1122';px.fillRect(0,0,w,h);const[fa,fb]=fenetre();
+const vignette=async()=>{if(enVue||!video||!file.length||occupe)return;enVue=true;try{while(file.length&&!occupe){const t=file.shift();if(vignettes.has(t))continue;if(V2.src!==V.src){V2.src=V.src;await new Promise(ok=>{V2.onloadeddata=ok;setTimeout(ok,6000)})}await new Promise(ok=>{const z=setTimeout(ok,1500);V2.onseeked=()=>{clearTimeout(z);ok()};V2.currentTime=t/1000});const c=document.createElement('canvas');c.height=90;c.width=Math.max(20,Math.round(90*taille[0]/taille[1]));c.getContext('2d').drawImage(V2,0,0,c.width,c.height);vignettes.set(t,c);if(vignettes.size>400)vignettes.delete(vignettes.keys().next().value);frise();if(lecture)await new Promise(ok=>setTimeout(ok,200))}}catch(e){}enVue=false};
+// la tête de lecture, posée sur la frise déjà dessinée
+const tete=t=>{const h=PI.height,d=h/H_,u=X_(t);pf.drawImage(fond,0,0);pf.fillStyle='#fff';pf.fillRect(u-d,0,2*d,h);pf.beginPath();pf.moveTo(u-7*d,0);pf.lineTo(u+7*d,0);pf.lineTo(u,10*d);pf.fill()};
+const frise=(t=temps())=>{if($('bas').hidden)return;const w=PI.width,h=PI.height,d=h/H_,hb=h-HAUT.bas*d;if(fond.width!==w||fond.height!==h){fond.width=w;fond.height=h}px.fillStyle='#0C1122';px.fillRect(0,0,w,h);const[fa,fb]=fenetre();
   // règle des temps
   px.textBaseline='middle';px.font=`600 ${13*d}px 'Barlow Condensed',sans-serif`;px.textAlign='left';const pas_=[200,500,1000,2000,5000,10000,15000,30000,60000,120000,300000,600000,1200000,3600000].find(p=>p/(fb-fa)*w>74*d)||7200000;
   for(let u=Math.ceil(fa/pas_)*pas_;u<=fb;u+=pas_){const a=(u-fa)/(fb-fa)*w;px.fillStyle='rgba(169,180,203,.28)';px.fillRect(a,0,d,HAUT.regle*d);px.fillStyle='#A9B4CB';px.fillText(pas_<1000?(u/1000).toFixed(1).replace('.',',')+' s':court(u),a+4*d,9*d)}
@@ -157,8 +165,7 @@ const frise=(t=temps())=>{if($('bas').hidden)return;const w=PI.width,h=PI.height
   for(const l of combos()){const a=X_(l[0].t),b=X_(l.at(-1).t);if(b<0||a>w)continue;px.strokeStyle=l.includes(choisi)?'#fff':'#B58CFF';px.lineWidth=5*d;px.lineCap='round';px.beginPath();px.moveTo(a,HAUT.coups*d);px.lineTo(b,HAUT.coups*d);px.stroke();px.lineCap='butt'}
   px.textAlign='center';let fin=-1e9;const xs=choisi?X_(choisi.t):-1e9;
   for(const c of C){const a=X_(c.t);if(a<-40||a>w+40)continue;const s=c===choisi;px.fillStyle=COUL[c.etat];px.beginPath();px.arc(a,HAUT.coups*d,(s?9:6.5)*d,0,7);px.fill();if(c.etat==='valide'&&c.angle==null){px.fillStyle='#0C1122';px.beginPath();px.arc(a,HAUT.coups*d,3.2*d,0,7);px.fill();px.fillStyle=COUL[c.etat]}px.fillRect(a-.75*d,HAUT.coups*d,1.5*d,hb-HAUT.coups*d);if(s||a-fin>84*d&&Math.abs(a-xs)>84*d){px.fillStyle=s?'#fff':'#A9B4CB';px.fillText(`${NOM[c.type]} ${c.main==='G'?'g.':'d.'}`,borne(a,42*d,w-42*d),HAUT.noms*d);fin=a}}
-  const u=X_(t);px.fillStyle='#fff';px.fillRect(u-d,0,2*d,h);px.beginPath();px.moveTo(u-7*d,0);px.lineTo(u+7*d,0);px.lineTo(u,10*d);px.fill();
-  const z=$('defile');z.disabled=!zoom;if(zoom&&document.activeElement!==z)z.value=1000*fa/Math.max(1,garde()-(fb-fa))};
+  tete(t);const z=$('defile');z.disabled=!zoom;if(zoom&&document.activeElement!==z)z.value=1000*fa/Math.max(1,garde()-(fb-fa))};
 // zoom : autour de la tête de lecture avec les boutons, autour de la souris avec la molette
 const cadrer=(a,l)=>{const B=garde();if(l>=B)zoom=null;else{l=Math.max(800,l);a=borne(a,0,B-l);zoom=[a,a+l]}frise()},zoomer=(k,c=serre(temps()))=>{const[a,b]=fenetre();if(c<a||c>b)c=(a+b)/2;const l=Math.max(800,(b-a)*k);cadrer(c-(c-a)/(b-a)*l,l)};
 $('zPlus').onclick=()=>zoomer(.5);$('zMoins').onclick=()=>zoomer(2);$('zTout').onclick=()=>{zoom=null;frise()};$('defile').oninput=()=>{const l=zoom?zoom[1]-zoom[0]:garde();cadrer($('defile').value/1000*(garde()-l),l)};
@@ -171,7 +178,7 @@ PI.addEventListener('pointerdown',e=>{jouer(false);const t=T_(e),r=PI.getBoundin
 PI.addEventListener('pointermove',e=>{if(gl)poser(e)});for(const n of['pointerup','pointercancel'])PI.addEventListener(n,()=>{gl=null});
 const lireTemps=s=>{const p=s.trim().replace(',','.').split(/[:hm ]+/).filter(Boolean).map(Number);return p.length&&p.every(n=>n>=0)?p.reduce((a,b)=>a*60+b,0)*1000:null};$('allerA').onchange=()=>{const t=lireTemps($('allerA').value);if(t!=null){jouer(false);aller(ouvre(borne(t,0,garde())));if(zoom)cadrer(serre(temps())-(zoom[1]-zoom[0])/2,zoom[1]-zoom[0])}$('allerA').value='';$('allerA').blur()};
 /* ---------- lecture ---------- */
-let der=0;const tour=n=>{requestAnimationFrame(tour);const dt=Math.min(60,n-der);der=n;if(!lecture||occupe)return;if(!video)tNu+=dt*vit;let t=temps();const jt=jete(t);if(jt){if(jt[1]>=duree-30){jouer(false);aller(jt[0]);return}aller(jt[1]);if(video&&V.paused)V.play().catch(()=>{});return}const l=boucle&&choisi?passage():[0,duree-20];if(t>=l[1]||t<l[0]-60){if(boucle&&choisi){aller(l[0]);if(video&&V.paused)V.play().catch(()=>{});return}jouer(false)}if(zoom){const u=serre(t),d=zoom[1]-zoom[0];if(u<zoom[0]||u>zoom[1])zoom=[u,u+d]}dessiner(t)};requestAnimationFrame(tour);
+let der=0;const tour=n=>{requestAnimationFrame(tour);const dt=Math.min(60,n-der);der=n;if(!lecture||occupe)return;if(!video)tNu+=dt*vit;let t=temps();const jt=jete(t);if(jt){if(jt[1]>=duree-30){jouer(false);aller(jt[0]);return}aller(jt[1]);if(video&&V.paused)V.play().catch(()=>{});return}const l=boucle&&choisi?passage():[0,duree-20];if(t>=l[1]||t<l[0]-60){if(boucle&&choisi){aller(l[0]);if(video&&V.paused)V.play().catch(()=>{});return}jouer(false);return}let page=false;if(zoom){const u=serre(t),d=zoom[1]-zoom[0];if(u<zoom[0]||u>zoom[1]){zoom=[u,u+d];page=true}}if(page)frise(t);dessiner(t,null,true)};requestAnimationFrame(tour);
 $('lire').onclick=()=>jouer(!lecture);$('arr').onclick=()=>pas(-1);$('av').onclick=()=>pas(1);
 // boucle : false, 'coup' ou 'combo'
 const passage=()=>{const l=boucle==='combo'&&comboDe(choisi);return l?[Math.min(...l.map(c=>c.debut)),Math.max(...l.map(c=>c.fin))]:[choisi.debut,choisi.fin]};
