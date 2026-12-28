@@ -28,7 +28,7 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
-**100, en préparation** : le mode Arcade (rage, « Finis-le ! », cinq adversaires et leurs super coups, se relever, note). Et deux essais pour les bras dans « Moi en 3D », sur PC, coupés au départ. « Essai poings » regarde la grosseur et l'orientation des poings ; « Essai coup reconnu » tend le bras quand un direct est reconnu.
+**100** : le mode Arcade (rage, « Finis-le ! », cinq adversaires et leurs super coups, se relever, note). Et deux essais pour les bras dans « Moi en 3D », sur PC, coupés au départ. « Essai poings » regarde la grosseur et l'orientation des poings ; « Essai coup reconnu » tend le bras quand un direct est reconnu.
 
 **99** : « Filmer » dans la page d'analyse, main avant et main arrière, droitier ou gaucher.
 
