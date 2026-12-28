@@ -74,15 +74,16 @@ export function creerCamera(ring){
     debut(){pret=false;intro=0;ko=0;elan=0},
     // un coup qui touche rapproche la caméra un court instant
     choc(f=1){elan=Math.min(1.6,elan+f)},
-    maj(dt,{finKo=0,large=1.78,face=false,chute=0}={}){
+    maj(dt,{finKo=0,large=1.78,face=false,chute=0,cote=1}={}){
       t+=dt;intro+=dt;elan*=Math.exp(-dt/.16);ko=finKo>0?ko+dt:0;
-      const k=1-doux(intro/3.1),q=ko>0?doux(ko/1.5):0,[px,pz]=face?ring.monde(-.9,.2):chute>0?ring.monde(0,-1.1):ring.monde(.1,ring.dist*(.5+.28*q)),rec=(large<1.3?(1.3-large)*4.6:0)+(chute>0?1.8:0);
+      const k=1-doux(intro/3.1),q=ko>0?doux(ko/1.5):0,[px,pz]=face?ring.monde(-.9,.2):chute>0?ring.monde(0,-1.1):ring.monde(.1*cote,ring.dist*(.5+.28*q)),rec=(large<1.3?(1.3-large)*4.6:0)+(chute>0?1.8:0);
+      // cote : 1 = derrière son épaule droite, -1 = derrière la gauche (essai du téléphone sur le côté)
       // angle mesuré depuis le dos du joueur ; il respire lentement et accompagne les pas de côté
       // la caméra anticipe la rotation, pour que l'adversaire ne passe jamais derrière le dos du joueur
       if(!pret)ap=ring.angle;if(dt>0)av+=((ring.angle-ap)/dt-av)*(1-Math.exp(-dt/.12));ap=ring.angle;
-      const az=ring.angle+av*.42+.58+.07*Math.sin(t*.31)+ring.manche[0]*.14+k*2.3+q*1.2+(face?2.35:0),l=7.7+(ring.dist-2.8)*.85+rec+k*1.1-q*.5,h=2.45+.12*Math.sin(t*.23)-k*1.4-q*1.7,y=-1.05-q*.75-(chute>0?1.1:0);
+      const az=ring.angle+av*.42+.58*cote+.07*Math.sin(t*.31)+ring.manche[0]*.14+(k*2.3+q*1.2)*cote+(face?2.35:0),l=7.7+(ring.dist-2.8)*.85+rec+k*1.1-q*.5,h=2.45+.12*Math.sin(t*.23)-k*1.4-q*1.7,y=-1.05-q*.75-(chute>0?1.1:0);
       if(!pret){pret=true;X.poser(px);Z.poser(pz);A.poser(az);L.poser(l);H.poser(h);Y.poser(y);I.poser(0)}
-      X.vers(px,.28,dt);Z.vers(pz,.28,dt);A.vers(az,k>0?.25:.42,dt);if(!k&&!q&&!face)A.v=Math.max(ring.angle+.36,Math.min(ring.angle+1.05,A.v));L.vers(l,.5,dt);H.vers(h,.5,dt);Y.vers(y,.45,dt);I.vers(-ring.manche[0]*.02,.4,dt);
+      X.vers(px,.28,dt);Z.vers(pz,.28,dt);A.vers(az,k>0?.25:.42,dt);if(!k&&!q&&!face)A.v=ring.angle+cote*Math.max(.36,Math.min(1.05,(A.v-ring.angle)*cote));L.vers(l,.5,dt);H.vers(h,.5,dt);Y.vers(y,.45,dt);I.vers(-ring.manche[0]*.02,.4,dt);
       // caméra tenue à la main : à peine visible, mais l'image reste vivante
       const m=.028,ox=m*(Math.sin(t*1.13)+.5*Math.sin(t*2.7+1)),oy=m*(Math.sin(t*.93+2)+.5*Math.sin(t*2.3)),d=L.v-elan*.42;
       const wx=X.v-Math.sin(A.v)*d,wz=Z.v-Math.cos(A.v)*d,[cx,cz]=ring.local(wx,wz),[vx,vz]=ring.local(X.v,Z.v);

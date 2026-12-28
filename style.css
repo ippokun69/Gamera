@@ -206,6 +206,8 @@ body[data-ecran=menu] #ov{padding:0;align-items:stretch;justify-content:flex-sta
 #menu .lignes button{display:flex;justify-content:space-between;align-items:baseline;gap:1em;text-align:left;font-size:1.3em;padding:.5em .55em;margin:0 -.55em;width:calc(100% + 1.1em);border-radius:.3em;box-shadow:0 1px 0 var(--corde)}
 #menu [hidden]{display:none!important}
 #menu .lignes span{color:var(--brume);flex:none}#menu .lignes b{font-weight:600;text-align:right}
+#menu .lignes .case{align-items:center}#menu .lignes .case span{flex:1}#menu .lignes .case small{display:block;font-size:.72em;line-height:1.25;opacity:.8}
+#menu .lignes .case::after{content:'';flex:none;width:1em;height:1em;border:2px solid var(--brume);border-radius:.25em;display:grid;place-items:center;line-height:1;font-weight:800}#menu .lignes .case[aria-checked=true]::after{content:'✓';background:var(--or);border-color:var(--or);color:#0E1324}
 #menu .lignes button:hover{background:rgba(255,255,255,.08);filter:none}
 .duo{display:flex;gap:.8em;align-items:center}#menu .duo button{font-size:1.2em;padding:.45em .9em;background:rgba(255,255,255,.12)}#menu .duo button:hover{background:rgba(255,255,255,.2)}
 #menu .duo .discret{background:none;color:var(--brume);margin-left:auto}.duo .version{margin:0 0 0 auto;color:var(--brume)}

@@ -188,6 +188,13 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 91 : essai du téléphone sur le côté
+
+- **Case à cocher dans les réglages, décochée au départ** : le joueur garde sa position de trois quarts, droit devant lui, et pose le téléphone à 20° sur le côté (à droite pour un droitier, à gauche pour un gaucher), soit 70 cm quand il est à 2 m. But : mieux voir les deux bras.
+- **La caméra du jeu suit** (`ring.js`, `cote`) : pour un droitier, elle passe derrière l'épaule gauche du boxeur, qui est alors tourné comme le joueur l'est devant son téléphone. L'essai se joue à la 3e personne ; décocher la case rend la vue d'avant.
+- Les fichiers de parties et de combats notent l'angle (`angle: 20`), pour comparer avec les parties jouées de face.
+- Mesuré sur trois prises à deux caméras déjà faites, à 17 analyses par seconde : 110 coups vus sur 120 de face, 113 sur 120 depuis l'autre caméra. L'angle ne gêne donc pas, mais aucun gain net n'est prouvé. Ces prises ont servi à l'entraînement et leurs angles étaient plus grands que 20°.
+
 ## Version 90 : le téléphone seul, sans Joy-Con
 
 Réglée d'après deux vrais combats joués au téléphone (28 à 30 images et 17 suivis du corps par seconde), rejoués image par image dans le jeu.

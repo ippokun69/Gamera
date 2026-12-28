@@ -1,8 +1,8 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=90';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=90';
-import {GARDES,zonesDe,contact} from './zones.js?v=90';
+import {chargerModele} from './modele.js?v=91';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=91';
+import {GARDES,zonesDe,contact} from './zones.js?v=91';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),r=new T.WebGLRenderer({canvas:cv,antialias:!MOBILE,powerPreference:'high-performance'});r.setPixelRatio(Math.min(MOBILE?1:1.25,devicePixelRatio||1));r.shadowMap.enabled=!MOBILE;// sur téléphone, la carte graphique sert d'abord à suivre le joueur
@@ -234,7 +234,7 @@ export async function creerAvatar(cv){
         // Le joueur reste au centre du calcul : c'est la salle qui tourne et se déplace autour de lui.
         for(const k of['G','D'])fant[k].visible=false;const R=this.ring,[ox,oz]=R.local(0,0),sa=Math.sin(R.angle),ca=Math.cos(R.angle);
         salle.position.set(ox,0,oz);salle.rotation.y=-R.angle;salle.scale.set(ECHELLE,1,ECHELLE);so.position.set(-3*ca-5*sa,6,-3*sa+5*ca);animerPublic(performance.now()/1000,this.finKo>0?1:0);
-        const v=this.fps&&this.derniere&&!libre?this.premierePersonne(dt,w/h):cine.maj(dt,{finKo:libre?0:this.finKo,large:w/h,face:libre,chute:this.koJ}),bord=COIN*ECHELLE-.15;cam3.fov=v.champ;cam3.aspect=w/h;cam3.position.set(v.x,v.y,v.z);cam3.up.set(0,1,0);cam3.lookAt(v.vx,v.vy,v.vz);cam3.rotateZ(v.roulis);cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
+        const v=this.fps&&this.derniere&&!libre?this.premierePersonne(dt,w/h):cine.maj(dt,{finKo:libre?0:this.finKo,large:w/h,face:libre,chute:this.koJ,cote:libre?1:this.cote||1}),bord=COIN*ECHELLE-.15;cam3.fov=v.champ;cam3.aspect=w/h;cam3.position.set(v.x,v.y,v.z);cam3.up.set(0,1,0);cam3.lookAt(v.vx,v.vy,v.vz);cam3.rotateZ(v.roulis);cam3.updateProjectionMatrix();cam3.updateMatrixWorld();
         // les cordes entre la caméra et les boxeurs disparaissent
         for(const[l,dehors]of[[cotesRing.gauche,v.monde[0]<-bord],[cotesRing.droite,v.monde[0]>bord],[cotesRing.arriere,v.monde[1]<-bord],[cordes3,v.monde[1]>bord]])for(const o of l)o.visible=!dehors;
         for(const n of poteaux)n.visible=Math.hypot(n.position.x*ECHELLE-v.monde[0],n.position.z*ECHELLE-v.monde[1])>3.4;
