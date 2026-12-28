@@ -186,6 +186,13 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 99 : filmer depuis l'analyse, main avant et main arrière
+
+- `filmer.js` : « Filmer » dans la page d'analyse, avec départ retardé, arrêt automatique et rythme réel de la caméra affiché. Si la caméra est lente, la page essaie d'autres tailles d'image : la webcam de l'auteur donne 17,6 images par seconde en 1280×720 dans l'application Caméra, et 30 en 2560×1440. La vidéo va droit dans l'analyse, sans lieu ni son, et on peut la copier sur l'ordinateur.
+- L'analyse dit « main avant » et « main arrière » (touches A et R), avec un choix droitier ou gaucher pour chaque vidéo. Les fichiers gardent la vraie main (`G` ou `D`) et ajoutent `garde` ; les anciens comptent comme droitiers.
+- La liste des animations dit aussi avant et arrière. Dans le jeu, le joueur garde sa gauche et sa droite.
+- Explication pour corriger un point du squelette.
+
 ## Version 98 : la page d'analyse se met à jour
 
 - `analyse.html` regarde si une version plus récente est en ligne, au départ, au retour sur l'onglet et toutes les dix minutes. Elle propose de recharger, le travail est gardé avant.

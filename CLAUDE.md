@@ -32,7 +32,7 @@ En ligne : https://ippokun69.github.io/Gamera/ (GitHub Pages, branche `main`). P
 - `avatar.js`, `modele.js`, `acteur.js`, `animations*.js`, `poses-boxe.js`, `film.js`, `bras.js`, `aimant.js`, `dosage.js`, `ring.js` : personnages 3D, animations, bras du joueur, caméra du ring.
 - `joycon.js` (WebHID), `navigation.js` (menus à la Joy-Con), `sons.js`, `partie.js` (enregistre les points d'un combat ; le joueur choisit de l'envoyer).
 - `envoi.js` : « Envoi direct », range les mesures dans le dépôt privé du joueur avec sa clé GitHub. La clé reste dans le navigateur : ne jamais l'écrire dans un fichier, ni la demander dans le chat. Refuse un dépôt public.
-- `analyse.html` / `analyse.js` : analyser une vidéo, la couper, nommer les coups. `analyses.js` : les analyses gardées dans le navigateur. `deux-cameras.*`, `joycon.html` : pages d'outils.
+- `analyse.html` / `analyse.js` : analyser une vidéo, la couper, nommer les coups. `analyses.js` : les analyses gardées dans le navigateur. `filmer.js` : filmer depuis cette page. `deux-cameras.*`, `joycon.html` : pages d'outils.
 
 ## Pièges connus
 - **Miroir** : dans le jeu, x est déjà inversé (`x = 1 - brut`). La main gauche est le point 15 et apparaît à gauche. Les fichiers séance, combat et parties contiennent le x **déjà inversé** : ne pas refaire `1 - x`. Dans `gamera-analyse-1`, c'est le x d'origine. Cette erreur a faussé les mesures des versions 83 à 85.
