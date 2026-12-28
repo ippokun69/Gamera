@@ -157,29 +157,6 @@ export function fabriquer(ex){
   return{profil,bons,total:vrais.length,confus,apport:profil.apport};
 }
 
-// Exemples d'une séance : autour de chaque signal, le geste le plus vif de la bonne main ; tout le reste est ordinaire.
-export function exemplesDeSeance(gestes,essais){
-  const pris=new Map();
-  for(const e of essais){const l=gestes.filter(x=>x.bras===e.bras&&!pris.has(x)&&x.g[0].t>e.t-320&&x.g[0].t<e.t+750&&x.pic>4).sort((a,b)=>b.pic-a.pic)[0];if(l)pris.set(l,e.type)}
-  return gestes.map(x=>exemple(x,pris.get(x)||'rien'));
-}
-
-// Positions types d'un bras pour la démonstration animée (k de 0 à 1), par rapport à l'épaule.
-export function demo(type,k){
-  const l=(a,b,q)=>a+(b-a)*q,s=q=>q*q*(3-2*q);
-  const G={wx:.12,wy:-.05,ex:-.12,ey:.5,wz:-.35,ext:.5};
-  const mix=(a,b,q)=>Object.fromEntries(Object.keys(a).map(n=>[n,l(a[n],b[n],s(q))]));
-  const V={
-    'direct-tete':[{wx:.22,wy:-.08,ex:.08,ey:.02,wz:-.95,ext:.97}],
-    'direct-corps':[{wx:.2,wy:.45,ex:.05,ey:.28,wz:-.86,ext:.96}],
-    'crochet-corps':[{wx:-.38,wy:.45,ex:-.45,ey:.42,wz:-.3,ext:.6},{wx:.48,wy:.48,ex:-.1,ey:.4,wz:-.5,ext:.66}],
-    'crochet-tete':[{wx:-.4,wy:.02,ex:-.5,ey:.12,wz:-.35,ext:.62},{wx:.5,wy:-.05,ex:-.12,ey:.05,wz:-.55,ext:.66}],
-    uppercut:[{wx:.05,wy:.5,ex:-.12,ey:.55,wz:-.3,ext:.55},{wx:.25,wy:-.3,ex:.02,ey:.3,wz:-.5,ext:.64}],
-  }[type];
-  if(V.length===1)return mix(G,V[0],k);
-  return k<.4?mix(G,V[0],k/.4):mix(V[0],V[1],(k-.4)/.6);
-}
-
 // Pastille complète d'un coup, fond compris. Direct : une flèche en perspective qui part vers l'avant. Crochet : une flèche qui vient
 // du côté et tourne vers l'intérieur. Uppercut : une flèche qui part du bas, du côté de la main, et monte. bras : G ou D.
 export const symbole=(x,X,Y,r,type,bras)=>{

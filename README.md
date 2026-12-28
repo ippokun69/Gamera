@@ -195,8 +195,9 @@ Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le pu
 - Avec les flèches ou la Joy-Con, haut et bas suivent la liste des réglages d'une colonne à l'autre.
 - Analyse vidéo : la lecture saccadait. La page recopiait chaque image de la vidéo et redessinait toute la frise à chaque fois. La vraie vidéo s'affiche maintenant toute seule, avec le squelette posé dessus, et seule la tête de lecture bouge. Sur une machine ralentie cinq fois, vidéo 1080p : 47 images par seconde au lieu de 11.
 - Analyse vidéo : avant l'analyse, un squelette restait figé au même endroit pendant la lecture. Il ne s'affiche plus que sur l'image où il a été trouvé.
-- `jeu.js` perd un sixième de sa taille : la course et du code qui ne servait plus.
-- Essayé dans Chromium avec une caméra simulée : menus sur quatre tailles d'écran, combat au clavier et à la caméra, rythme, calibration, labo, séance, « Moi en 3D ». Un vrai combat rejoué donne les mêmes gardes et le même nombre de coups qu'en 94. Pas essayé avec une vraie caméra ni de vraies Joy-Con.
+- Outils retirés : Séance, Charger des séances, et dans « Moi en 3D » Série de tests, Test du buste, Copier l'animation. Le jeu apprend tes coups en combat, et l'analyse vidéo sert à les nommer. Un profil déjà appris en séance continue de servir.
+- `jeu.js` perd un tiers de sa taille : la course, ces outils et du code qui ne servait plus.
+- Essayé dans Chromium avec une caméra simulée : menus sur quatre tailles d'écran, combat au clavier et à la caméra, rythme, combat filmé, calibration, labo, « Moi en 3D ». Un vrai combat rejoué donne les mêmes gardes et le même nombre de coups qu'en 94. Pas essayé avec une vraie caméra ni de vraies Joy-Con.
 
 ## Version 94 : combos et uppercut au corps dans l'analyse vidéo
 

@@ -24,7 +24,7 @@ En ligne : https://ippokun69.github.io/Gamera/ (GitHub Pages, branche `main`). P
 ## Où est quoi
 - `jeu.js` : boucle, écrans, modes. `duel.js` : règles du combat. `defense.js`, `postures.js` : gardes et esquives. `zones.js` : contacts. `adversaires.js` : styles et lecture de l'adversaire. `rythme.js`, `coach.js` : mode Rythme.
 - `detection.js` + `ia.js` (worker) : MediaPipe. `seconde.js`, `fusion3d.js`, `profondeur.js` : deuxième caméra et profondeur.
-- `coups.js` : trouve les gestes et les juge avec `reseau.js` (deux réseaux : « est-ce un coup ? », « lequel ? »). `adapte.js` : s'ajuste au joueur, avec garde-fou. Profil appris en séance : dans le navigateur du joueur.
+- `coups.js` : trouve les gestes et les juge avec `reseau.js` (deux réseaux : « est-ce un coup ? », « lequel ? »). `adapte.js` : s'ajuste au joueur, avec garde-fou. Il apprend en combat ; ce qu'il retient reste dans le navigateur du joueur.
 - `avatar.js`, `modele.js`, `acteur.js`, `animations*.js`, `poses-boxe.js`, `film.js`, `bras.js`, `aimant.js`, `dosage.js`, `ring.js` : personnages 3D, animations, bras du joueur, caméra du ring.
 - `joycon.js` (WebHID), `navigation.js` (menus à la Joy-Con), `sons.js`, `partie.js` (enregistre les points d'un combat ; le joueur choisit de l'envoyer).
 - `analyse.html` / `analyse.js` : analyser une vidéo, la couper, nommer les coups. `deux-cameras.*`, `joycon.html` : pages d'outils.
