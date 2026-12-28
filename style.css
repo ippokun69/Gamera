@@ -212,7 +212,7 @@ body[data-ecran=end] #ov{padding:0;justify-content:flex-start;align-items:stretc
 body[data-ecran=msg] #ov{background:rgba(9,13,26,.5)}
 body[data-ecran=menu] #dbg,body[data-ecran=menu] #dbg2,body[data-ecran=menu] #etat{display:none}
 @media (max-width:760px),(max-height:480px){#menu,#end{--u:clamp(13px,3.4vh,18px)}#menu h1{font-size:3.6em}#menu{justify-content:flex-start}}
-body:not([data-jeu=boxe]) .que-boxe,body:not([data-jeu=rythme]) .que-rythme{display:none}
+body:not([data-arcade=oui]) .que-arcade,body[data-arcade=oui] .sans-arcade,body:not([data-jeu=boxe]) .que-boxe,body:not([data-jeu=rythme]) .que-rythme{display:none}
 #menu .lignes b::first-letter{text-transform:uppercase}.tip kbd:first-of-type{margin-left:.15em}
 #etat{display:none}body:has(#labo:not([hidden])) #etat{display:block}
 /* pendant le combat, les images des caméras se font plus petites : elles ne touchent plus les barres de vie */

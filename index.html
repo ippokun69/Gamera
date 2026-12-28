@@ -46,7 +46,7 @@
 <div id="menu">
 <div class="ecran" id="mAccueil">
 <h1>Gamera</h1>
-<div class="choix" role="group" aria-label="Choix du jeu"><button id="jeu-boxe" type="button" aria-pressed="false">Boxe</button><button id="jeu-rythme" type="button" aria-pressed="false">Rythme</button></div>
+<div class="choix" role="group" aria-label="Choix du jeu"><button id="jeu-arcade" type="button" aria-pressed="false">Arcade</button><button id="jeu-boxe" type="button" aria-pressed="false">Boxe</button><button id="jeu-rythme" type="button" aria-pressed="false">Rythme</button></div>
 <button class="go" id="bCam" type="button">Jouer</button>
 <div class="lignes"><button class="cycle" id="bStyle" type="button" hidden></button>
 <button id="bJoy" type="button"><span>Joy-Con</span><b id="joyVal">connecter</b></button></div>
@@ -70,14 +70,20 @@
 </div>
 <div class="ecran" id="mAide" hidden>
 <h2>Comment jouer</h2>
-<div id="aide"><div class="moves que-boxe">
+<div id="aide"><div class="moves que-arcade">
+<div class="mv"><div><b>Remplis ta rage</b><span>Frappe, bloque, esquive. Une longue série la remplit plus vite.</span></div></div>
+<div class="mv"><div><b>Lève les deux poings</b><span>Jauge pleine : tes gants prennent feu et il ralentit.</span></div></div>
+<div class="mv"><div><b>Contre</b><span>La bonne main suffit. Le bon coup est parfait.</span></div></div>
+<div class="mv"><div><b>Finis-le !</b><span>Presque K.-O. : place le dernier coup, de la main demandée.</span></div></div>
+</div>
+<div class="moves que-boxe">
 <div class="mv"><div><b>Frappe pour de vrai</b><span>Directs, crochets, uppercuts, à la tête ou au corps.</span></div></div>
 <div class="mv"><div><b>Protège-toi</b><span>Poings au visage, ou bras devant le ventre.</span></div></div>
 <div class="mv"><div><b>Esquive</b><span>Penche-toi ou baisse-toi quand il lance son coup, puis contre.</span></div></div>
 <div class="mv pc-seul"><div><b>Déplace-toi</b><span>Avec le stick de la Joy-Con. Sans Joy-Con, ton boxeur suit l’adversaire tout seul.</span></div></div>
 <div class="mv tel-seul"><div><b>Reste sur place</b><span>Ton boxeur suit l’adversaire tout seul.</span></div></div>
-<div class="mv"><div><b>Coup court</b><span>Rapide, difficile à éviter, mais fait peu de dégâts.</span></div></div>
-<div class="mv"><div><b>Coup ample</b><span>Fait très mal, mais il le voit venir et tu te fatigues.</span></div></div>
+<div class="mv sans-arcade"><div><b>Coup court</b><span>Rapide, difficile à éviter, mais fait peu de dégâts.</span></div></div>
+<div class="mv sans-arcade"><div><b>Coup ample</b><span>Fait très mal, mais il le voit venir et tu te fatigues.</span></div></div>
 </div>
 <div class="moves que-rythme">
 <div class="mv"><canvas class="ico" width="112" height="112" data-coup="direct-tete"></canvas><canvas class="ico" width="112" height="112" data-coup="direct-corps"></canvas><div><b>Direct</b><span>rouge, flèche vers l’avant</span></div></div>

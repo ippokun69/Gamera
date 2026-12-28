@@ -26,7 +26,7 @@ En ligne : https://ippokun69.github.io/Gamera/ (GitHub Pages, branche `main`). P
 4. Essayer dans un navigateur, puis `bash outils/verifier.sh`, commit. Push sur `main` seulement quand l'auteur a dit oui pour cette version. Le jeu ouvert se met à jour au menu.
 
 ## Où est quoi
-- `jeu.js` : boucle, écrans, modes. `duel.js` : règles du combat. `defense.js`, `postures.js` : gardes et esquives. `zones.js` : contacts. `adversaires.js` : styles et lecture de l'adversaire. `rythme.js`, `coach.js` : mode Rythme.
+- `jeu.js` : boucle, écrans, modes. `duel.js` : règles du combat. `arcade.js` : mode Arcade, par-dessus ces règles (tout passe par `B.arcade`, la boxe ne doit pas changer). `defense.js`, `postures.js` : gardes et esquives. `zones.js` : contacts. `adversaires.js` : styles et lecture de l'adversaire. `rythme.js`, `coach.js` : mode Rythme.
 - `detection.js` + `ia.js` (worker) : MediaPipe. `seconde.js`, `fusion3d.js`, `profondeur.js` : deuxième caméra et profondeur.
 - `coups.js` : trouve les gestes et les juge avec `reseau.js` (deux réseaux : « est-ce un coup ? », « lequel ? »). `adapte.js` : s'ajuste au joueur, avec garde-fou. Il apprend en combat ; ce qu'il retient reste dans le navigateur du joueur.
 - `avatar.js`, `modele.js`, `acteur.js`, `animations*.js`, `poses-boxe.js`, `film.js`, `bras.js`, `aimant.js`, `dosage.js`, `ring.js` : personnages 3D, animations, bras du joueur, caméra du ring.

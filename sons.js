@@ -37,6 +37,10 @@ export function creerSons(contexte){
     // l'expiration du boxeur qui frappe
     effort(v=1){if(!pret())return;const t=c.currentTime,s=vers(0,0);souffle(s,t,'bandpass',1350,900,2.4,.13,.13*v,.018);souffle(s,t,'highpass',3800,3000,.7,.1,.045*v,.02)},
     cloche(n=1){if(!pret())return;for(let i=0;i<n;i++){const t=c.currentTime+i*.42,s=vers(0);[[620,.34,1.9],[1241,.2,1.5],[1764,.16,1.1],[2510,.1,.8],[3380,.07,.45]].forEach(([f,v,d])=>note(s,t,f,f*.999,d,v));souffle(s,t,'highpass',4200,3500,.7,.015,.2)}},
+    // l'arcade : la basse d'un gros impact, la jauge pleine, et la rage qui part
+    grave(k=1){if(!pret())return;const t=c.currentTime,s=vers(0);note(s,t,88,28,.42,.75*k);souffle(s,t,'lowpass',420,70,.7,.3,.8*k)},
+    montee(){if(!pret())return;const t=c.currentTime,s=vers(0,0);[330,440,554,659].forEach((f,i)=>note(s,t+i*.07,f,f*1.01,.16,.13,'triangle'))},
+    rage(){if(!pret())return;const t=c.currentTime,s=vers(0);souffle(s,t,'bandpass',180,2400,1.1,.55,.6,.3);note(s,t,55,165,.6,.4,'sawtooth');note(s,t+.3,110,34,.6,.8);souffle(s,t+.3,'lowpass',900,90,.7,.5,1)},
     // le public : base de 0 à 1 ; monter : une clameur qui retombe
     public(base){voulu=reg.effets?base:0;if(base>0)lancerFoule()},
     clameur(k=1){if(!pret()||!foule)return;niveau=Math.min(1.6,niveau+.55*k);const t=c.currentTime,s=vers(0);souffle(s,t,'bandpass',620,1050,1.3,.9+.8*k,.16*k,.22);souffle(s,t+.05,'bandpass',1200,1700,2,.7+.6*k,.07*k,.25)},

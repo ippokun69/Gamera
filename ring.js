@@ -37,6 +37,8 @@ export function creerRing(hasard=Math.random){
   };
   // un coup reçu fait reculer l'adversaire
   const recul=force=>{const{f}=axes(),v=Math.min(2.6,.8+force*.22);R.a.vx+=f[0]*v;R.a.vz+=f[1]*v};
+  // le coup final de l'arcade : il part en arrière d'un coup
+  const envoler=v=>{const{f}=axes();R.a.vx+=f[0]*v;R.a.vz+=f[1]*v};
   // un coup encaissé fait reculer le joueur
   const pousse=v=>{const{f}=axes();R.j.vx-=f[0]*v;R.j.vz-=f[1]*v};
   // nouvel adversaire : il arrive de loin
@@ -45,7 +47,7 @@ export function creerRing(hasard=Math.random){
   // Repère du joueur : il est au centre et regarde vers z. C'est le ring qui bouge autour de lui.
   const local=(x,z)=>{const dx=x-R.j.x,dz=z-R.j.z,s=Math.sin(R.angle),c=Math.cos(R.angle);return[dx*c-dz*s,dx*s+dz*c]};
   const monde=(x,z)=>{const s=Math.sin(R.angle),c=Math.cos(R.angle);return[R.j.x+x*c+z*s,R.j.z-x*s+z*c]};
-  return Object.assign(R,{maj,recul,pousse,arrivee,reset,local,monde,axes});
+  return Object.assign(R,{maj,recul,envoler,pousse,arrivee,reset,local,monde,axes});
 }
 // Les appuis : un pied reste planté au sol tant que le corps n'a pas trop bougé, puis il fait un pas. Un seul pied à la fois.
 // repos : où le pied devrait être, dans le repère du joueur. Renvoie le décalage à ajouter, et la hauteur du pied.
