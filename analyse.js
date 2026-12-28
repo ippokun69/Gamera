@@ -1,7 +1,8 @@
 // Analyse d'une vidéo : le squelette est trouvé image par image, le moteur du jeu propose les coups, et on les nomme ou on les corrige.
 // Tout se passe dans le navigateur. Le fichier enregistré contient des points et des noms de coups, jamais la vidéo.
-import {BASE as MP} from './detection.js?v=95';
-import {creerCoups,NOMS} from './coups.js?v=95';
+import {BASE as MP} from './detection.js?v=96';
+import {creerCoups,NOMS} from './coups.js?v=96';
+import {branche,envoyer,enClair,heureFichier} from './envoi.js?v=96';
 const $=id=>document.getElementById(id),lon=Math.hypot,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),V=$('video'),T=$('toile'),x=T.getContext('2d'),PI=$('piste'),pf=PI.getContext('2d'),fond=document.createElement('canvas'),px=fond.getContext('2d'),V3=$('v3'),x3=V3.getContext('2d');
 const TYPES=[['direct-tete','Direct tête'],['direct-corps','Direct corps'],['crochet-tete','Crochet tête'],['crochet-corps','Crochet corps'],['uppercut','Uppercut tête'],['uppercut-corps','Uppercut corps'],['garde','Garde'],['esquive','Esquive'],['blocage','Blocage']],NOM=Object.fromEntries(TYPES);
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]],PTS=[0,11,12,13,14,15,16,23,24,25,26,27,28],ECHANGE={11:12,13:14,15:16,23:24,25:26,27:28,7:8,2:5};for(const k of Object.keys(ECHANGE))ECHANGE[ECHANGE[k]]=+k;
@@ -194,7 +195,11 @@ addEventListener('keydown',e=>{if($('bas').hidden||occupe||/^(SELECT|INPUT)$/.te
 const r4=v=>Math.round(v*1e4),MONDE=[0,...PTS.slice(1)];
 const versFichier=f=>[f.t,...f.P.flatMap(p=>[r4(p[0]),r4(p[1]),Math.round(p[2]*100)]),...MONDE.flatMap(i=>f.W[i].map(v=>Math.round(v*1e3)))];
 const depuisFichier=a=>{const P=Array.from({length:33},(_,i)=>[a[1+i*3]/1e4,a[2+i*3]/1e4,a[3+i*3]/100]),W=Array.from({length:33},()=>[0,0,0]);MONDE.forEach((j,n)=>{W[j]=[0,1,2].map(c=>a[100+n*3+c]/1e3)});return{t:a[0],P,W}};
-$('exporter').onclick=()=>{const d={format:'gamera-analyse-1',cle,video:{nom,largeur:taille[0],hauteur:taille[1],duree},bornes,jetes:J.map(j=>j.map(Math.round)),miroir:$('miroir').checked,angles:'place de la caméra autour du boxeur, vue de dessus, sens horaire : 0 devant lui, 90 à sa droite, 180 derrière, 270 à sa gauche ; absent = pas indiqué',points:'33 points de l’image d’origine, puis '+MONDE.join(' ')+' en 3D',combos:'les coups qui portent le même numéro « combo » s’enchaînent, dans l’ordre du temps',coups:C.map(c=>{const{combo,...q}=c;return comboDe(c)?{...q,combo}:q}),images:F.map(versFichier)};
-  const a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.href=u;a.download=`gamera-analyse-${nom.replace(/\.[^.]*$/,'').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000)};
+const travail=()=>({format:'gamera-analyse-1',cle,video:{nom,largeur:taille[0],hauteur:taille[1],duree},bornes,jetes:J.map(j=>j.map(Math.round)),miroir:$('miroir').checked,angles:'place de la caméra autour du boxeur, vue de dessus, sens horaire : 0 devant lui, 90 à sa droite, 180 derrière, 270 à sa gauche ; absent = pas indiqué',points:'33 points de l’image d’origine, puis '+MONDE.join(' ')+' en 3D',combos:'les coups qui portent le même numéro « combo » s’enchaînent, dans l’ordre du temps',coups:C.map(c=>{const{combo,...q}=c;return comboDe(c)?{...q,combo}:q}),images:F.map(versFichier)});
+const nomFichier=()=>`gamera-analyse-${nom.replace(/\.[^.]*$/,'').replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,40)}`;
+$('exporter').onclick=()=>{const d=travail(),a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.href=u;a.download=nomFichier()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),20000)};
+// envoi direct dans le dépôt privé, si la clé a été mise dans l'atelier du jeu
+const majEnvoi=()=>{const c=branche();$('envoyer').hidden=!c;$('exporter').classList.toggle('fort',!c);$('envoiNote').textContent=c?`Dans ton dépôt privé « ${c.depot} » : les points et les noms des coups, pas la vidéo.`:'Le fichier contient les points et les noms des coups, pas la vidéo. Pour l’envoyer d’un seul bouton : dans le jeu, Réglages, Atelier, « Envoi direct ».'};majEnvoi();addEventListener('storage',majEnvoi);
+$('envoyer').onclick=async()=>{const b=$('envoyer');b.disabled=true;b.textContent='Envoi…';try{await envoyer(`${nomFichier()}-${heureFichier()}.json`,travail());b.textContent='Envoyé ✓';$('envoiNote').textContent='C’est rangé dans ton dépôt privé.';setTimeout(()=>{b.textContent='Envoyer'},4000)}catch(e){b.textContent='Envoyer';$('envoiNote').textContent=enClair(e)}b.disabled=false};
 addEventListener('beforeunload',e=>{if(occupe)e.preventDefault()});
 if(new URL(location.href).searchParams.has('test'))window.__t={etat:()=>({J,bornes,F:F.length,C,choisi,annuler:annuler.length}),F:()=>F};

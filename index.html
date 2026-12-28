@@ -7,7 +7,7 @@
 <meta name="description" content="Boxe et rythme : tu joues avec ton corps, devant une simple webcam.">
 <link rel="preload" href="polices/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="decor/titre.jpg" as="image">
-<link rel="stylesheet" href="style.css?v=95">
+<link rel="stylesheet" href="style.css?v=96">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#090D1A">
 <link rel="icon" href="icons/icone-192.png">
@@ -114,10 +114,22 @@
 <a class="pc-seul" id="lJoy" href="joycon.html"><b>Test Joy-Con</b><small>Vérifier les deux manettes</small></a>
 <a class="pc-seul" id="bDeux" href="./deux-cameras.html"><b>Deux caméras</b><small>Filmer un geste sous deux angles</small></a>
 <button id="bIA" type="button"><b>IA</b><small>Carte graphique ou processeur</small></button>
+<button id="bEnvoi" type="button"><b>Envoi direct</b><small>Ranger tes mesures dans ton dépôt privé</small></button>
 <button id="bKey" type="button"><b>Jouer au clavier</b><small>Essayer sans caméra</small></button>
 </div>
 <input id="fDecor" type="file" accept="image/*,.hdr" hidden><input id="fMonBoxeur" type="file" accept=".glb,model/gltf-binary" hidden>
-<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 95</b></p></div>
+<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 96</b></p></div>
+</div>
+<div class="ecran" id="mEnvoi" hidden>
+<h2>Envoi direct</h2>
+<p class="tip">Tes combats et tes analyses vidéo se rangent dans ton dépôt GitHub privé, d’un seul bouton. Ce qui part : des points et des noms de coups, jamais l’image.</p>
+<div id="envoiEtapes">
+<ol class="etapes"><li><a id="envoiLien" target="_blank" rel="noopener noreferrer">Ouvrir GitHub</a> La page est déjà presque remplie.</li><li>Dans « Repository access », choisis « Only select repositories », puis seulement ton dépôt privé.</li><li>En bas, clique sur « Generate token », puis copie la clé.</li><li>Colle-la ici. Elle reste sur cet appareil, ne la donne à personne.</li></ol>
+<form id="envoiForm"><label>Clé<input id="envoiCle" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label><label id="envoiChoix" hidden>Dépôt<input id="envoiNom" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="compte/nom-du-dépôt"></label><button class="go" id="bBrancher" type="submit">Vérifier la clé</button></form>
+</div>
+<div id="envoiBranche" hidden><p>Branché sur <b id="envoiDepot"></b></p><p class="tip">Après un combat, utilise « Envoyer mes parties à étudier ». Dans l’analyse vidéo, utilise « Envoyer ».</p><button id="bDebrancher" type="button">Oublier la clé sur cet appareil</button></div>
+<p class="tip" id="envoiEtat" role="status"></p>
+<div class="duo"><button class="retour" type="button">Retour</button></div>
 </div>
 <p class="tip" id="filmTip" hidden>● Combat filmé. Le film reste sur ton appareil.</p><p class="tip" id="chargerEtat" role="status" hidden></p><p class="tip" id="err" role="alert"></p>
 <p class="touchesJoy" id="touchesJoy" hidden><kbd>stick</kbd> choisir <kbd>A</kbd> valider <kbd>B</kbd> retour</p>
@@ -134,6 +146,6 @@
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
-<script type="module" src="jeu.js?v=95"></script>
+<script type="module" src="jeu.js?v=96"></script>
 </body>
 </html>

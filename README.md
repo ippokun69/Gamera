@@ -186,6 +186,14 @@ Avant, le jeu attendait d'avoir jugé l'image. Maintenant, une vraie frappe de l
 ## Version 49 : combat à la 3e personne
 Le joueur est vu de dos dans le ring, en face d'un adversaire animé, avec le public derrière. Les cibles se posent sur l'adversaire, qui recule ou se plie selon la force et la hauteur du coup, et tombe au K.-O. La caméra tremble un peu sur les frappes fortes. Réglage « Combat : 3e personne / vue simple ». Si le modèle 3D ne se charge pas, le jeu garde la vue simple. Au clavier, le personnage joue les animations.
 
+## Version 96 : envoi direct
+
+- Nouveau dans Réglages, Atelier : « Envoi direct ». Le joueur colle une clé GitHub limitée à son dépôt privé. Ensuite, un seul bouton y range ses combats et ses analyses vidéo, dans le dossier `recus/`.
+- Ce qui part : les points du corps et les noms des coups, jamais l'image. Rien ne part sans clé ni sans clic.
+- La clé reste dans le navigateur. Elle est essayée pour de vrai avant d'être gardée, et un dépôt public est toujours refusé.
+- Seules les parties pas encore envoyées partent. Si l'envoi échoue, le fichier se télécharge comme avant.
+- Essayé avec un faux GitHub seulement : le premier vrai envoi se fera avec la clé du joueur.
+
 ## Version 95 : ménage, et des menus rangés
 
 - Le mode Course est retiré : il n'avait rien à voir avec la boxe. Restent Boxe et Rythme. Les sections plus bas qui parlent de couloirs, de sauts ou de vies racontent l'ancien jeu. Son code est à l'abri ailleurs.

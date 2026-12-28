@@ -66,7 +66,7 @@ footer{grid-column:1;border-top:1px solid var(--trait);background:var(--bloc);pa
 <p class="note">Pour corriger, mets en pause et tire un point sur l’image.</p>
 <label>Images voisines entraînées <input type="range" id="portee2" min="0" max="12" value="3"><b id="pV">3</b></label>
 <div class="ligne"><button id="lisser" type="button">Lisser ce coup</button><button id="annuler" type="button" disabled>Annuler</button></div></section>
-<section id="s4" hidden><h2>4. Garder</h2><button class="fort" id="exporter" type="button">Enregistrer le fichier</button><p class="note">Le fichier contient les points et les noms des coups, pas la vidéo. Donne-le à Claude pour entraîner le jeu.</p><button id="autre" type="button">Ouvrir une autre vidéo</button></section>
+<section id="s4" hidden><h2>4. Garder</h2><button class="fort" id="envoyer" type="button" hidden>Envoyer</button><button class="fort" id="exporter" type="button">Enregistrer le fichier</button><p class="note" id="envoiNote" role="status"></p><button id="autre" type="button">Ouvrir une autre vidéo</button></section>
 </aside>
 <footer id="bas" hidden><canvas id="piste" width="1400" height="380" tabindex="0" aria-label="Frise : vitesse des deux mains et coups"></canvas><input type="range" id="defile" min="0" max="1000" value="0" aria-label="Déplacer la partie visible" disabled>
 <div class="ligne outils"><button id="arr" type="button" aria-label="Image précédente">‹</button><button id="lire" type="button" style="min-width:86px">Lire</button><button id="av" type="button" aria-label="Image suivante">›</button><span id="temps"></span><input id="allerA" type="text" inputmode="numeric" placeholder="aller à 12:30" aria-label="Aller à un temps, par exemple 12:30">
@@ -74,6 +74,6 @@ footer{grid-column:1;border-top:1px solid var(--trait);background:var(--bloc);pa
 </div>
 <div class="ligne outils"><button id="zMoins" type="button">− Dézoomer</button><button id="zPlus" type="button">+ Zoomer</button><button id="zTout" type="button">Tout voir</button><button id="marqueT" type="button">Désélectionner</button><span class="note legende">Clique sur un morceau de la bande d’images pour le choisir.<i style="background:#4FB3FF"></i>gauche<i style="background:#FF6B6B"></i>droite<i style="background:#FFD23F"></i>à vérifier<i style="background:#7BC950"></i>validé, avec un trou s’il manque l’angle<i style="background:#B58CFF;width:20px;height:5px;border-radius:3px;vertical-align:middle"></i>combo</span></div></footer>
 <button id="marqueA" type="button" hidden></button><button id="marqueB" type="button" hidden></button><input type="file" id="fVideo" accept="video/*" hidden><input type="file" id="fTravail" accept=".json,.txt,application/json" hidden>
-<script type="module" src="analyse.js?v=95"></script>
+<script type="module" src="analyse.js?v=96"></script>
 </body>
 </html>
