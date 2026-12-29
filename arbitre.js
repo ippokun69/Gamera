@@ -4,7 +4,7 @@
 // La main part en moyenne 150 ms avant que l'image la voie à pleine vitesse : on lui laisse le temps de dire le nom.
 // Le nom : l'image voit souvent l'élan avant la frappe, et un crochet passait alors pour un direct. Tant que le geste vu est mou et que la
 // Joy-Con reste agitée, la vraie frappe n'est pas encore passée : on attend, pendant que le personnage joue un départ commun
-// (acteur.js, hesiter). Si le délai est dépassé, le coup part dans le doute, et peut encore changer de nom avant que le gant arrive.
+// (moteur.js, état « depart »). Si le délai est dépassé, le coup part dans le doute, et peut encore changer de nom avant que le gant arrive.
 // Mesuré sur 88 coups demandés, séances cachées au modèle : bon coup joué 73 % en version 100 (8 pas joués), 88 % ainsi (3 pas joués).
 export const REGLES={sur:2.2,net:2.75,refus:-2,avant:300,apres:520,delai:380,mou:7,plein:12,calme:1.8,fusion:430,rebond:720,part:.7,correction:260,plus:1.05,file:480,places:2};
 export function creerArbitre(R=REGLES){

@@ -1,0 +1,51 @@
+// Les données de l'animation : quel mouvement pour quelle intention, quand il touche, ce qui peut l'interrompre, et comment on passe de
+// l'un à l'autre. Rien que des nombres et des noms : ajouter un mouvement ou un passage se fait ici, sans toucher au moteur (moteur.js).
+// Les articulations elles-mêmes sont dans animations-boxe.js. Temps en secondes, longueurs en largeurs d'épaules.
+
+// Intention → mouvement : [main avant, main arrière]
+export const COUPS={'direct-tete':['direct-g','direct-d'],'direct-corps':['direct-g-corps','direct-d-corps'],'crochet-tete':['crochet-g','crochet-d'],'crochet-corps':['crochet-g-corps','crochet-d-corps'],uppercut:['uppercut-g','uppercut-d']};
+
+// L'instant où le gant touche, dans chaque animation (les prises filmées touchent toutes à 0,5 s)
+export const IMPACT={'direct-g':.24,'direct-d':.32,'crochet-g':.38,'crochet-d':.42,'uppercut-g':.4,'uppercut-d':.43,'direct-g-corps':.27,'direct-d-corps':.35,'crochet-g-corps':.41,'crochet-d-corps':.45};
+for(const k of Object.keys(IMPACT))IMPACT['moi-'+k]=IMPACT['ancien-'+k]=.5;
+
+// Un coup se joue en trois phases : l'élan, la frappe, le retour. elan : ce qu'on montre avant l'impact ; il est accéléré ou ralenti pour
+// que le gant arrive à l'heure. frappe : le temps où le gant reste sur la cible.
+const PHASES={direct:{elan:.15,frappe:.05},crochet:{elan:.21,frappe:.05},uppercut:{elan:.21,frappe:.05}};
+export const phasesDe=id=>PHASES[Object.keys(PHASES).find(f=>id.includes(f))]||PHASES.crochet;
+export const RYTHME={suite:1.12,marge:.06,feinte:.3}; // vitesse après l'impact ; fin coupée ; ce qu'on montre d'un coup retenu après l'impact
+
+// La machine à états. de : l'état d'où l'on part ('*' : tous) ; quand : ce qui arrive ; vers : l'état suivant ; pont : durée du passage.
+// Conditions, toutes facultatives :
+//   apres : fenêtre d'annulation, le temps écoulé depuis l'impact du coup en cours    meme : la même main (true) ou l'autre (false)
+//   ferme : l'intention est certaine (true) ou seulement devinée (false)              devine : l’état en cours était deviné
+//   mini : certitude minimale                    plus : de combien elle doit dépasser celle en cours
+//   part : le pont ne dure jamais plus que cette part du temps de vol
+//   doux : durée du pont pour l'autre bras (LIBRES), qui n'est pas pressé et garde son élan
+// La première ligne qui convient l'emporte ; si aucune ne convient, l'intention est refusée et le mouvement en cours continue.
+export const PASSAGES=[
+  {de:'depart',quand:'coup',meme:true,vers:'coup',pont:.1,part:.8,doux:.2},
+  {de:'*',quand:'coup',vers:'coup',pont:.075,part:.75,doux:.2},
+  {de:'garde',quand:'depart',ferme:true,vers:'depart',pont:.07},
+  {de:'garde',quand:'depart',ferme:false,mini:.08,vers:'depart',pont:0},
+  {de:'coup',quand:'depart',ferme:true,apres:.03,vers:'depart',pont:.07},
+  {de:'coup',quand:'depart',ferme:false,meme:true,apres:.2,mini:.08,vers:'depart',pont:.12},
+  {de:'coup',quand:'depart',ferme:false,meme:false,apres:.05,mini:.08,vers:'depart',pont:.12},
+  {de:'depart',quand:'depart',ferme:true,meme:false,vers:'depart',pont:.07},
+  {de:'depart',quand:'depart',ferme:false,meme:false,devine:true,mini:.08,plus:.3,vers:'depart',pont:.12},
+  {de:'coup',quand:'fini',vers:'garde',pont:.16},
+  {de:'depart',quand:'fini',vers:'garde',pont:0}
+];
+// Le départ : un coup dont on ne sait pas encore le nom. haut : jusqu'où va l'élan ; monte, retombe : en combien de temps ;
+// attente : au bout de ce temps sans nom, une intention certaine devient un doute ; oubli : sans nouvelles, il revient en garde.
+export const DEPART={haut:.62,ferme:.11,monte:.07,retombe:.13,attente:.62,oubli:.15,melange:.06,entree:.34,fin:.015};
+
+// Les couches du corps, animées chacune à leur part : 1 = le mouvement entier, 0 = la garde. Le bassin et les hanches relient les deux.
+export const COUCHES={haut:['c','cou','tete','crane','sG','sD','cG','cD','pG','pD','mG','mD'],lien:['bassin','hG','hD'],bas:['gG','gD','aG','aD','oG','oD']};
+export const PARTS={coup:{haut:1,lien:1,bas:1},depart:{haut:1,lien:1,bas:1}};
+
+// Le bras qui ne frappe pas. cote : -1 si la main gauche frappe (à droite dans le personnage, vu en miroir), 1 si c'est la droite.
+export const LIBRES=cote=>{const k=cote<0?'G':'D';return['c'+k,'p'+k,'m'+k]};
+
+// Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
+export const ESQUIVES={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};

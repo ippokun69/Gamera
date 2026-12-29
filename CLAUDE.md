@@ -19,6 +19,14 @@ En ligne : https://ippokun69.github.io/Gamera/ (GitHub Pages, branche `main`). P
 - Jouable avec une seule caméra ; la Joy-Con et la deuxième caméra restent facultatives.
 - Licences compatibles avec une vente : tout ajout est noté dans `LICENCES.md`. Pas de vidéos d'autrui sans droits, pas de téléchargement YouTube.
 
+## Méthode : ne dépendre ni du moteur, ni du modèle (« engine-agnostic »)
+Le jeu reste une page web pour l'instant, mais pourra être porté (PC, smartphone, autre moteur). Priorité au PC avec caméra ; le téléphone et les Joy-Con sont vérifiés à chaque version. Les modèles et animations actuels sont provisoires.
+1. **Animations** : garder un fichier source complet de chaque nouvelle animation (squelette et rotations, `.fbx` ou `.glb`) dans le dépôt privé ; le jeu en tire sa version légère.
+2. **Personnages** : un seul squelette de référence, noms d'os Unreal. Tout nouveau corps s'y adapte.
+3. **Réglages** : durées, impacts, passages, tailles et zones de contact dans des fichiers de données, pas dans le code.
+4. **Séparer** la reconnaissance, les règles du combat, le moteur d'animation et l'affichage. `moteur.js` ne connaît ni three.js, ni la caméra, ni la boxe.
+5. **Sources** (`.blend`, textures d'origine) dans le dépôt privé, jamais seulement l'export.
+
 ## Publier une version
 1. `bash outils/version.sh 89 90` : change le numéro partout (imports `?v=`, menu, cache de `sw.js`) puis vérifie. Un oubli fait servir un ancien fichier.
 2. Nouveau fichier : l'ajouter à la liste de `sw.js`.
@@ -28,7 +36,8 @@ En ligne : https://ippokun69.github.io/Gamera/ (GitHub Pages, branche `main`). P
 ## Où est quoi
 - `jeu.js` : boucle, écrans, modes. `duel.js` : règles du combat. `arcade.js` : mode Arcade, par-dessus ces règles (tout passe par `B.arcade`, la boxe ne doit pas changer). `defense.js`, `postures.js` : gardes et esquives. `zones.js` : contacts. `adversaires.js` : styles et lecture de l'adversaire. `rythme.js`, `coach.js` : mode Rythme.
 - `detection.js` + `ia.js` (worker) : MediaPipe. `seconde.js`, `fusion3d.js`, `profondeur.js` : deuxième caméra et profondeur.
-- `arbitre.js` : avec une Joy-Con, une poussée sentie est un coup et l'image donne le nom ; petite file d'attente. Le départ commun joué pendant l'hésitation est `hesiter` dans `acteur.js`. Sans Joy-Con, rien de tout ça ne joue : c'est `depart.js` (petit réseau) qui devine le départ à l'image, et `sentir` dans `acteur.js` qui avance le poing puis le ramène en douceur. Animation seulement, jamais un coup compté. `ecole.js` : « Entraîner l'IA » (`B.ecole` dans `duel.js` : l'adversaire ne riposte pas).
+- **Animation**, trois étages : `mouvements.js` (données : coups, impacts, phases, passages, couches), `moteur.js` (machine à états, ponts, mélange ; aucun nom de coup dedans), `acteur.js` (ajoute le corps du joueur, l'IK, les limites). Tout entre par `acteur.recevoir({quoi, cote, …})`, le même message pour caméra, Joy-Con et clavier. Ajouter un coup ou un passage : `mouvements.js` seulement. L'adversaire et le coach n'utilisent pas encore ce moteur.
+- `arbitre.js` : avec une Joy-Con, une poussée sentie est un coup et l'image donne le nom ; petite file d'attente. Le départ commun joué pendant l'hésitation est l'intention `depart`, `ferme: true`. Sans Joy-Con, rien de tout ça ne joue : c'est `depart.js` (petit réseau) qui devine le départ à l'image, et la même intention avec `ferme: false` qui avance le poing puis le ramène en douceur. Animation seulement, jamais un coup compté. `ecole.js` : « Entraîner l'IA » (`B.ecole` dans `duel.js` : l'adversaire ne riposte pas).
 - `coups.js` : trouve les gestes et les juge avec `reseau.js` (deux réseaux : « est-ce un coup ? », « lequel ? »). `adapte.js` : s'ajuste au joueur, avec garde-fou. Il apprend en combat ; ce qu'il retient reste dans le navigateur du joueur.
 - `calme.js` : filtre du personnage libre (« Moi en 3D », fin de combat) : il ne va vite que si l'image a vraiment bougé. Affichage seulement, jamais en combat.
 - `avatar.js`, `modele.js`, `acteur.js`, `animations*.js`, `poses-boxe.js`, `film.js`, `bras.js`, `aimant.js`, `dosage.js`, `ring.js` : personnages 3D, animations, bras du joueur, caméra du ring.

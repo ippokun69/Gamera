@@ -28,11 +28,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
+**104** : nouveau moteur d'animation, plus propre, sur lequel les prochains mouvements viendront se poser. Dans les enchaînements, le bras qui vient de frapper revient plus en douceur.
+
 **103** : « Moi en 3D », et le personnage libre à la fin d'un combat, ne tremblent presque plus quand tu bouges peu, même les mains devant le visage. Et les boutons des Joy-Con marchent dans les menus même quand la manette est passée en mode simple ; le choix est encadré dès l'ouverture d'un écran.
 
 **102** : sans Joy-Con aussi, sur PC et sur téléphone, le personnage commence son geste dès que la main part, puis passe au bon coup. Si aucun coup ne vient, il revient doucement en garde.
-
-**101** : avec les Joy-Con, chaque frappe sentie compte, même en enchaînant vite ; le personnage part tout de suite et choisit le bon coup en route. Nouveau dans l'Atelier : « Entraîner l'IA », le jeu demande des coups et on lui signale ses ratés.
 
 ## Pour les développeurs
 

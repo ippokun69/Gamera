@@ -1,6 +1,6 @@
 // Sans Joy-Con, l'image seule devine qu'un coup part, avant que la reconnaissance puisse le nommer (il lui faut le pic de vitesse).
 // À chaque image, sans attendre la suivante, un tout petit réseau lit les 0,2 dernière seconde des deux mains et dit, de 0 à 1, si la
-// main est en train de frapper. Le personnage avance le poing d'autant (acteur.js, hesiter), et revient en douceur si l'envie retombe.
+// main est en train de frapper. Le personnage avance le poing d'autant (moteur.js, état « depart »), et revient en douceur si l'envie retombe.
 // Il ne compte jamais un coup : c'est seulement de l'animation. Appris sur ce que les Joy-Con ont senti ; aucun mouvement enregistré ici.
 // Mesuré sur six combats cachés au réseau, au seuil 0,6 : 95 % des coups annoncés, 171 ms plus tôt, 13 faux départs par minute ;
 // à la cadence du téléphone (17 images par seconde) : 83 %, 156 ms, 12 par minute.

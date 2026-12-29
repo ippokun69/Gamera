@@ -1,8 +1,6 @@
 // Le coach du mode rythme : il est en face, comme dans un miroir, et joue les vraies animations pour que son poing arrive
 // au moment exact où le cercle touche la ligne. Il suit la musique, jamais le joueur.
-// Moment de l'impact dans chaque animation, en secondes.
-export const IMPACT={'direct-g':.24,'direct-d':.32,'crochet-g':.38,'crochet-d':.42,'uppercut-g':.4,'uppercut-d':.43,'direct-g-corps':.27,'direct-d-corps':.35,'crochet-g-corps':.41,'crochet-d-corps':.45,
-  ...Object.fromEntries(['direct-g','direct-d','crochet-g','crochet-d','uppercut-g','uppercut-d','direct-g-corps','direct-d-corps','crochet-g-corps','crochet-d-corps'].flatMap(k=>[['moi-'+k,.5],['ancien-'+k,.5]]))};
+import {IMPACT} from './mouvements.js?v=104';
 const FONDU=.13,doux=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
 // lecteur : une instance de creerLecteur ; anims : type → [animation main gauche, animation main droite]
 export function creerCoach(lecteur,anims){

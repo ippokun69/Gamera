@@ -1,9 +1,9 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=103';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=103';
-import {creerCalme} from './calme.js?v=103';
-import {GARDES,zonesDe,contact} from './zones.js?v=103';
+import {chargerModele} from './modele.js?v=104';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=104';
+import {creerCalme} from './calme.js?v=104';
+import {GARDES,zonesDe,contact} from './zones.js?v=104';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),r=new T.WebGLRenderer({canvas:cv,antialias:!MOBILE,powerPreference:'high-performance'});r.setPixelRatio(Math.min(MOBILE?1:1.25,devicePixelRatio||1));r.shadowMap.enabled=!MOBILE;// sur téléphone, la carte graphique sert d'abord à suivre le joueur
@@ -212,7 +212,7 @@ export async function creerAvatar(cv){
       const r=this.coup3.r,Z=this.zones;// (sauf s'il a esquivé : le poing passe là où il était)
       if(r.gant&&Z&&r.quoi!=='loin'&&!al.vide){let i=-1;if(r.quoi==='garde'){let m=9;Z.Z.forEach((z,n)=>{const d=Math.hypot((z.a.x+z.b.x)/2-r.point.x,(z.a.y+z.b.y)/2-r.point.y,(z.a.z+z.b.z)/2-r.point.z);if(z.nom==='garde'&&d<m){m=d;i=n}})}
         const ancre=()=>{const N=this.zones;if(!N)return null;if(i>=0){const z=N.Z[i];return z&&z.nom==='garde'?z.a:null}return r.quoi==='corps'?N.corps:N.tete},a0=ancre();if(a0){const o={x:r.gant.x-a0.x,y:r.gant.y-a0.y,z:r.gant.z-a0.z};let der=r.gant;r.vivant=()=>{const a=ancre();if(a)der={x:a.x+o.x,y:a.y+o.y,z:a.z+o.z};return der}}}
-      if(this.acteur)this.acteur.frapper({cote,type,vol,r:this.coup3.r,plein,amp:al.amp,vit:al.vit},!!this.gaucher)},
+      if(this.acteur)this.acteur.recevoir({quoi:'coup',cote,type,vol,r:this.coup3.r,plein,amp:al.amp,vit:al.vit},!!this.gaucher)},
     viserCoup(cote,type){const l=this.derniere,k=cote<0?'D':'G';return l&&this.zones&&l['s'+k]?contact(this.zones,type,l['s'+k],l['p'+k],cote):{quoi:type.endsWith('corps')?'corps':'tete',point:null,gant:null,fente:0}},
     contact3(cote,type){const x=this.coup3;return x&&x.cote===cote&&x.type===type&&x.r?x.r:this.viserCoup(cote,type)},
     outils:{plier,pencher:P=>pencher(P,ANIM)},
