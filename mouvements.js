@@ -26,7 +26,7 @@ export const RYTHMES=[{id:'jeu',nom:'Aujourd’hui'},{id:'vif',nom:'Plus lisible
   {id:'naturel',nom:'Naturel',elan:1,retour:1,autre:.14,meme:.3}];
 // Retour du bras à la caméra (essai, atelier), en secondes à vitesse normale : part du chemin entre le retour d'aujourd'hui et celui du rythme
 // « Comme UFC 3 ». L'impact, lui, ne change pas.
-export const RETOURS=[{id:'jeu',nom:'Aujourd’hui',part:0},{id:'moyen',nom:'Un peu plus lent',part:.5},{id:'lent',nom:'Lent, comme UFC 3',part:1}];
+export const RETOURS=[{id:'jeu',nom:'Rapide',part:0},{id:'moyen',nom:'Un peu plus lent',part:.5},{id:'lent',nom:'Lent, comme UFC 3',part:1}];
 // La vitesse de l'animation après l'impact pour ce retour. vit : la vitesse du geste du joueur (1 = normale).
 export const vitesseRetour=(r,nom,vit=1)=>{const id=nom.replace(/^(moi|ancien)-/,''),I=IMPACT[id],q=REPERES[id];if(!r.part||!q)return vit;const c=q[1]-I,a=c/RYTHME.suite,u=RYTHMES.find(r=>r.id==='ufc').images[id][1]/60;return vit*a/(a+Math.max(0,u-a)*r.part)};
 // Le rythme de départ, tant que le joueur n'en a pas choisi un (choix provisoire de Mehmet, 31 décembre 2026).

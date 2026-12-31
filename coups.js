@@ -1,7 +1,7 @@
 // Reconnaissance des coups. À chaque pic de vitesse d'une main, on regarde tout le mouvement autour (0,4 s avant,
 // 0,13 s après) : élan, frappe et position des deux mains. Le modèle compare ce mouvement aux exemples appris.
 // Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
-import {RESEAU} from './reseau.js?v=105.5';
+import {RESEAU} from './reseau.js?v=105.6';
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
 // Une couleur par famille, la même dans tout le jeu : directs rouges, crochets orange, uppercuts jaunes. Au corps : le haut du cercle
@@ -131,7 +131,7 @@ const RETOUR=550;
 // Mesuré en rejouant 172 coups demandés (tests/retour, dépôt privé). Attendre à chaque coup perdait des doublés de la même main.
 // L'autre main : pendant une frappe, la main de garde bouge aussi et passait pour un coup. Un geste peu sûr (certitude sous net) attend donc
 // lui aussi, et tombe si l'autre main a fait, à moins de avant/apres ms, un geste plus sûr (de ecart) et au moins aussi vif (part).
-export const TRI={neuf:200,force:2.2,doute:200,net:-.2,ecart:.3,part:.8,avant:250,apres:350,retour:750,serre:240,creux:.7,monte:.25,second:1};
+export const TRI={neuf:200,force:2.2,doute:150,net:-.2,ecart:.3,part:.8,avant:250,apres:350,retour:550,serre:240,creux:.7,monte:.25,second:.3,passe:120,un:250};
 export function creerRetour(){
   let L=null;const T={G:[],D:[]},der={G:null,D:null};
   // Le trajet depuis le coup d'avant, en distance au point de départ : il doit redescendre (creux, part gardée du plus loin), puis remonter
@@ -151,7 +151,7 @@ export function creerRetour(){
       const A=P[11],B=P[12],l=lon((A.x-B.x)*asp,A.y-B.y);if(l<.02)return;L=L==null?l:Math.max(l,L*.9985);
       for(const[k,i]of[['G',15],['D',16]]){T[k].push([t,(P[i].x-(A.x+B.x)/2)*asp/L,(P[i].y-(A.y+B.y)/2)/L]);while(t-T[k][0][0]>1400)T[k].shift()}
     },
-    joue(x){der[x.bras]=x.g[0].t},
+    joue(x){der[x.bras]=x.debut??x.g[0].t},
     // poussee(t) : la plus forte poussée sentie depuis t. Vrai si rien de neuf n'a été senti depuis le dernier coup de cette main.
     memePoussee:(bras,poussee)=>der[bras]!=null&&!(poussee(der[bras]+TRI.neuf)>=TRI.force),
     // vrai si ce geste n'est que la suite du coup précédent de la même main
@@ -171,17 +171,22 @@ export function creerRetour(){
 // Les gestes douteux, mis de côté un court instant. Si la vraie frappe est vue entre-temps, elle est jouée, et le geste gardé tombe comme
 // une suite du même geste (voir creerRetour). jouer(x, reste) est appelé une fois le délai passé.
 export function creerAttente(){
-  let file=[],vus=[];
+  let file=[],vus=[],tard={G:-1e9,D:-1e9};
   const suit=x=>vus.some(o=>o.bras!==x.bras&&o.g[0].t>x.g[0].t-TRI.avant&&o.g[0].t<x.g[0].t+TRI.apres&&o.net>=x.net+TRI.ecart&&o.pic>=x.pic*TRI.part);
   return{
-    remise(){file=[];vus=[]},
+    remise(){file=[];vus=[];tard.G=tard.D=-1e9},
+    // un coup gardé vient seulement d'être joué : le coup suivant, de l'autre main, attend qu'il ait eu le temps de toucher au lieu d'être refusé
+    joue(bras,now){tard[bras]=now},
+    libreA:x=>tard[x.bras==='G'?'D':'G']+TRI.passe,
     // chaque geste vu, des deux mains, joué ou non
     voir(x){vus.push(x);while(x.g[0].t-vus[0].g[0].t>1500)vus.shift()},
     douteux:(x,second=false)=>(x.type||x.proche).endsWith('corps')||!second&&x.net<TRI.net,
     // vrai si ce geste ne fait qu'accompagner la frappe de l'autre main
     accompagne:x=>x.net<TRI.net&&suit(x),
-    ranger(x,now,reste){if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);file.push({x,fin:now+TRI.doute,reste})},
-    servir(now,jouer){while(file.length&&file[0].fin<=now){const q=file.shift();jouer(q.x,q.reste,q.x.net<TRI.net&&suit(q.x))}},
+    ranger(x,now,reste,fin=now+TRI.doute){
+      // deux pics du même coup : le plus vif donne le nom, le premier donne l'heure, sinon le coup suivant paraît trop rapproché
+      const q=file.find(q=>q.x.bras===x.bras),t=x.g[0].t,meme=q&&t-(q.x.debut??q.x.g[0].t)<TRI.un;if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);if(meme){x.debut=q.x.debut??q.x.g[0].t}file.push({x,fin,vu:meme?q.vu:now,reste});file.sort((a,b)=>a.fin-b.fin)},
+    servir(now,jouer){while(file.length&&file[0].fin<=now){const q=file.shift();q.x.tard=(now-q.vu)/1000;jouer(q.x,q.reste,q.x.net<TRI.net&&suit(q.x))}},
     get nombre(){return file.length}
   };
 }

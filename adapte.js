@@ -2,8 +2,8 @@
 // avec les coups dont on connaît le nom : ceux demandés par le mode Rythme ou une séance, et ceux placés dans une ouverture.
 // Rien ne sort de l'appareil. Garde-fou : une version ajustée ne sert que si elle fait nettement mieux que celle d'origine
 // sur des coups du joueur qu'elle n'a pas appris.
-import {FAMILLES,PERSO,lireGeste,corriger,famille} from './coups.js?v=105.5';
-const CLE='c3c-adapte2',MAX=70,L=.01,PAS=.25;
+import {FAMILLES,PERSO,lireGeste,corriger,famille} from './coups.js?v=105.6';
+const CLE='c3c-adapte-105-6',MAX=70,L=.01,PAS=.25;
 const premier=o=>o.indexOf(Math.max(...o)),nul=ex=>[0,1,2].map(()=>new Array(ex[0].h.length).fill(0));
 export const ajuster=(ex,tours=220)=>{
   const W=nul(ex),D=W[0].length,nb=[0,0,0];for(const e of ex)nb[e.y]+=e.p;const c=nb.filter(x=>x).length||1;
