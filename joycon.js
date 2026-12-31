@@ -119,6 +119,9 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
     actif:c=>!!(M[c]&&M[c].pret&&performance.now()-M[c].vu<1500),
     // plus grande poussée sentie par cette main depuis l'instant t0 (en g), ou null si la manette n'envoie pas assez
     pic(c,t0){if(!this.actif(c)||!M[c].un)return null;let p=0,n=0;for(let i=M[c].fs.length-1;i>=0&&M[c].fs[i][0]>=t0;i--){n++;p=Math.max(p,M[c].fs[i][1])}return n>=6?p:null},
+    // boutons enfoncés en ce moment, par leur nom, et stick de cette main seule : pour s'en servir comme d'une manette (manette.js)
+    tenus:c=>{const m=M[c],b=m&&m.boutons||0;return(c==='G'?BOUTONS_G:BOUTONS_D).filter(([k])=>b&k).map(x=>x[1])},
+    stick:c=>M[c]?[M[c].manche.x,M[c].manche.y]:[0,0],
     // joystick : x vers la droite, y vers le haut, de -1 à 1. Celui des deux qui est poussé.
     joystick(){let r=[0,0],l=0;for(const c of['G','D'])if(this.actif(c)){const j=M[c].manche,n=lon(j.x,j.y);if(n>l){l=n;r=[j.x,j.y]}}else{const m=M[c];if(!l&&m&&m.manche3f&&performance.now()-m.vu3f<3000)r=m.manche3f}return r},
     async vibrer(c,ms=90,force=.6,f=160){const m=M[c];if(!m||!m.pret)return;const v=vibre(f,force);await envoyer(m,0x10,[...v,...v]);clearTimeout(m.fin);m.fin=setTimeout(()=>envoyer(m,0x10,[...NEUTRE,...NEUTRE]),ms)}
