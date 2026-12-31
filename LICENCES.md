@@ -54,10 +54,6 @@ Barlow Condensed, © 2017 The Barlow Project Authors, licence SIL Open Font Lice
 
 Capture du jeu lui-même.
 
-## Outil des mains (`mains.js`)
-
-Hand Landmarker de MediaPipe (Google), licence Apache 2.0, comme l'outil du corps. Il est téléchargé depuis les serveurs de Google au moment de s'en servir : aucun fichier n'est copié dans ce dépôt.
-
 ## Bibliothèques, chargées depuis Internet et non copiées ici
 
 - three.js 0.160.0, licence MIT.

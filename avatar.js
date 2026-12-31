@@ -1,9 +1,9 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=105';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=105';
-import {creerCalme} from './calme.js?v=105';
-import {GARDES,zonesDe,contact} from './zones.js?v=105';
+import {chargerModele} from './modele.js?v=105.1';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=105.1';
+import {creerCalme} from './calme.js?v=105.1';
+import {GARDES,zonesDe,contact} from './zones.js?v=105.1';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),r=new T.WebGLRenderer({canvas:cv,antialias:!MOBILE,powerPreference:'high-performance'});r.setPixelRatio(Math.min(MOBILE?1:1.25,devicePixelRatio||1));r.shadowMap.enabled=!MOBILE;// sur téléphone, la carte graphique sert d'abord à suivre le joueur
@@ -120,7 +120,7 @@ export async function creerAvatar(cv){
     mesures:null,mocap:null,calme:false,mains:null,vue3:false,vueCoach:false,fps:false,oeil1:null,acteur:null,coup3:null,zones:null,garde3:null,ring:null,finKo:0,pas:null,decale:0,elan:.75,
     // vrai : comme si on regardait quelqu'un d'autre (sa gauche est à droite de l'écran) ; faux : miroir
     inverse:false,
-    orient:{G:null,D:null},poings:null,// poings : côté de l'index de chaque main (essai de « Moi en 3D »)
+    orient:{G:null,D:null},
     poser(p,asp,av,ref,dt=.033){
       dt=borne(dt,.008,.1);
       const P=p.points,q=(i)=>[P[i].x*asp,P[i].y],[ax,ay]=q(11),[bx,by]=q(12),l=Math.hypot(ax-bx,ay-by);if(l<.02)return;
@@ -202,7 +202,7 @@ export async function creerAvatar(cv){
       }
       this.repos=repos;
       if(modele){
-        os3.c=s.c;os3.bassin=s.bassin;os3.tete=t;os3.rotTete=new T.Quaternion().setFromEuler(rg);if(this.poings&&!this.vue3)for(const k of['G','D']){const o=this.poings[this.inverse?k==='G'?'D':'G':k];if(o&&o.w>0)os3['t'+k]={v:V(o.v[0]*(this.inverse?-1:1),o.v[1],o.v[2]),w:o.w}}modele.poser(os3);
+        os3.c=s.c;os3.bassin=s.bassin;os3.tete=t;os3.rotTete=new T.Quaternion().setFromEuler(rg);modele.poser(os3);
         for(const k of['G','D']){const f=eclat[k],on=f&&mt-f.t<700;modele.gant(k,on?f.c:(k==='G'?'#2e9be6':'#ee4266'),on?.5*(1-(mt-f.t)/700):0)}
       }
     },
@@ -341,7 +341,8 @@ export async function creerAvatar(cv){
       return{x:o.p.x,y:o.p.y,z:o.p.z,vx:o.v.x,vy:o.v.y,vz:o.v.z,champ:base-this.elan1*3,roulis:-o.p.x*.05,monde:this.ring.monde(o.p.x,o.p.z)};
     },
     // machine trop lente : d'abord sans ombres portées et avec moins de détails, puis une image plus petite
-    alleger(n){r.setPixelRatio(n>1?.7:Math.min(1,devicePixelRatio||1));so.castShadow=false},
+    // couper les ombres refait tous les programmes de la carte graphique, donc fige l'image : en dernier, et jamais sur téléphone, qui n'en a pas
+    alleger(n){r.setPixelRatio(n>1?.7:Math.min(1,devicePixelRatio||1));if(n>1&&!MOBILE)so.castShadow=false},
     // un point de la scène, à l'écran
     ecran(p,w,h){const b=V(p.x,p.y,p.z).project(cam3);return{x:(b.x+1)/2*w,y:(1-b.y)/2*h}},
     V,

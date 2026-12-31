@@ -1,7 +1,7 @@
 // Reconnaissance des coups. À chaque pic de vitesse d'une main, on regarde tout le mouvement autour (0,4 s avant,
 // 0,13 s après) : élan, frappe et position des deux mains. Le modèle compare ce mouvement aux exemples appris.
 // Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
-import {RESEAU} from './reseau.js?v=105';
+import {RESEAU} from './reseau.js?v=105.1';
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
 // Une couleur par famille, la même dans tout le jeu : directs rouges, crochets orange, uppercuts jaunes. Au corps : le haut du cercle
@@ -20,17 +20,19 @@ export const extraireVecteur=(h,ip,bras,meneur)=>{
   }
   v.push(Math.log(h[ip].v[m])*1.5,(bras===meneur?.5:-.5));return v;
 };
-const entrainer=(ex,o=R)=>{
+// Écrit pour pouvoir être fait par petits morceaux (preparer) : d'un seul bloc, il figeait le premier geste du combat plus d'une seconde.
+const entrainerPas=function*(ex,o=R){
   // Régression à noyau : une note par type de coup. Les types rares comptent autant que les fréquents.
   const n=ex.length,types=[...new Set(ex.map(e=>e.type))],d=ex[0].v.length,nb={};for(const e of ex)nb[e.type]=(nb[e.type]||0)+1;
   let va=0;for(let k=0;k<d;k++){let m=0,q=0;for(const e of ex){m+=e.v[k];q+=e.v[k]**2}va+=q/n-(m/n)**2}
   const g=o.gamma/va,K=Array.from({length:n},()=>new Float64Array(n));
   const no=(a,b)=>{let s=0;for(let i=0;i<d;i++)s+=(a[i]-b[i])**2;return Math.exp(-g*s)};
-  for(let i=0;i<n;i++){for(let j=0;j<=i;j++)K[i][j]=no(ex[i].v,ex[j].v);K[i][i]+=o.lambda*nb[ex[i].type]*types.length/n}
-  for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=K[i][j];for(let k=0;k<j;k++)s-=K[i][k]*K[j][k];K[i][j]=i===j?Math.sqrt(Math.max(1e-9,s)):s/K[j][j]}
-  const al=types.map(t=>{const y=new Float64Array(n);for(let i=0;i<n;i++){let s=ex[i].type===t?1:0;for(let k=0;k<i;k++)s-=K[i][k]*y[k];y[i]=s/K[i][i]}for(let i=n-1;i>=0;i--){let s=y[i];for(let k=i+1;k<n;k++)s-=K[k][i]*y[k];y[i]=s/K[i][i]}return y});
+  for(let i=0;i<n;i++){yield;for(let j=0;j<=i;j++)K[i][j]=no(ex[i].v,ex[j].v);K[i][i]+=o.lambda*nb[ex[i].type]*types.length/n}
+  for(let i=0;i<n;i++){yield;for(let j=0;j<=i;j++){let s=K[i][j];for(let k=0;k<j;k++)s-=K[i][k]*K[j][k];K[i][j]=i===j?Math.sqrt(Math.max(1e-9,s)):s/K[j][j]}}
+  const al=[];for(const t of types){const y=new Float64Array(n);for(let i=0;i<n;i++){if(!(i&63))yield;let s=ex[i].type===t?1:0;for(let k=0;k<i;k++)s-=K[i][k]*y[k];y[i]=s/K[i][i]}for(let i=n-1;i>=0;i--){if(!(i&63))yield;let s=y[i];for(let k=i+1;k<n;k++)s-=K[k][i]*y[k];y[i]=s/K[i][i]}al.push(y)}
   return v=>{const r={};types.forEach(t=>r[t]=0);for(let i=0;i<n;i++){const k=no(v,ex[i].v);if(k>1e-6)types.forEach((t,c)=>r[t]+=al[c][i]*k)}return r};
 };
+const entrainer=(ex,o)=>{const g=entrainerPas(ex,o);let q;do q=g.next();while(!q.done);return q.value};
 // apres : combien de temps on attend après le pic de vitesse avant de juger. En combat on juge presque tout de suite.
 const COURT=v=>[...v.slice(0,42),...v.slice(54)];
 const suivre=(surPic,apres=R.apres)=>{
@@ -53,9 +55,22 @@ const suivre=(surPic,apres=R.apres)=>{
 const modeles=new WeakMap();
 // Avec les Joy-Con, les mesures des capteurs (w) s'ajoutent à celles de la caméra (v), avec le poids qui marchait le mieux.
 const joindre=(e,k)=>k&&e.w?[...e.v,...e.w.map(x=>x*k)]:e.v;
+const exemplesCourts=p=>p.ex.map(e=>({type:e.type,v:COURT(e.v)}));
+// Apprend le profil à l'avance, sans jamais bloquer l'image : quelques millisecondes à la fois. part() : la durée d'un morceau, en ms.
+// Un nouveau profil remplace celui en cours.
+let tourPrep=0;
+export const preparer=async(p,part=()=>6)=>{
+  const n=++tourPrep;if(!p||!p.ex||!p.ex.length)return false;let m=modeles.get(p);if(!m)modeles.set(p,m={});m.attend=true;
+  for(const[k,l]of[['court',exemplesCourts],['v',p=>p.ex]]){
+    if(m[k])continue;const g=entrainerPas(l(p));
+    for(let q;!q||!q.done;){if(q)await new Promise(ok=>setTimeout(ok));if(n!==tourPrep)return false;const t=performance.now();do q=g.next();while(!q.done&&performance.now()-t<part());if(q.done)m[k]=q.value}
+  }
+  m.attend=false;return true;
+};
+// null : le profil est encore en préparation. Les réseaux jugent seuls en attendant.
 const modele=(p,avecCapteur,vite=false)=>{
-  let m=modeles.get(p);if(!m)modeles.set(p,m={});
-  if(vite){if(!m.court)m.court=entrainer(p.ex.map(e=>({type:e.type,v:COURT(e.v)})));return x=>m.court(COURT(x.v))}
+  let m=modeles.get(p);if(!m)modeles.set(p,m={});if(m.attend&&!m[vite?'court':'v'])return()=>null;
+  if(vite){if(!m.court)m.court=entrainer(exemplesCourts(p));return x=>m.court(COURT(x.v))}
   const c=avecCapteur&&p.poids?'w':'v';
   if(!m[c])m[c]=entrainer(c==='v'?p.ex:p.ex.filter(e=>e.w).map(e=>({type:e.type,v:joindre(e,p.poids)})));
   return x=>m[c](c==='v'?x.v:joindre(x,p.poids));
