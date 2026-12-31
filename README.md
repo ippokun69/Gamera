@@ -30,11 +30,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
+**105.4** : sans caméra, les coups partent au rythme « Comme UFC 3 » au départ. Les trois autres rythmes restent au choix, dans l'atelier ou pendant l'entraînement libre.
+
 **105.3** : accueil plus simple, avec l'Arcade et l'Entraînement, et le choix des commandes (caméra, caméra et Joy-Con, manette, doigt). Les deux Joy-Con peuvent servir de manette, sans leurs mouvements. Le mode Rythme est retiré, la Boxe est cachée, et le Labo est fondu dans l'entraînement libre.
 
 **105.2** : dans l'atelier, « Entraînement » réunit le mode guidé (entraîner l'IA) et un mode libre, sans riposte ni chrono, avec ou sans caméra. Sans caméra, on choisit le rythme des coups entre quatre, et on peut en changer sur place. Les parties sans caméra peuvent aussi être envoyées à étudier (boutons et coups).
-
-**105.1** : plus d'image figée au début du combat devant la caméra. Corrections des menus à la manette et à la Joy-Con après un combat. Le bruit de fond de la salle est retiré, et quelques essais de l'atelier aussi.
 
 ## Pour les développeurs
 
