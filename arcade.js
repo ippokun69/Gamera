@@ -1,6 +1,6 @@
 // Le mode Arcade : par-dessus les règles du combat (duel.js), une jauge de rage, un coup final à placer, et des impacts plus forts.
 // Rien d'ici ne sert quand B.arcade est faux : la boxe garde ses propres règles.
-import {NOMS} from './coups.js?v=105.9';
+import {NOMS} from './coups.js?v=105.91';
 export const RAGE=6,FINI=4.5,VOL_KO=.95,TEMPS=90,ENTRACTE=9;
 // Les cinq adversaires, dans l'ordre. Mêmes réglages que dans adversaires.js, plus son énergie et son super coup : annoncé, puis à
 // esquiver (ou à bloquer si « bloc »). Le premier coup se prépare longuement ; dit : ce que le joueur doit faire.
