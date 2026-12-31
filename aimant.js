@@ -1,7 +1,7 @@
 // « Autotune » du personnage : chaque bras est comparé à des poses de boxe et attiré vers les plus proches.
 // Deux bibliothèques : les poses nettes des animations (ce qu'on veut voir) et des poses de vraies personnes (pour tout le reste).
 // force 0 = le geste mesuré, 1 = très attiré. Un geste qui ne ressemble à rien de connu n'est pas touché.
-import {POSES,NOMBRE,NETTES,NOMBRE_NET,TYPES_NET} from './poses-boxe.js?v=105.92';
+import {POSES,NOMBRE,NETTES,NOMBRE_NET,TYPES_NET} from './poses-boxe.js?v=106';
 const lon=Math.hypot,unite=v=>{const l=lon(...v)||1;return v.map(x=>x/l)},borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lire=(b,n)=>{const s=atob(b),t=new Float32Array(n*12);for(let i=0;i<t.length;i++)t[i]=((s.charCodeAt(i)<<24)>>24)/127;return{t,n}},GENS=lire(POSES,NOMBRE),NET=lire(NETTES,NOMBRE_NET);
 // poids : la profondeur mesurée compte moins que l'image, l'élan (0,1 s plus tôt) compte pour 40 %
@@ -21,7 +21,7 @@ const proches=({t:P,n:N,c:M},q,K,S0,type)=>{
   const e=[0,0,0,0,0,0];let w=0,m=1e9;for(let k=0;k<n;k++)m=Math.min(m,dk[k]);for(let k=0;k<n;k++){const p=Math.exp(-(dk[k]-m)/(2*S0*S0));w+=p;for(let j=0;j<6;j++)e[j]+=p*P[ik[k]*12+j]}
   return{h:unite(e.slice(0,3).map(v=>v/w)),a:unite(e.slice(3).map(v=>v/w)),d:Math.sqrt(m)};
 };
-const LETTRE={'direct-tete':'d','direct-corps':'D','crochet-tete':'c','crochet-corps':'C',uppercut:'u'};
+const LETTRE={'direct-tete':'d','direct-corps':'D','crochet-tete':'c','crochet-corps':'C',uppercut:'u','uppercut-corps':'u'};
 export function creerAimant(){
   const annonce={G:null,D:null},passe={G:[],D:[]},etat={G:null,D:null},doux={G:null,D:null};
   return{

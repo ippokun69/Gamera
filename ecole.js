@@ -1,12 +1,13 @@
 // « Entraîner l'IA » : le jeu demande un coup ou un enchaînement, le joueur le fait plusieurs fois, et son personnage le joue comme en
 // combat, avec le même moteur. Le jeu compare tout seul ce qu'il a demandé et ce qu'il a compris. Si le personnage a mal bougé, le
 // joueur le signale tout de suite ; s'il s'est trompé lui-même, il refait. Chaque essai est noté avec les mesures (partie.js).
-import {NOMS} from './coups.js?v=105.92';
+import {NOMS} from './coups.js?v=106';
 const BLANC='#fff',GRIS='#C9D3E4',JAUNE='#FFD23F',VERT='#7BE07B',ROUGE='#FF7A6B',ENCRE='#1B2A41';
-const T='direct-tete',DC='direct-corps',H='crochet-tete',HC='crochet-corps',U='uppercut';
+const T='direct-tete',DC='direct-corps',H='crochet-tete',HC='crochet-corps',U='uppercut',UC='uppercut-corps';
 // a : main avant, r : main arrière. Elles s'échangent pour un gaucher.
 export const PROGRAMMES={
-  coups:{nom:'Coups un par un',fois:4,series:[['a',T],['r',T],['a',H],['r',H],['a',U],['r',U],['a',DC],['r',DC],['a',HC],['r',HC]].map(c=>[c])},
+  coups:{nom:'Coups un par un',fois:4,series:[['a',T],['r',T],['a',H],['r',H],['a',U],['r',U],['a',DC],['r',DC],['a',HC],['r',HC],['a',UC],['r',UC]].map(c=>[c]),
+    aides:{[UC]:'Baisse-toi, puis remonte un peu le poing dans les côtes'}},
   combos:{nom:'Combinaisons',fois:4,series:[
     [['a',T],['r',T]],[['a',T],['a',T]],[['a',T],['a',T],['r',T]],[['a',T],['r',T],['a',H]],[['r',T],['a',H],['r',T]],
     [['a',T],['r',U]],[['a',H],['r',H]],[['a',HC],['a',H]],[['r',U],['a',H]],[['a',DC],['r',H]]]},

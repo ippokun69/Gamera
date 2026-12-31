@@ -3,7 +3,7 @@
 //  - ses esquives : sa tête s'écarte franchement de sa place habituelle.
 // Tout est mesuré en largeurs d'épaules. Les seuils viennent d'un vrai combat filmé.
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
-export const SEUIL={cote:.42,bas:.42};
+export const SEUIL={cote:.42,bas:.42,tenu:.3};
 // de combien les mains doivent descendre sous leur place habituelle pour couvrir le ventre
 const VENTRE=.22;
 // garde : la garde normale, celle de base. tete : renforcée, les deux gants montés sur le visage. teteG / teteD : une main à la tempe.
@@ -27,9 +27,9 @@ export const couverture=(posture,corps,cote)=>{
 export const passeAuContact=(posture,corps,cote,ventre=false)=>{const p=couverture(posture,corps,cote);return corps&&ventre?Math.min(p,couverture('corps',true,cote)):p};
 export function creerDefense(){
   let N=null,der=0,age=0,L=0,cand='garde',tc=0,ref=.4;const y={G:.4,D:.4},ch={G:.7,D:.7};
-  const D={posture:'garde',vraie:'garde',cote:0,bas:0,quoi:null,t:-1e9,sens:0,lat:0,lisse:y,tVentre:-1e9,derCote:0};
+  const D={posture:'garde',vraie:'garde',cote:0,bas:0,quoi:null,t:-1e9,sens:0,lat:0,lisse:y,tVentre:-1e9,derCote:0,baisse:false,tient:null};
   return{
-    D,remise(){N=null;age=0;L=0;cand='garde';tc=0;ref=.4;Object.assign(D,{posture:'garde',vraie:'garde',cote:0,bas:0,quoi:null,t:-1e9,lat:0,tVentre:-1e9,derCote:0})},
+    D,remise(){N=null;age=0;L=0;cand='garde';tc=0;ref=.4;Object.assign(D,{posture:'garde',vraie:'garde',cote:0,bas:0,quoi:null,t:-1e9,lat:0,tVentre:-1e9,derCote:0,baisse:false,tient:null})},
     // P : les 33 points de l'image, déjà en miroir ; asp : largeur / hauteur de l'image ; frappe : un coup est en cours
     image(t,P,asp,frappe=false){
       const dt=borne((t-der)/1000,.005,.2);der=t;const g=P[11],d=P[12],nez=P[0];if(!g||!d||Math.min(g.v,d.v)<.4)return D;
@@ -39,8 +39,10 @@ export function creerDefense(){
       const hg=P[23],hd=P[24],hv=hg&&hd&&Math.min(hg.v,hd.v)>.4,pen=hv?(ex-(hg.x+hd.x)/2)*asp/L:0;if(!N)N={x,y:yy,pen};
       let cx=x-N.x,cy=yy-N.y;
       // sa place habituelle : apprise vite au début, puis lentement, et presque pas pendant une esquive
-      const loin=Math.abs(cx)>.25||Math.abs(cy)>.25,k=1-Math.exp(-dt/(age<1.2?.25:loin?3.2:1.1));N.x+=(x-N.x)*k;N.y+=(yy-N.y)*k;N.pen+=(pen-N.pen)*(1-Math.exp(-dt/(age<1.2?.25:9)));
-      D.cote=cx;D.bas=cy;const avant=D.quoi;
+      const loin=Math.abs(cx)>.25||Math.abs(cy)>.25,k=1-Math.exp(-dt/(age<1.2?.25:loin?3.2:1.1));N.x+=(x-N.x)*k;N.y+=(yy-N.y)*(cy>SEUIL.bas?1-Math.exp(-dt/9):k);// baissé, il peut y rester et frapper de là : sa hauteur debout ne s'oublie que très lentement
+      N.pen+=(pen-N.pen)*(1-Math.exp(-dt/(age<1.2?.25:9)));
+      D.cote=cx;D.bas=cy;// tient : la position où son corps reste, même pendant ses coups. On en sort un peu plus tard qu'on y entre, pour ne pas hésiter.
+      const T=D.tient;D.tient=cy>(T==='bas'?SEUIL.tenu:SEUIL.bas)?'bas':cx<-(T==='gauche'?SEUIL.tenu:SEUIL.cote)?'gauche':cx>(T==='droite'?SEUIL.tenu:SEUIL.cote)?'droite':null;D.baisse=D.tient==='bas';const avant=D.quoi;
       const q=cy>SEUIL.bas?'bas':cx<-SEUIL.cote?'gauche':cx>SEUIL.cote?'droite':null;
       D.quoi=frappe?null:q;if(D.quoi){if(D.quoi!==avant)D.debut=t;D.der=D.quoi;D.derCote=cx;D.t=t}
       // ---- les deux bras devant le ventre, à l'instant ---- jugé sans attendre, même juste après un geste vif : baisser les bras d'un

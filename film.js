@@ -1,6 +1,6 @@
 // Filme un combat entier, si le joueur l'a demandé : à gauche le jeu, à droite sa caméra avec le squelette vu par l'IA, et en bas ce
 // que le jeu a compris. Le film se fabrique et reste dans le navigateur. Rien n'est envoyé : le joueur le télécharge s'il veut.
-const L=1280,H=540,G_=960,NOMS={'direct-tete':'direct tête','direct-corps':'direct corps','crochet-tete':'crochet tête','crochet-corps':'crochet corps',uppercut:'uppercut'};
+const L=1280,H=540,G_=960,NOMS={'direct-tete':'direct tête','direct-corps':'direct corps','crochet-tete':'crochet tête','crochet-corps':'crochet corps',uppercut:'uppercut tête','uppercut-corps':'uppercut corps'};
 const POST={garde:'normale',tete:'renforcée (visage)',teteG:'tempe gauche',teteD:'tempe droite',corps:'ventre',corpsG:'côté gauche',corpsD:'côté droit',relache:'bras relâchés'};
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]];
 export const possible=()=>typeof MediaRecorder!=='undefined'&&!!HTMLCanvasElement.prototype.captureStream;
