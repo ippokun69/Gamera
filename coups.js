@@ -1,7 +1,7 @@
 // Reconnaissance des coups. À chaque pic de vitesse d'une main, on regarde tout le mouvement autour (0,4 s avant,
 // 0,13 s après) : élan, frappe et position des deux mains. Le modèle compare ce mouvement aux exemples appris.
 // Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
-import {RESEAU} from './reseau.js?v=105.5';
+import {RESEAU} from './reseau.js?v=105.92';
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
 // Une couleur par famille, la même dans tout le jeu : directs rouges, crochets orange, uppercuts jaunes. Au corps : le haut du cercle
@@ -20,6 +20,18 @@ export const extraireVecteur=(h,ip,bras,meneur)=>{
   }
   v.push(Math.log(h[ip].v[m])*1.5,(bras===meneur?.5:-.5));return v;
 };
+// L'extension du bras qui frappe, aux 7 mêmes instants que les réseaux : épaule-poignet, coude-poignet, épaule-coude (en largeurs d'épaules),
+// et la part tendue. Les réseaux actuels ne la lisent pas encore (passer ne prend que les entrées que le réseau connaît) : essayé le 31/12/2026 avec 7
+// entraînements, le gain ne dépassait pas le hasard. Elle est prête pour le prochain entraînement, avec plus de séances.
+export const extension=(h,ip,bras)=>{
+  const m=bras==='G'?0:1,t0=h[ip].t/1000,z=[];let j=0;
+  for(let n=0;n<7;n++){
+    const t=(t0-R.avant+(R.avant+R.apres)*n/(R.points-1))*1000;while(j<h.length-2&&h[j+1].t<t)j++;
+    const a=h[j],b=h[Math.min(j+1,h.length-1)],u=Math.max(0,Math.min(1,(t-a.t)/Math.max(1,b.t-a.t))),g=k=>a.q[k]+(b.q[k]-a.q[k])*u,o=m*4,e=8+m*2;
+    const tout=lon(g(e)-g(o),g(e+1)-g(o+1)),avant=lon(g(o+2)-g(o),g(o+3)-g(o+1)),haut=lon(g(e)-g(o+2),g(e+1)-g(o+3));z.push(tout,avant,haut,tout/(avant+haut+.05));
+  }
+  return z.map(x=>Math.min(4,x));
+};
 // Écrit pour pouvoir être fait par petits morceaux (preparer) : d'un seul bloc, il figeait le premier geste du combat plus d'une seconde.
 const entrainerPas=function*(ex,o=R){
   // Régression à noyau : une note par type de coup. Les types rares comptent autant que les fréquents.
@@ -35,20 +47,29 @@ const entrainerPas=function*(ex,o=R){
 const entrainer=(ex,o)=>{const g=entrainerPas(ex,o);let q;do q=g.next();while(!q.done);return q.value};
 // apres : combien de temps on attend après le pic de vitesse avant de juger. En combat on juge presque tout de suite.
 const COURT=v=>[...v.slice(0,42),...v.slice(54)];
+// Un poignet qui saute : la caméra le perd (main cachée ou floue) et le pose ailleurs une seule image, puis il revient. Ce n'est pas un geste.
+// On remet alors la main entre l'image d'avant et celle d'après. loin : distance du saut (largeurs d'épaules) ; retour : part de ce saut qui
+// peut rester après ; vu : confiance de la caméra sous laquelle, deux images de suite, la main n'est pas vraiment vue ; large : durée la plus longue des trois images (ms), au-delà un vrai aller-retour est possible.
+export const SAUT={vu:.3,loin:.35,retour:.35,large:150};
+const sansSaut=h=>{
+  const n=h.length;if(n<3)return;const a=h[n-3],b=h[n-2],c=h[n-1];if(c.t-a.t>SAUT.large)return;
+  for(const k of[0,4]){const d=(X,Y)=>lon(X.q[k]-Y.q[k],X.q[k+1]-Y.q[k+1]),m=Math.min(d(a,b),d(b,c));if(m<SAUT.loin||d(a,c)>SAUT.retour*m)continue;
+    const u=(b.t-a.t)/(c.t-a.t);for(let i=k;i<k+4;i++)b.q[i]=a.q[i]+(c.q[i]-a.q[i])*u;a.v=b.v=null}
+};
 const suivre=(surPic,apres=R.apres)=>{
   let h=[],larg=null;
   return{remise(){h=[];larg=null},image(t,P,asp){
     const A=P[11],B=P[12],l=lon((A.x-B.x)*asp,A.y-B.y);if(l<.02)return;const p=h[h.length-1];if(p&&t-p.t>450){h=[]}
     larg=larg==null?l:larg+(l-larg)*(1-Math.exp(-(p?t-p.t:33)/1000));const mx=(A.x+B.x)*asp/2,my=(A.y+B.y)/2,q=[];
-    for(const[w,c]of[[15,13],[16,14]])q.push((P[w].x*asp-mx)/larg,(P[w].y-my)/larg,(P[c].x*asp-mx)/larg,(P[c].y-my)/larg);
-    h.push({t,q,v:null,vu:[0,0]});if(h.length>120)h.shift();const n=h.length;if(n<4)return;
+    for(const[w,c]of[[15,13],[16,14]])q.push((P[w].x*asp-mx)/larg,(P[w].y-my)/larg,(P[c].x*asp-mx)/larg,(P[c].y-my)/larg);q.push((A.x*asp-mx)/larg,(A.y-my)/larg,(B.x*asp-mx)/larg,(B.y-my)/larg);
+    h.push({t,q,v:null,vu:[0,0],sur:[P[15].v,P[16].v]});if(h.length>120)h.shift();sansSaut(h);const n=h.length;if(n<4)return;
     // vitesse sur 12 ms de chaque côté au moins, quelle que soit la cadence de la caméra
     // cadence réelle : un téléphone analyse parfois moins de 10 images par seconde. Tout ce qui suit s'y adapte.
     const pasMs=(h[n-1].t-h[Math.max(0,n-6)].t)/Math.min(5,n-1),lent=pasMs>55;
     for(let i=n-2;i>0&&!h[i].v;i--){let a=i-1,b=i+1;while(a>0&&h[i].t-h[a].t<12)a--;while(b<n-1&&h[b].t-h[i].t<12)b++;if(h[b].t-h[i].t<12)continue;const A=h[a],B_=h[b],dt=(B_.t-A.t)/1000;h[i].v=[0,1].map(k=>{const d=(X,Y)=>lon(Y.q[k*4]-X.q[k*4],Y.q[k*4+1]-X.q[k*4+1])/((Y.t-X.t)/1000);let v=lon(B_.q[k*4]-A.q[k*4],B_.q[k*4+1]-A.q[k*4+1])/dt;return lent?Math.max(v,d(h[i-1],h[i]),d(h[i],h[i+1])):v})}
     // un pic est confirmé quand la suite nécessaire est arrivée
     for(let i=lent?n-2:n-3;i>(lent?0:1)&&t-h[i].t<apres*1000+Math.max(90,pasMs*2.2);i--){if(t-h[i].t<apres*1000||!h[i].v)continue;
-      for(const k of[0,1]){if(h[i].vu[k])continue;h[i].vu[k]=1;const v=h[i].v[k];if(v<R.vitesse)continue;let ok=true;for(let j=i-1;j>=0&&h[i].t-h[j].t<R.ecart*1000;j--)if(h[j].v&&h[j].v[k]>v)ok=false;for(let j=i+1;j<n-1;j++)if(h[j].v&&h[j].v[k]>=v)ok=false;if(ok)surPic(h,i,k?'D':'G',v)}}
+      for(const k of[0,1]){if(h[i].vu[k])continue;h[i].vu[k]=1;const v=h[i].v[k];if(v<R.vitesse||Math.max(h[i].sur[k],h[i+1].sur[k])<SAUT.vu)continue;let ok=true;for(let j=i-1;j>=0&&h[i].t-h[j].t<R.ecart*1000;j--)if(h[j].v&&h[j].v[k]>v)ok=false;for(let j=i+1;j<n-1;j++)if(h[j].v&&h[j].v[k]>=v)ok=false;if(ok)surPic(h,i,k?'D':'G',v)}}
   }};
 };
 
@@ -90,9 +111,9 @@ const etendueAutre=v=>{let m=0;for(let i=4;i<R.points*6;i+=6)for(let j=i+6;j<R.p
 // Deux petits réseaux : le premier dit si c'est un coup, le second lequel. Ils lisent le trajet des deux mains jusqu'au pic de vitesse,
 // ce qui permet de juger tout de suite.
 export const FAMILLES=['direct','crochet','uppercut'],PERSO={W:null};
-const passer=(R,e)=>{const H=R.b.length,D=e.length,h=[];for(let j=0;j<H;j++){let s=R.b[j];for(let i=0;i<D;i++)s+=R.a[j*D+i]*(e[i]-R.m[i])/R.s[i];h.push(Math.tanh(s))}return{h,o:R.d.map((d,k)=>{let s=d;for(let j=0;j<H;j++)s+=R.c[k*H+j]*h[j];return s})}};
+const passer=(R,e)=>{const H=R.b.length,D=R.m.length,h=[];for(let j=0;j<H;j++){let s=R.b[j];for(let i=0;i<D;i++)s+=R.a[j*D+i]*((e[i]??R.m[i])-R.m[i])/R.s[i];h.push(Math.tanh(s))}return{h,o:R.d.map((d,k)=>{let s=d;for(let j=0;j<H;j++)s+=R.c[k*H+j]*h[j];return s})}};
 const cumul=l=>{const m=Math.max(...l);return m+Math.log(l.reduce((s,x)=>s+Math.exp(x-m),0))};
-const entrees=v=>[...v.slice(0,42),v[54],Math.min(etendueDe(v),4),Math.min(etendueAutre(v),4)];
+const entrees=v=>[...v.slice(0,42),v[54],Math.min(etendueDe(v),4),Math.min(etendueAutre(v),4),...(v.z||[])];
 // ce que le second réseau retient d'un geste : h, ses neurones ; o, la note des trois familles. Sert à s'ajuster au joueur (adapte.js).
 export const lireGeste=v=>{const{h,o}=passer(RESEAU.type,entrees(v));return{h:[...h,1],o:[cumul(o.slice(0,2)),cumul(o.slice(2,4)),o[4]]}};
 export const corriger=(W,g)=>g.o.map((q,j)=>q+W[j].reduce((s,w,i)=>s+w*g.h[i],0));
@@ -101,7 +122,7 @@ const nommer=(v,r)=>{
   const{h,o}=passer(RESEAU.type,entrees(v)),n=[...o];
   if(r)TYPES.forEach((t,j)=>{n[j]=o[j]-cumul(o)+8*(r[t]||0)});
   else if(PERSO.W){const g=[...h,1],k=PERSO.W.map(w=>w.reduce((s,q,i)=>s+q*g[i],0));[0,0,1,1,2].forEach((f,j)=>{n[j]+=k[f]})}
-  return TYPES[n.indexOf(Math.max(...n))];
+  const nom=TYPES[n.indexOf(Math.max(...n))];return[nom,Math.exp(Math.max(...n)-cumul(n))];
 };
 // certitude : 1 = sûr, 0 = coup probable, en dessous de -0,7 = plutôt un geste ordinaire
 const certitude=v=>{const[a,b]=passer(RESEAU.coup,entrees(v)).o;return Math.min(1,.6*(b-a)-.7)};
@@ -109,10 +130,10 @@ const certitude=v=>{const[a,b]=passer(RESEAU.coup,entrees(v)).o;return Math.min(
 export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',capteur=()=>null,vite=false,surCoup,surRejet=()=>{},surGeste=()=>{}}){
   let libre=null,der={G:-1e9,D:-1e9};
   const s=suivre((h,i,bras,pic)=>{
-    const v=extraireVecteur(h,i,bras,meneur()),x={bras,g:[{t:h[i].t}],pic,v,w:vecteurCapteur(capteur(bras),h[i].t,bras),ampleur:ampleurDe(v),etendue:etendueDe(v),accompagne:etendueAutre(v)};
+    const v=extraireVecteur(h,i,bras,meneur()),z=v.z=extension(h,i,bras),x={bras,g:[{t:h[i].t}],pic,v,z,w:vecteurCapteur(capteur(bras),h[i].t,bras),ampleur:ampleurDe(v),etendue:etendueDe(v),accompagne:etendueAutre(v)};
     if(libre){libre(x);return}
-    const p=profil(),r=p&&p.ex&&p.ex.length?modele(p,!!x.w,vite)(x):null,nom=nommer(v,r),net=certitude(v);
-    Object.assign(x,{scores:r,proche:nom,net});surGeste(x);
+    const p=profil(),r=p&&p.ex&&p.ex.length?modele(p,!!x.w,vite)(x):null,[nom,clair]=nommer(v,r),net=certitude(v);
+    Object.assign(x,{scores:r,proche:nom,clair,net});surGeste(x);
     const marge=R.marge+(sensibilite()-1)*.5;
     if(net<marge){x.raison=net>marge-.3?`pas assez net (${NOMS[nom].toLowerCase()} ?)`:'mouvement ordinaire';if(pic>6)surRejet(x);return}
     if(h[i].t-der[bras]<R.delai){x.raison='trop rapproché';surRejet(x);return}
@@ -129,21 +150,66 @@ const RETOUR=550;
 // moins ce temps après le coup d'avant, sinon le geste est peut-être le bras qui revient. force : à partir d'ici, c'est une poussée.
 // doute : sans Joy-Con, un geste pris pour un coup au corps est souvent l'élan d'un autre coup ; il attend ce temps-là (ms).
 // Mesuré en rejouant 172 coups demandés (tests/retour, dépôt privé). Attendre à chaque coup perdait des doublés de la même main.
-export const TRI={neuf:200,force:2.2,doute:200};
+// L'autre main : pendant une frappe, la main de garde bouge aussi et passait pour un coup. Un geste peu sûr (certitude sous net) attend donc
+// lui aussi, et tombe si l'autre main a fait, à moins de avant/apres ms, un geste plus sûr (de ecart) et au moins aussi vif (part).
+// Pendant autre ms après un coup, l'autre main ne compte que si son geste est franc (net au-dessus de sur) : souvent elle bouge sans frapper.
+// Après un coup au corps, la main remonte en garde et passait pour un uppercut ou un crochet à la tête : pendant remonte ms, un geste de la
+// même main vers le haut, moins vif que mou fois ce coup, n'en est que la fin.
+export const TRI={neuf:200,force:2.2,doute:150,net:-.2,ecart:.3,part:.8,avant:250,apres:350,retour:550,serre:240,creux:.7,monte:.25,second:.3,passe:120,un:250,remonte:900,mou:.6,autre:700,sur:0};
+// Rythme des enchaînements (essai, atelier) : le premier coup part tout de suite. Un coup qui suit à moins de chaine ms garde le même retard
+// que celui d'avant (cale ms au plus) : l'écart entre deux coups à l'écran est alors celui du joueur. Mesuré : déformé de 80 ms au lieu de 160,
+// autant de coups reconnus. Attendre pour mieux nommer a été essayé aussi, sans gain.
+export const SUITE={chaine:800,cale:250};
+// Tête ou corps : un coup nommé « au corps » attend déjà un instant (doute). S'il est joué alors que le poing est monté plus haut que ça
+// (en largeurs d'épaules, 0 = la ligne des épaules, positif = plus bas), c'était le bras qui partait vers la tête.
+// Mesuré : aucun vrai coup au corps demandé n'est perdu ; en jeu libre, 15 directs au corps au lieu de 26.
+// Un coup au corps peut partir de la tête : si le poing est descendu, avant ou après son pic de vitesse (de plus de descend), le nom reste.
+export const HAUT={'direct-corps':-.2,'crochet-corps':.2,descend:.15};
+// Direct parti d'une main basse : le poing monte et passait pour un uppercut. Mais un direct va vers le milieu, alors qu'un uppercut ou un
+// crochet passe au moins un instant à l'extérieur de son épaule. Si le poing reste en dedans de ce seuil (en largeurs d'épaules, négatif =
+// vers le milieu) pendant tout le geste (avant : ms gardées avant son départ), c'est un direct à la tête.
+export const DEDANS={uppercut:-.2,'crochet-tete':-.2,avant:400};
+// Le coup d'avant : un direct lancé doucement, surtout le jab qui ouvre un enchaînement, avance vers la caméra et se voit à peine ; le premier
+// réseau le prend pour un geste ordinaire. Quand l'autre main frappe juste après (entre avant[0] et avant[1] ms), on le repêche si son nom est
+// net (clair), si la main a peu balayé l'image (etendue) et si l'autre main ne bougeait pas (autre). ecart : le coup sûr part au moins ce temps après.
+// Mesuré sur 232 essais demandés : 9 directs repêchés sur 18 perdus, aucun coup inventé.
+export const AVANT={avant:[120,650],net:-2,pic:3,clair:.8,etendue:1,autre:.6,ecart:[200,300]};
+// Garde à une main pendant une attaque à la tête, en largeurs d'épaules : haut et trop, la hauteur du poing (négatif = au-dessus des épaules) ; monte, la
+// hauteur dès laquelle on attend de voir ;
+// cote, à quelle distance de son épaule il peut aller vers le milieu ; bouge, combien il peut encore bouger une fois arrivé.
+export const TEMPE={haut:-.1,monte:.3,trop:-1.3,cote:-.35,bouge:.25};
 export function creerRetour(){
-  let L=null;const T={G:[],D:[]},der={G:null,D:null};
+  let L=null;const T={G:[],D:[]},der={G:null,D:null},corps={G:0,D:0};
+  // Le trajet depuis le coup d'avant, en distance au point de départ : il doit redescendre (creux, part gardée du plus loin), puis remonter
+  // (monte) jusqu'au geste jugé. Une main qui ne fait que revenir, ou qui finit d'avancer, est une suite.
+  const suiteFine=x=>{
+    const t0=der[x.bras],t=x.g[0].t;x.reparti=false;if(t0!=null&&corps[x.bras]&&t-t0<TRI.remonte&&!(x.type||x.proche).endsWith('corps')&&x.pic<corps[x.bras]*TRI.mou)return true;if(t0==null||t-t0>TRI.retour)return false;if(t-t0<TRI.serre)return true;
+    const av=T[x.bras].filter(p=>p[0]>=t0-380&&p[0]<=t0),en=T[x.bras].filter(p=>p[0]>=t0-60&&p[0]<=t+40);if(av.length<2||en.length<4)return true;
+    const f=av[av.length-1];let de=av[0],e=0;for(const q of av){const d=lon(q[1]-f[1],q[2]-f[2]);if(d>e){e=d;de=q}}
+    let haut=0,bas=1,creux=0;const d=en.map(q=>lon(q[1]-de[1],q[2]-de[2])),fin=d[d.length-1];
+    for(const v of d){haut=Math.max(haut,v);if(v/haut<bas){bas=v/haut;creux=v;}}
+    return!(x.reparti=bas<=TRI.creux&&fin-creux>=TRI.monte*haut);
+  };
   return{
     remise(){L=null;T.G=[];T.D=[];der.G=der.D=null},
     // points : ceux de l'image, à l'heure t. On garde le trajet de chaque main, en largeurs d'épaules.
     image(t,P,asp){
       const A=P[11],B=P[12],l=lon((A.x-B.x)*asp,A.y-B.y);if(l<.02)return;L=L==null?l:Math.max(l,L*.9985);
-      for(const[k,i]of[['G',15],['D',16]]){T[k].push([t,(P[i].x-(A.x+B.x)/2)*asp/L,(P[i].y-(A.y+B.y)/2)/L]);while(t-T[k][0][0]>1400)T[k].shift()}
+      for(const[k,i]of[['G',15],['D',16]]){T[k].push([t,(P[i].x-(A.x+B.x)/2)*asp/L,(P[i].y-(A.y+B.y)/2)/L,(P[i].x-P[i-4].x)*asp/l*Math.sign(P[i-4].x-P[27-i].x)]);while(t-T[k][0][0]>1400)T[k].shift()}
     },
-    joue(x){der[x.bras]=x.g[0].t},
+    joue(x){der[x.bras]=x.debut??x.g[0].t;corps[x.bras]=(x.type||x.proche).endsWith('corps')?x.pic:0},
+    // l'uppercut ou le crochet resté en dedans de son épaule devient un direct
+    dedans(x){const s=DEDANS[x.type||x.proche];if(s==null)return;const l=T[x.bras].filter(p=>p[0]>=x.g[0].t-DEDANS.avant);if(l.length>=6&&Math.max(...l.map(p=>p[3]))<s)x.type=x.proche='direct-tete'},
+    // La main monte à la tempe pour se protéger : le poing est au-dessus de l'épaule, resté de son côté. fin : il y est encore, sans repartir.
+    tempe(x,fin=false){const o=T[x.bras],l=fin?o.filter(p=>p[0]>=o.at(-1)[0]-90):o.slice(-1);return l.length>0&&l.every(p=>p[2]<(fin?TEMPE.haut:TEMPE.monte)&&p[2]>TEMPE.trop&&p[3]>TEMPE.cote)&&(!fin||lon(l.at(-1)[1]-l[0][1],l.at(-1)[2]-l[0][2])<TEMPE.bouge)},
+    // le coup au corps gardé dont le poing est monté devient un coup à la tête
+    hauteur(x){const t=x.type||x.proche,h=HAUT[t];if(h==null)return;const t0=x.g[0].t,y=(a,b)=>T[x.bras].filter(p=>p[0]>=t0+a&&p[0]<=t0+b).map(p=>p[2]),av=y(-260,-20),l=y(-20,1e4);if(!av.length||!l.length||l[0]-Math.min(...av)>HAUT.descend||Math.max(...l)-l[0]>HAUT.descend)return;if(Math.min(...l)<h)x.type=x.proche=t.replace('corps','tete')},
     // poussee(t) : la plus forte poussée sentie depuis t. Vrai si rien de neuf n'a été senti depuis le dernier coup de cette main.
     memePoussee:(bras,poussee)=>der[bras]!=null&&!(poussee(der[bras]+TRI.neuf)>=TRI.force),
     // vrai si ce geste n'est que la suite du coup précédent de la même main
-    suite(x){
+    // fin : le tri de l'atelier regarde plus finement si la main est revenue puis repartie, pour laisser passer un vrai doublé rapide
+    suite(x,fin=false){
+      if(fin)return suiteFine(x);
       const t0=der[x.bras],t=x.g[0].t;if(t0==null||t-t0>RETOUR)return false;if(t<=t0)return true;
       const av=T[x.bras].filter(p=>p[0]>=t0-380&&p[0]<=t0),en=T[x.bras].filter(p=>p[0]>=t0-60&&p[0]<=t);if(av.length<2||en.length<3)return true;
       // le départ : le point le plus éloigné de là où était la main au moment du coup
@@ -157,12 +223,28 @@ export function creerRetour(){
 // Les gestes douteux, mis de côté un court instant. Si la vraie frappe est vue entre-temps, elle est jouée, et le geste gardé tombe comme
 // une suite du même geste (voir creerRetour). jouer(x, reste) est appelé une fois le délai passé.
 export function creerAttente(){
-  let file=[];
+  let file=[],vus=[],tard={G:-1e9,D:-1e9},dernier=-1e9,ecart=0,joues={G:-1e9,D:-1e9};
+  const suit=x=>vus.some(o=>o.bras!==x.bras&&o.g[0].t>x.g[0].t-TRI.avant&&o.g[0].t<x.g[0].t+TRI.apres&&o.net>=x.net+TRI.ecart&&o.pic>=x.pic*TRI.part);
   return{
-    remise(){file=[]},
-    douteux:x=>(x.type||x.proche).endsWith('corps'),
-    ranger(x,now,reste){if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);file.push({x,fin:now+TRI.doute,reste})},
-    servir(now,jouer){while(file.length&&file[0].fin<=now){const q=file.shift();jouer(q.x,q.reste)}},
+    remise(){file=[];vus=[];tard.G=tard.D=dernier=joues.G=joues.D=-1e9},
+    // un coup vient de partir : son retard sert de repère au suivant. quand(x) : l'heure où jouer x pour garder l'écart
+    parti(x,now){const t=x.debut??x.g[0].t;ecart=now-t;dernier=Math.max(dernier,t);joues[x.bras]=Math.max(joues[x.bras],x.g[0].t)},
+    // x va partir : le direct discret de l'autre main, juste avant, qui n'a pas été joué
+    faible(x){const t=x.debut??x.g[0].t,A=AVANT;return vus.filter(o=>{const u=o.g[0].t;return o.bras!==x.bras&&t-u>A.avant[0]&&t-u<A.avant[1]&&u-joues[o.bras]>450&&o.proche==='direct-tete'&&o.net>A.net&&o.pic>=A.pic&&o.clair>A.clair&&o.etendue<A.etendue&&o.accompagne<A.autre}).sort((a,b)=>b.net-a.net)[0]},
+    quand:x=>x.g[0].t-dernier<SUITE.chaine?x.g[0].t+Math.min(SUITE.cale,ecart):0,
+    // un coup gardé vient seulement d'être joué : le coup suivant, de l'autre main, attend qu'il ait eu le temps de toucher au lieu d'être refusé
+    joue(bras,now){tard[bras]=now},
+    // de même, le coup sûr qui suit un direct repêché garde son tour, même si un autre pic du même geste arrive entre-temps
+    libreA:x=>Math.max(tard[x.bras==='G'?'D':'G']+TRI.passe,...file.filter(q=>q.x.apres&&q.x.bras===x.bras).map(q=>q.fin)),
+    // chaque geste vu, des deux mains, joué ou non
+    voir(x){vus.push(x);while(x.g[0].t-vus[0].g[0].t>1500)vus.shift()},
+    douteux:(x,second=false)=>(x.type||x.proche).endsWith('corps')||!second&&x.net<TRI.net,
+    // vrai si ce geste ne fait qu'accompagner la frappe de l'autre main
+    accompagne:x=>x.net<TRI.net&&suit(x),
+    ranger(x,now,reste,fin=now+TRI.doute){
+      // deux pics du même coup : le plus vif donne le nom, le premier donne l'heure, sinon le coup suivant paraît trop rapproché
+      const q=file.find(q=>q.x.bras===x.bras),t=x.g[0].t,meme=q&&t-(q.x.debut??q.x.g[0].t)<TRI.un;if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);if(meme){x.debut=q.x.debut??q.x.g[0].t;if(q.x.apres)x.apres=true}file.push({x,fin,vu:meme?q.vu:now,reste});file.sort((a,b)=>a.fin-b.fin)},
+    servir(now,jouer){while(file.length&&file[0].fin<=now){const q=file.shift();q.x.tard=(now-q.vu)/1000;jouer(q.x,q.reste,q.x.net<TRI.net&&suit(q.x))}},
     get nombre(){return file.length}
   };
 }

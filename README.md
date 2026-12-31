@@ -30,11 +30,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
-**105.5** : dans l'atelier, deux essais à la caméra, éteints au départ. « Tri des coups » cherche à ne plus compter l'élan ou le retour du bras comme un coup ; « Retour des coups » ramène le bras moins vite en garde.
+**105.92** : à la caméra, un poignet que la caméra perd un instant et une main levée à la tempe pendant une attaque ne comptent plus comme des coups, et une garde montée juste à temps protège, même après une frappe. Échauffement de 40 s avant la première partie d'arcade devant la caméra. Un seul moteur de reconnaissance (`reconnaissance.js`) pour le combat, l'entraînement et l'analyse de vidéo. Le jeu garde 20 parties au lieu de 5.
 
-**105.4** : sans caméra, les coups partent au rythme « Comme UFC 3 » au départ. Les trois autres rythmes restent au choix, dans l'atelier ou pendant l'entraînement libre.
+**105.91** : avec les Joy-Con, la caméra corrige le nom du coup comme à la caméra seule, et un coup « au corps » attend un instant avant de partir.
 
-**105.3** : accueil plus simple, avec l'Arcade et l'Entraînement, et le choix des commandes (caméra, caméra et Joy-Con, manette, doigt). Les deux Joy-Con peuvent servir de manette, sans leurs mouvements. Le mode Rythme est retiré, la Boxe est cachée, et le Labo est fondu dans l'entraînement libre.
+**105.9** : les Joy-Con commandent le menu dès leur connexion. Si l'une refuse de s'ouvrir, le jeu réessaie quelques secondes ; ensuite, A lance le jeu. À la caméra, un direct à la tête parti d'une main basse n'est plus pris pour un uppercut.
 
 ## Pour les développeurs
 

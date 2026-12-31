@@ -27,9 +27,9 @@ export const couverture=(posture,corps,cote)=>{
 export const passeAuContact=(posture,corps,cote,ventre=false)=>{const p=couverture(posture,corps,cote);return corps&&ventre?Math.min(p,couverture('corps',true,cote)):p};
 export function creerDefense(){
   let N=null,der=0,age=0,L=0,cand='garde',tc=0,ref=.4;const y={G:.4,D:.4},ch={G:.7,D:.7};
-  const D={posture:'garde',cote:0,bas:0,quoi:null,t:-1e9,sens:0,lat:0,lisse:y,tVentre:-1e9,derCote:0};
+  const D={posture:'garde',vraie:'garde',cote:0,bas:0,quoi:null,t:-1e9,sens:0,lat:0,lisse:y,tVentre:-1e9,derCote:0};
   return{
-    D,remise(){N=null;age=0;L=0;cand='garde';tc=0;ref=.4;Object.assign(D,{posture:'garde',cote:0,bas:0,quoi:null,t:-1e9,lat:0,tVentre:-1e9,derCote:0})},
+    D,remise(){N=null;age=0;L=0;cand='garde';tc=0;ref=.4;Object.assign(D,{posture:'garde',vraie:'garde',cote:0,bas:0,quoi:null,t:-1e9,lat:0,tVentre:-1e9,derCote:0})},
     // P : les 33 points de l'image, déjà en miroir ; asp : largeur / hauteur de l'image ; frappe : un coup est en cours
     image(t,P,asp,frappe=false){
       const dt=borne((t-der)/1000,.005,.2);der=t;const g=P[11],d=P[12],nez=P[0];if(!g||!d||Math.min(g.v,d.v)<.4)return D;
@@ -46,12 +46,12 @@ export function creerDefense(){
       // ---- les deux bras devant le ventre, à l'instant ---- jugé sans attendre, même juste après un geste vif : baisser les bras d'un
       // coup en est un. C'est ce qui compte quand l'attaque arrive. Le seuil suit la hauteur habituelle de ses mains.
       const mg=P[15],md=P[16];if(mg&&md&&Math.min(mg.v,md.v)>=.35){const a=(mg.y-ey)/L,b=(md.y-ey)/L,m=(a+b)/2,s=borne(ref+VENTRE,.7,.88);if(m>s&&Math.min(a,b)>s-.27&&!(m>1.45&&(md.x-mg.x)*asp/L>.85))D.tVentre=t}
-      if(frappe)return D;
-      // ---- la posture ---- hauteur de chaque poing sous les épaules (négatif : au-dessus), écart des mains, coude contre la hanche
+      // ---- la posture ---- vraie : ce que l'image montre, même pendant un coup ; elle seule compte quand l'attaque arrive, pour qu'une garde
+      // montée juste après un coup protège. posture : celle du personnage, gelée tant que son coup se joue. hauteur de chaque poing sous les épaules (négatif : au-dessus), écart des mains, coude contre la hanche
       let n=0;const px={G:-.2,D:.4},r=1-Math.exp(-dt/.05);
       for(const[c,i,e,h]of[['G',15,13,hg],['D',16,14,hd]]){const p=P[i],q=P[e];if(p&&p.v>=.35){y[c]+=((p.y-ey)/L-y[c])*r;px[c]=(p.x-ex)*asp/L;n++}if(q&&hv&&q.v>=.35)ch[c]+=((h.y-q.y)/L-ch[c])*r}
       const lat=pen-N.pen;D.lat+=(lat-D.lat)*r;
-      const m=(y.G+y.D)/2,h=Math.max(y.G,y.D),b=Math.min(y.G,y.D),large=n===2?px.D-px.G:0,P_=D.posture,est=p=>P_===p;
+      const m=(y.G+y.D)/2,h=Math.max(y.G,y.D),b=Math.min(y.G,y.D),large=n===2?px.D-px.G:0,P_=D.vraie,est=p=>P_===p;
       // la hauteur habituelle de ses mains en garde, apprise en continu : la garde renforcée se juge par rapport à elle
       if(est('garde')&&Math.abs(D.lat)<.2&&m>-.1&&m<.8)ref+=(m-ref)*(1-Math.exp(-dt/5));
       const haut=borne(ref-.33,-.2,.12)+(est('tete')?.13:0),penche=c=>(c==='G'?-1:1)*D.lat>(est('corps'+c)?.2:.32)&&ch[c]<(est('corps'+c)?.78:.68);
@@ -64,8 +64,8 @@ export function creerDefense(){
       else if(penche('G'))v='corpsG';else if(penche('D'))v='corpsD';
       else if(m>(est('corps')?.78:.95)&&b>(est('corps')?.5:.68))v='corps';
       if(v!==cand){cand=v;tc=0}else tc+=dt;// une garde se tient : on attend qu'elle dure un peu avant de changer
-      if(v!==P_&&tc>=(P_==='relache'?.05:v==='garde'?.16:.1))D.posture=v;
-      return D;
+      if(v!==P_&&tc>=(P_==='relache'?.05:v==='garde'?.16:.1))D.vraie=v;
+      if(!frappe)D.posture=D.vraie;return D;
     }
   };
 }

@@ -6,10 +6,13 @@
 // Joy-Con reste agitée, la vraie frappe n'est pas encore passée : on attend, pendant que le personnage joue un départ commun
 // (moteur.js, état « depart »). Si le délai est dépassé, le coup part dans le doute, et peut encore changer de nom avant que le gant arrive.
 // Mesuré sur 88 coups demandés, séances cachées au modèle : bon coup joué 73 % en version 100 (8 pas joués), 88 % ainsi (3 pas joués).
-export const REGLES={sur:2.2,net:2.75,refus:-2,avant:300,apres:520,delai:380,mou:7,plein:12,calme:1.8,fusion:430,rebond:720,part:.7,correction:260,plus:1.05,file:480,places:2};
-export function creerArbitre(R=REGLES){
+// corps : un nom « au corps » attend jusqu'à ce temps après la poussée, souvent la vraie frappe vers la tête n'est pas encore passée.
+// Mesuré sur 390 coups demandés avec Joy-Con : noms faux 41 → 26, environ 10 ms de retard en moyenne.
+export const REGLES={sur:2.2,net:2.75,refus:-2,avant:300,apres:520,delai:380,mou:7,plein:12,calme:1.8,fusion:430,rebond:720,part:.7,correction:260,plus:1.05,file:480,places:2,corps:450};
+// corriger(x) : les corrections de nom de la caméra (coups.js : dedans, hauteur), faites avant de lire le nom d'un geste.
+export function creerArbitre(R=REGLES,corriger=()=>{}){
   const M={G:null,D:null},der={G:null,D:null},recents=[];let file=[],change=[];
-  const proche=(x,i)=>x.bras===i.c&&x.g[0].t>i.t-R.avant&&x.g[0].t<i.t+R.apres&&x.pic>=3.5,franc=x=>x.pic>=3.8&&x.net>=(x.vite?-.65:-.95),nom=x=>x.type||x.proche;
+  const proche=(x,i)=>x.bras===i.c&&x.g[0].t>i.t-R.avant&&x.g[0].t<i.t+R.apres&&x.pic>=3.5,franc=x=>x.pic>=3.8&&x.net>=(x.vite?-.65:-.95),nom=x=>{corriger(x);return x.type||x.proche};
   // un geste franc d'abord, puis le plus vif ; à vitesse presque égale, le plus récent, mieux connu
   const garder=(i,x)=>{const f=franc(x);if(!i.x||f&&!i.ok||f===i.ok&&x.pic>=i.x.pic*.97)i.x=x;if(f)i.ok=true};
   return{
@@ -37,7 +40,7 @@ export function creerArbitre(R=REGLES){
     // À chaque image : les coups décidés. Sans geste franc à l'image, le coup part quand même au bout du délai.
     // force(c) : ce que la Joy-Con sent en ce moment. Tant qu'elle est agitée et que le geste vu est mou, c'est l'élan : on attend la frappe.
     decider(now,force=()=>0){
-      const o=[];for(const c of['G','D']){const i=M[c];if(!i)continue;const x=i.x,age=now-i.t;const sur=i.ok&&(x.pic>=R.plein||x.pic>=R.mou&&force(c)<R.calme);if(!(sur||age>R.delai))continue;M[c]=null;if(age>900)continue;// le jeu était en pause
+      const o=[];for(const c of['G','D']){const i=M[c];if(!i)continue;const x=i.x,age=now-i.t;const sur=i.ok&&(x.pic>=R.plein||x.pic>=R.mou&&force(c)<R.calme);if(!(sur||age>R.delai))continue;if(x&&age<=R.corps&&nom(x).endsWith('corps'))continue;M[c]=null;if(age>900)continue;// le jeu était en pause
         // une poussée faible, entre la garde et la frappe : l'image doit être à peu près d'accord
         if(i.force<R.net&&!(x&&x.net>R.refus))continue;
         der[c]={t:i.t,force:i.force,pic:x?x.g[0].t:i.t+150,vif:x?x.pic:0,type:x?nom(x):null,dit:now};o.push({bras:c,type:x?nom(x):null,x,sur,force:i.force,t:i.t})}

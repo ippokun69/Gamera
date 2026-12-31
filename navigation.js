@@ -8,7 +8,9 @@ export function creerNavigation({zone,retour,pause,prefere=()=>null,valider=()=>
   const montrer=e=>{if(actuel===e&&e&&e.classList.contains('foyer'))return;actuel?.classList.remove('foyer');actuel=e;if(!e)return;e.classList.add('foyer');e.focus({preventScroll:true});e.scrollIntoView({block:'nearest',inline:'nearest'})};
   const choix=()=>{const z=zone();if(!z)return null;const l=visibles(z);if(!l.length)return null;if(!actuel||!l.includes(actuel))montrer(l.includes(document.activeElement)?document.activeElement:l.find(e=>e===prefere())||l.find(e=>e.classList.contains('go'))||l[0]);return l};
   const aller=d=>{
-    const vu=actuel&&actuel.classList.contains('foyer'),l=choix();if(!l)return false;if(!vu){bip(0);return true}
+    const avait=actuel,vu=actuel&&actuel.classList.contains('foyer'),l=choix();if(!l)return false;
+    // cadre caché par la souris : il revient et bouge tout de suite, sinon le premier appui semble perdu
+    if(!vu){montrer(actuel);if(avait!==actuel){bip(0);return true}}
     const[dx,dy]={gauche:[-1,0],droite:[1,0],haut:[0,-1],bas:[0,1]}[d],r=actuel.getBoundingClientRect(),X=r.left+r.width/2,Y=r.top+r.height/2;
     if(dx&&actuel.type==='range'){actuel.value=+actuel.value+dx*(+actuel.step||1);actuel.dispatchEvent(new Event('input',{bubbles:true}));return true}
     if(dx&&actuel.classList.contains('cycle')){actuel.click();sentir();return true}

@@ -1,6 +1,6 @@
 // Chaque combat laisse une trace, pour être étudié : les points du corps (jamais l'image), chaque geste vu et ce que le jeu en a
 // décidé, et le déroulé du combat. Tout reste sur l'appareil ; le joueur envoie lui-même le fichier s'il le veut.
-const POINTS=[0,7,8,11,12,13,14,15,16,23,24],MONDE=[11,12,13,14,15,16],GARDEES=5,r3=v=>Math.round(v*1e3);
+const POINTS=[0,7,8,11,12,13,14,15,16,23,24],MONDE=[11,12,13,14,15,16],GARDEES=20,r3=v=>Math.round(v*1e3);
 export function creerParties({coffre}){
   let P=null,t0=0,vuF=null,vuD=null,vuA=null;
   const lire=async()=>{const s=await coffre('readonly');return new Promise(ok=>{const r=s.get('parties');r.onsuccess=()=>ok(Array.isArray(r.result)?r.result:[]);r.onerror=()=>ok([])})};
@@ -14,11 +14,13 @@ export function creerParties({coffre}){
     commencer(infos,complet=false){t0=performance.now();vuF=vuD=vuA=null;P={format:'gamera-partie-1',date:new Date().toISOString(),...infos,points:complet?[...POINTS,17,18,19,20,21,22]:POINTS,...(complet?{demandes:[],imu:[],masques:[]}:{}),images:[],gestes:[],evts:[],impacts:[]}},
     // sans caméra : l'appui sur un bouton et ce que le jeu en a fait (1 parti, 2 mis en attente, 0 refusé) ; note : un réglage changé en route
     appui(cote,type,r){if(P&&P.evts.length<9000)P.evts.push([T(),'appui',cote<0?'G':'D',type,r])},
+    // film : la vidéo du même combat, lancée au même instant : la seconde 12 du film est l'heure 12000 de la partie
+    filmee(nom){if(P)P.film=nom},
     note(nom,v){if(P)P.evts.push([T(),nom,v])},
     // t : l'heure de l'image de la caméra. Une image sans joueur est notée aussi : on saura quand le suivi l'a perdu.
-    image(t,p){if(!P||P.images.length>(P.demandes?14000:9000))return;const f=[Math.round(t-t0)];if(p){for(const i of P.points){const q=p.points[i];f.push(r3(q.x),r3(q.y),Math.round(q.v*100))}if(p.monde)for(const i of MONDE){const q=p.monde[i];f.push(r3(q.x),r3(q.y),r3(q.z))}}P.images.push(f)},
+    image(t,p){if(!P||P.images.length>30000)return;const f=[Math.round(t-t0)];if(p){for(const i of P.points){const q=p.points[i];f.push(r3(q.x),r3(q.y),Math.round(q.v*100))}if(p.monde)for(const i of MONDE){const q=p.monde[i];f.push(r3(q.x),r3(q.y),r3(q.z))}}P.images.push(f)},
     // [décidé à, pic à, main, vitesse, note, étendue, autre main, coup deviné, rapide ?, joué ?, ouverture montrée]
-    geste(x,vite,joue,ouv){if(P&&P.gestes.length<4000)P.gestes.push([T(),Math.round(x.g[0].t-t0),x.bras,+x.pic.toFixed(1),+(x.net||0).toFixed(2),+(x.etendue||0).toFixed(2),+(x.accompagne||0).toFixed(2),x.proche,vite?1:0,joue?1:0,...(ouv?[ouv]:[])])},
+    geste(x,vite,joue,ouv){if(P&&P.gestes.length<12000)P.gestes.push([T(),Math.round(x.g[0].t-t0),x.bras,+x.pic.toFixed(1),+(x.net||0).toFixed(2),+(x.etendue||0).toFixed(2),+(x.accompagne||0).toFixed(2),x.proche,vite?1:0,joue?1:0,...(ouv?[ouv]:[])])},
     // un coup décidé par la Joy-Con : [joué à, poussée à, main, nom]
     // un geste gardé un instant (creerAttente), puis joué
     differe(x){if(!P)return;const t=Math.round(x.g[0].t-t0),g=P.gestes.findLast(g=>g[1]===t&&g[2]===x.bras);if(g)g[9]=1},
