@@ -30,11 +30,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
+**106.2** : au doigt et à la manette, le boxeur reste baissé ou penché tant que le joystick est tenu, même en frappant. On peut passer de l'un à l'autre sans relâcher.
+
 **106.1** : au doigt sur téléphone, deux joysticks à l'écran. À gauche, se baisser et se pencher ; à droite, se protéger la tête ou le ventre.
 
 **106** : on frappe depuis sa position. Baissé, les coups vont au corps ; penché, la tête reste possible, et le boxeur ne se relève plus avant de frapper. Nouvel uppercut au corps, dans les flancs (LB et RB à la manette). Tête ou corps se décide par une probabilité. Deux coups très rapprochés gardent un petit écart à l'écran.
-
-**105.92** : à la caméra, un poignet que la caméra perd un instant et une main levée à la tempe pendant une attaque ne comptent plus comme des coups, et une garde montée juste à temps protège, même après une frappe. Échauffement de 40 s avant la première partie d'arcade devant la caméra. Un seul moteur de reconnaissance (`reconnaissance.js`) pour le combat, l'entraînement et l'analyse de vidéo. Le jeu garde 20 parties au lieu de 5.
 
 ## Pour les développeurs
 

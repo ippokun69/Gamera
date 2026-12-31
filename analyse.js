@@ -1,11 +1,11 @@
 // Analyse d'une vidéo : le squelette est trouvé image par image, le moteur du jeu propose les coups, et on les nomme ou on les corrige.
 // Tout se passe dans le navigateur. Le fichier enregistré contient des points et des noms de coups, jamais la vidéo.
-import {BASE as MP} from './detection.js?v=106.1';
-import {relire,lireReglages} from './reconnaissance.js?v=106.1';
-import {NOMS} from './coups.js?v=106.1';
-import * as M from './analyses.js?v=106.1';
-import {branche,envoyer,enClair,heureFichier} from './envoi.js?v=106.1';
-import{creerFilmer}from'./filmer.js?v=106.1';
+import {BASE as MP} from './detection.js?v=106.2';
+import {relire,lireReglages} from './reconnaissance.js?v=106.2';
+import {NOMS} from './coups.js?v=106.2';
+import * as M from './analyses.js?v=106.2';
+import {branche,envoyer,enClair,heureFichier} from './envoi.js?v=106.2';
+import{creerFilmer}from'./filmer.js?v=106.2';
 const $=id=>document.getElementById(id),lon=Math.hypot,borne=(v,a,b)=>Math.max(a,Math.min(b,v)),V=$('video'),T=$('toile'),x=T.getContext('2d'),PI=$('piste'),pf=PI.getContext('2d'),fond=document.createElement('canvas'),px=fond.getContext('2d'),V3=$('v3'),x3=V3.getContext('2d');
 const TYPES=[['direct-tete','Direct tête'],['direct-corps','Direct corps'],['crochet-tete','Crochet tête'],['crochet-corps','Crochet corps'],['uppercut','Uppercut tête'],['uppercut-corps','Uppercut corps'],['garde','Garde'],['esquive','Esquive'],['blocage','Blocage']],NOM=Object.fromEntries(TYPES);
 const OS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]],PTS=[0,11,12,13,14,15,16,23,24,25,26,27,28],ECHANGE={11:12,13:14,15:16,23:24,25:26,27:28,7:8,2:5};for(const k of Object.keys(ECHANGE))ECHANGE[ECHANGE[k]]=+k;
