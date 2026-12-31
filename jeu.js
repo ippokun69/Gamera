@@ -120,7 +120,10 @@ const preparerCam2=async()=>{
   if(!seconde||!cam2||G.input!=='cam'){seconde?.fermer();return}if(seconde.active){suivreCam2();return}
   await ouvrirCam2();suivreCam2();
 };
-const debutFilm=()=>{combatFilme=null;$('bEtude').hidden=true;$('eA').textContent=$('eV').textContent='';parties.commencer({version:105.6,entree:G.input,commande:G.input==='cam'?(coupes?'cam':'joy'):G.input==='manette'&&manette.paire?'joycon-manette':G.input,...(G.input==='cam'?{tri:triVoulu,retour:retourVoulu}:{rythme:rythmeVoulu}),mode:enEcole?'ecole':enArcade?'arcade':'boxe',...(enEcole?{programme:ecoleProg}:{}),telephone:D.MOBILE,angle:0,garde:gaucher?'gaucher':'droitier',aspect:+aspect().toFixed(3),vue:vueFps?'fps':'3e',sensibilite:sensi,seances:nbSeances(),appris:adaptation.total,ajuste:!!(adaptation.bilan&&adaptation.bilan.W),joycons:['G','D'].filter(c=>sent(c)).length,ia:[D.mode,D.modele],ecran:[innerWidth,innerHeight]},enEcole&&G.input==='cam');$('bFilm').hidden=$('bMesures').hidden=true;if(!filmer)return;if(!film.commencer())return;seance=G.input==='cam'?{actif:true,combat:true,t0:performance.now(),images:[],vus:[],essais:[]}:null;
+// Pendant un combat : quelle main joue avec sa Joy-Con, et combien de fois son signal a coupé. Noté dans la partie, dit à la fin.
+const relais={G:null,D:null,n:{G:0,D:0}},suivreRelais=()=>{if(coupes||G.input!=='cam')return;for(const c of['G','D']){const m=joy.M[c],r=m&&m.pret?sent(c):null;if(r===relais[c])continue;relais[c]=r;if(r!=null)parties.note('signal',c+(r?1:0))}};
+const signaux=()=>G.input==='cam'&&!coupes?Object.fromEntries(['G','D'].map(c=>{const s=joy.signal(c);return[c,s&&{...s,coupures:s.coupures-relais.n[c]}]})):undefined;
+const debutFilm=()=>{relais.G=relais.D=null;for(const c of['G','D'])relais.n[c]=joy.signal(c)?.coupures||0;combatFilme=null;$('bEtude').hidden=true;$('eA').textContent=$('eV').textContent='';parties.commencer({version:105.6,entree:G.input,commande:G.input==='cam'?(coupes?'cam':'joy'):G.input==='manette'&&manette.paire?'joycon-manette':G.input,...(G.input==='cam'?{tri:triVoulu,retour:retourVoulu}:{rythme:rythmeVoulu}),mode:enEcole?'ecole':enArcade?'arcade':'boxe',...(enEcole?{programme:ecoleProg}:{}),telephone:D.MOBILE,angle:0,garde:gaucher?'gaucher':'droitier',aspect:+aspect().toFixed(3),vue:vueFps?'fps':'3e',sensibilite:sensi,seances:nbSeances(),appris:adaptation.total,ajuste:!!(adaptation.bilan&&adaptation.bilan.W),joycons:['G','D'].filter(c=>sent(c)).length,ia:[D.mode,D.modele],ecran:[innerWidth,innerHeight]},enEcole&&G.input==='cam');$('bFilm').hidden=$('bMesures').hidden=true;if(!filmer)return;if(!film.commencer())return;seance=G.input==='cam'?{actif:true,combat:true,t0:performance.now(),images:[],vus:[],essais:[]}:null;
   if(seance&&seconde&&cam2)seance.images2=[]};
 const finFilm=async()=>{
   if(!film.actif)return;const s=seance&&seance.combat?seance:null;if(s){s.actif=false;seance=null}const e=film.evenements(),video=await film.arreter();if(!video)return;
@@ -277,7 +280,8 @@ var departEnCours=false;const play=async()=>{if(departEnCours)return;departEnCou
 const jouer=async()=>{document.activeElement?.blur?.();coupes=commande!=='joy';duel.reset();remiseTouches();ignores.length=enAttente.length=0;{await ouvrirCombat3();if(combat3)avatar.libre=false;if(!combat3){screen('menu');$('err').textContent='Le combat 3D n’a pas pu démarrer. Vérifie ta connexion, ou que l’accélération graphique est activée dans Chrome.';return}}if(G.input==='cam'){const p2=preparerCam2();p2.then(()=>{if(G.mode==='menu')seconde?.fermer()});if(seconde&&cam2&&!seconde.active)await Promise.race([p2,sleep(2500)]);if(!(await sePlacer(true))){fermerCombat3();G.mode='menu';seconde?.fermer();screen('menu');return}}else{seconde?.fermer();await countdown('Prêt ?',G.input==='manette'?aideManette():PC?'Coups : A Z E R T et Q S D F G · Esquive : W X B · Garde basse : Espace':'Touche, ou glisse pour crochet et uppercut. Cercle rouge : touche-le pour esquiver',3,700)}mocap.auto=G.input==='cam';cadence_.n=cadence_.ms=cadence_.poses=cadence_.fn=cadence_.fms=0;beep(880,.2,'triangle');screen('none');G.mode='play';debutFilm();if(enEcole&&!enLibre())ecole.commencer(ecoleProg,gaucher,ecoleSeul)};
 const chiffres=l=>{$('eC').innerHTML=l.map(([v,un,des])=>`<div><dd>${v}</dd><dt>${v>1?des:un}</dt></div>`).join('')};
 const over=()=>{
-  if(parties.active)parties.finir({issue:duel.B.issue,score:duel.B.score,touches:duel.B.reussis,bloques:duel.B.bloques,pris:duel.B.pris,esquives:duel.B.esquives,parades:duel.B.parades,contres:duel.B.contres,ms:Math.round(D.duree),dessin:cadence_.ms?Math.round(cadence_.n*1000/cadence_.ms):0,niveau:cadence_.niveau}).then(e=>{if(!e||G.mode!=='over')return;if(e.coups)$('eE').textContent=`Partie notée : ${e.coups} coups joués.`;else if(!enEcole)$('eE').textContent=`Partie étudiée : ${e.joues} coup${e.joues>1?'s':''} joué${e.joues>1?'s':''} sur ${e.vifs} geste${e.vifs>1?'s':''} vif${e.vifs>1?'s':''} vu${e.vifs>1?'s':''}${e.perdues>.05?`. Je t’ai perdu de vue ${Math.round(e.perdues*100)} % du temps`:''}.`;$('bEtude').hidden=false});$('eE').textContent='';
+  const coupee=Object.entries(signaux()||{}).filter(([,s])=>s&&s.coupures>=3).map(([c])=>c);
+  if(parties.active)parties.finir({issue:duel.B.issue,score:duel.B.score,touches:duel.B.reussis,bloques:duel.B.bloques,pris:duel.B.pris,esquives:duel.B.esquives,parades:duel.B.parades,contres:duel.B.contres,ms:Math.round(D.duree),signal:signaux(),dessin:cadence_.ms?Math.round(cadence_.n*1000/cadence_.ms):0,niveau:cadence_.niveau}).then(e=>{if(!e||G.mode!=='over')return;if(e.coups)$('eE').textContent=`Partie notée : ${e.coups} coups joués.`;else if(!enEcole)$('eE').textContent=`Partie étudiée : ${e.joues} coup${e.joues>1?'s':''} joué${e.joues>1?'s':''} sur ${e.vifs} geste${e.vifs>1?'s':''} vif${e.vifs>1?'s':''} vu${e.vifs>1?'s':''}${e.perdues>.05?`. Je t’ai perdu de vue ${Math.round(e.perdues*100)} % du temps`:''}.`;if(coupee.length)$('eE').textContent+=` Signal coupé : Joy-Con ${coupee.map(c=>mainDe(c)).join(' et ')}. La caméra a pris le relais. Rapproche-toi du PC ou recharge-la.`;$('bEtude').hidden=false});$('eE').textContent='';
   if(mocap.auto){mocap.auto=false;try{localStorage.setItem('c3c-bras',JSON.stringify(mocap.memoire()))}catch(e){}}
   finFilm();
   G.mode='over';finVue=performance.now();$('eN').hidden=true;const b=duel.B;if(combat3&&G.input==='cam')avatar.libre=true;let r=0;const cle=b.arcade?'c3c-record-arcade':'c3c-record-boxe';try{r=+localStorage.getItem(cle)||0;if(b.score>r&&!enEcole)localStorage.setItem(cle,b.score)}catch(e){}
@@ -429,7 +433,7 @@ $('bEssaiPoses').addEventListener('click',()=>{essaiPoses=!essaiPoses;beep(500,.
 $('bPoses').addEventListener('click',()=>{reperesVus=!reperesVus;beep(500,.05,'triangle',.05);majPoses()});majPoses();
 // Les capteurs des Joy-Con ne servent que si le joueur a choisi « Caméra et Joy-Con » (ou dans « Moi en 3D » et la calibration).
 // Sinon coupes vaut vrai du départ d'un jeu jusqu'au menu : leurs mouvements ne comptent pas.
-var coupes=false;const sent=c=>!coupes&&joy.actif(c),poussee=(c,t)=>coupes?null:joy.pic(c,t);
+var coupes=false;const sent=c=>!coupes&&joy.fiable(c),poussee=(c,t)=>sent(c)?joy.pic(c,t):null;
 const joy=creerJoycons({
   surRapport:(c,t,n)=>{if(seance&&seance.actif)(seance.rapports=seance.rapports||[]).push([Math.round(t-seance.t0),c==='G'?0:1,n])},
   surBouton:nom=>{
@@ -440,6 +444,7 @@ const joy=creerJoycons({
     if(coupes)return;
     if(seance&&seance.actif)(seance.impacts=seance.impacts||[]).push([Math.round(x.t-seance.t0),c,+x.force.toFixed(1)]);
     if(film.actif)film.impact(c,x.force);parties.impact(c,x.force);
+    if(enCombat()&&!sent(c))return;
     if(enCombat()){if(arbitre.impact(c,x.t,x.force)==='coup'&&x.force>=2.6&&duel.recoit())hesiter(c==='G'?-1:1);const r=duel.impact(c==='G'?-1:1,x.force,{faible:3.8,normale:3.2,forte:2.5}[sensi]);if(r==='parti')joy.vibrer(c,45,.3)}else if(G.mode==='perso')frappes.push({c,t:x.t,force:x.force});
     if(G.mode==='perso'){$('persoForce').textContent=`Main ${mainDe(c)} : ${x.force.toFixed(1)} g`;joy.vibrer(c,70,.45)}
   },
@@ -607,12 +612,12 @@ const traiter=(p,now)=>{
   if(combat&&duel.B.sol)duel.effort(effort.image(now,P_,aspect()));else effort.remise();
   // un geste douteux gardé par le tri : son délai est passé, on le juge comme les autres
   if(combat)attente.servir(performance.now(),(x,q,autre)=>{const n=!autre&&frapper(x,q.marge,q.k);if(n){attente.joue(x.bras,performance.now());parties.differe(x);if(q.ouv)adaptation.ajouter(x.v,q.ouv,.4);retenir(`${NOMS[x.proche]} (${mainDe(x.bras)})`,true)}else if(!x.vite)noterIgnore(x,now)});else attente.remise();
-  if(combat){accompagner(now,P_);gestesVite.length=0;coupsVite.image(now,P_,aspect());retour.image(now,P_,aspect());for(const x of gestesVite){x.vite=true;const ouv=ouvertureDe(x),aelle=sent(x.bras)&&arbitre.geste(x,performance.now()),n=!aelle&&!patienter(x,-.4,1,ouv)&&x.net>=-.4-(x.reparti?TRI.second:0)&&frapper(x,-.4,1);parties.geste(x,true,!!n,ouv);if(n){if(ouv)adaptation.ajouter(x.v,ouv,.4);retenir(`${NOMS[x.proche]} (${mainDe(x.bras)})`,true)}}}
+  if(combat){suivreRelais();accompagner(now,P_);gestesVite.length=0;coupsVite.image(now,P_,aspect());retour.image(now,P_,aspect());for(const x of gestesVite){x.vite=true;const ouv=ouvertureDe(x),aelle=(sent(x.bras)||arbitre.vu(x.bras))&&arbitre.geste(x,performance.now()),n=!aelle&&!patienter(x,-.4,1,ouv)&&x.net>=-.4-(x.reparti?TRI.second:0)&&frapper(x,-.4,1);parties.geste(x,true,!!n,ouv);if(n){if(ouv)adaptation.ajouter(x.v,ouv,.4);retenir(`${NOMS[x.proche]} (${mainDe(x.bras)})`,true)}}}
   coups.image(now,P_,V.videoWidth/Math.max(1,V.videoHeight));if(!combat)jugerFrappes(now);
   for(const x of gestesVus)if(x.pic>=5&&x.etendue>=.7&&(x.type||x.net>=-.35))aimant.annoncer(x.bras,x.type||x.proche,now);
   if(combat){for(const x of gestesVus){
     // sans profil appris, le jeu devine mal les coups : on est alors plus tolérant
-    const ouv=ouvertureDe(x),marge={faible:-.4,normale:-.7,forte:-.9}[sensi],k={faible:1.25,normale:1,forte:.8}[sensi],garde=patienter(x,marge,k,ouv),n=!garde&&!(sent(x.bras)&&arbitre.geste(x,performance.now()))&&frapper(x,marge,k);
+    const ouv=ouvertureDe(x),marge={faible:-.4,normale:-.7,forte:-.9}[sensi],k={faible:1.25,normale:1,forte:.8}[sensi],aelle=(sent(x.bras)||arbitre.vu(x.bras))&&arbitre.geste(x,performance.now()),garde=!aelle&&patienter(x,marge,k,ouv),n=!garde&&!aelle&&frapper(x,marge,k);
     parties.geste(x,false,!!n,ouv);if(n&&ouv)adaptation.ajouter(x.v,ouv,.4);
     if(n)retenir(`${n} (${mainDe(x.bras)})`,true);else if(!garde){noterIgnore(x,now);if(x.pic>6)retenir(`Ignoré (${mainDe(x.bras)})`,false)}}suivreIgnores(now)}
 };

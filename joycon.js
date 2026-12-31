@@ -2,6 +2,9 @@
 // Protocole : https://github.com/dekuNukem/Nintendo_Switch_Reverse_Engineering
 const MARQUE=0x057e,GAUCHE=0x2006,DROITE=0x2007,lon=Math.hypot,attendre=ms=>new Promise(r=>setTimeout(r,ms));
 const NEUTRE=[0,1,0x40,0x40];
+// Une manette qui coupe : après trou ms de silence, l'image décide seule pour cette main ; la manette reprend après calme ms sans coupure.
+// Mesuré sur une séance où la droite se taisait plus de la moitié du temps : 37 coups justes sur 54 deviennent 42, 10 en trop deviennent 4.
+export const SIGNAL={trou:250,calme:2500};
 const vibre=(f,a)=>{
   if(a<=0)return NEUTRE;const F=Math.round(Math.log2(Math.max(41,Math.min(1252,f))/10)*32),hf=(F-0x60)*4,lf=F-0x40;a=Math.min(.8,a);
   const A=a>.23?Math.round(Math.log2(a*8.7)*32):a>.12?Math.round(Math.log2(a*17)*16):1,la=(A>>1)+0x40;
@@ -25,6 +28,8 @@ const BOUTONS_D=[[1,'Y'],[2,'X'],[4,'B'],[8,'A'],[64,'R'],[128,'ZR'],[512,'plus'
 const SIMPLE_D=[[1,'A'],[2,'X'],[4,'B'],[8,'Y'],[512,'plus'],[2048,'stick']],SIMPLE_G=[[1,'gauche'],[2,'bas'],[4,'haut'],[8,'droite'],[256,'moins'],[1024,'stick']];
 export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{},surEtat=()=>{},surBrut=()=>{},surJournal=()=>{},surBouton=()=>{}}){
   const M={G:null,D:null};
+  // La page elle-même se fige parfois : les deux manettes semblent alors muettes, alors que leurs mesures attendent. Ce n'est pas une coupure.
+  let bat=performance.now(),fige=-1e9;setInterval(()=>{const n=performance.now();if(n-bat>SIGNAL.trou*.6)fige=n;bat=n},50);const pageFigee=n=>n-bat>SIGNAL.trou*.6||n-fige<150;
   const envoyer=async(m,id,octets)=>{m.n=(m.n+1)&15;try{await m.app.sendReport(id,new Uint8Array([m.n,...octets]));m.echecs=0;return true}catch(e){m.echecs++;m.erreurs++;return false}};
   // Un ordre peut se perdre en Bluetooth : on attend la réponse de la manette, et on le répète si elle ne vient pas.
   const commande=async(m,c,...d)=>{
@@ -69,7 +74,7 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
     }
     // Boutons : on ne prévient qu'au moment où l'un d'eux s'enfonce.
     { const g=m.main==='G',b=v.getUint8(g?4:2)|v.getUint8(3)<<8,neufs=b&~(m.boutons??b);m.boutons=b;if(neufs)for(const[k,nom]of g?BOUTONS_G:BOUTONS_D)if(neufs&k)surBouton(nom,m.main) }
-    m.vu=now;const recu=ev.timeStamp>0&&ev.timeStamp<=now&&now-ev.timeStamp<1000?ev.timeStamp:now;m.recus.push(recu);while(recu-m.recus[0]>2000)m.recus.shift();
+    m.vu=now;const recu=ev.timeStamp>0&&ev.timeStamp<=now&&now-ev.timeStamp<1000?ev.timeStamp:now;if(m.recus.length&&recu-m.recus[m.recus.length-1]>SIGNAL.trou&&!pageFigee(now)){m.coupe=now;m.coupures++}m.recus.push(recu);while(recu-m.recus[0]>2000)m.recus.shift();
     // Horloge régulière seulement si presque tous les rapports arrivent ; sinon on se fie à l'heure d'arrivée.
     const hr=m.horloge(recu),h=m.recus.length>100?hr:{t:recu,pas:5};surRapport(m.main,recu,v.getUint8(0));
     { let pareil=true;for(let i=0;i<12;i+=2)if(v.getInt16(12+i,true)!==v.getInt16(24+i,true)||v.getInt16(12+i,true)!==v.getInt16(36+i,true)){pareil=false;break}
@@ -89,7 +94,7 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
   const brancher=async app=>{
     if(app.vendorId!==MARQUE||![GAUCHE,DROITE].includes(app.productId))return false;
     const main=app.productId===GAUCHE?'G':'D';if(M[main]&&M[main].app===app&&app.opened&&M[main].pret)return true;
-    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],suite:[],fs:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false,manche:{x:0,y:0,cx:0,cy:0,rx:950,ry:950,n:0},types:{},vu3f:0,vides:0,reponse:null,echecs:0,erreurs:0,relances:0,derniere:performance.now(),occupe:false};
+    const m=M[main]={app,main,horloge:creerHorloge(),recus:[],suite:[],fs:[],n:0,vu:0,batterie:null,un:0,aPrec:0,calme:0,g:1,seuil:2.2,coup:null,pret:false,manche:{x:0,y:0,cx:0,cy:0,rx:950,ry:950,n:0},types:{},vu3f:0,vides:0,coupe:-1e9,coupures:0,reponse:null,echecs:0,erreurs:0,relances:0,derniere:performance.now(),occupe:false};
     try{if(!app.opened)await app.open()}catch(e){M[main]=null;surEtat();throw e}
     app.oninputreport=e=>lire(m,e);
     surJournal(main,'Manette ouverte : '+(app.productName||'Joy-Con'));await regler(m);m.derniere=performance.now();
@@ -116,6 +121,9 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
     },
     // rapports reçus par seconde (une manette bien reçue en envoie environ 67)
     cadence:c=>{const m=M[c];if(!m)return 0;const n=performance.now();while(m.recus.length&&n-m.recus[0]>2000)m.recus.shift();return m.recus.length/2},
+    // vrai si cette main envoie ses mesures sans coupure, en ce moment et depuis un petit moment
+    fiable(c){const n=performance.now();return this.actif(c)&&(n-M[c].vu<SIGNAL.trou||pageFigee(n))&&n-M[c].coupe>SIGNAL.calme},
+    signal(c){const m=M[c];return m?{cadence:Math.round(this.cadence(c)),coupures:m.coupures,batterie:m.batterie}:null},
     actif:c=>!!(M[c]&&M[c].pret&&performance.now()-M[c].vu<1500),
     // plus grande poussée sentie par cette main depuis l'instant t0 (en g), ou null si la manette n'envoie pas assez
     pic(c,t0){if(!this.actif(c)||!M[c].un)return null;let p=0,n=0;for(let i=M[c].fs.length-1;i>=0&&M[c].fs[i][0]>=t0;i--){n++;p=Math.max(p,M[c].fs[i][1])}return n>=6?p:null},
