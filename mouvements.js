@@ -24,6 +24,11 @@ export const REPERES={'direct-g':[.13,.45],'direct-d':[.17,.58],'crochet-g':[.25
 export const RYTHMES=[{id:'jeu',nom:'Aujourd’hui'},{id:'vif',nom:'Plus lisible',elan:.67,retour:1,autre:.08,meme:.22},
   {id:'ufc',nom:'Comme UFC 3',autre:0,las:.067,images:{'direct-g':[12,22],'direct-d':[16,24],'crochet-g':[20,26],'crochet-d':[22,26],'uppercut-g':[20,26],'uppercut-d':[22,26],'direct-g-corps':[16,34],'direct-d-corps':[20,36],'crochet-g-corps':[20,36],'crochet-d-corps':[20,42]}},
   {id:'naturel',nom:'Naturel',elan:1,retour:1,autre:.14,meme:.3}];
+// Retour du bras à la caméra (essai, atelier), en secondes à vitesse normale : part du chemin entre le retour d'aujourd'hui et celui du rythme
+// « Comme UFC 3 ». L'impact, lui, ne change pas.
+export const RETOURS=[{id:'jeu',nom:'Aujourd’hui',part:0},{id:'moyen',nom:'Un peu plus lent',part:.5},{id:'lent',nom:'Lent, comme UFC 3',part:1}];
+// La vitesse de l'animation après l'impact pour ce retour. vit : la vitesse du geste du joueur (1 = normale).
+export const vitesseRetour=(r,nom,vit=1)=>{const id=nom.replace(/^(moi|ancien)-/,''),I=IMPACT[id],q=REPERES[id];if(!r.part||!q)return vit;const c=q[1]-I,a=c/RYTHME.suite,u=RYTHMES.find(r=>r.id==='ufc').images[id][1]/60;return vit*a/(a+Math.max(0,u-a)*r.part)};
 // Le rythme de départ, tant que le joueur n'en a pas choisi un (choix provisoire de Mehmet, 31 décembre 2026).
 export const RYTHME_DEPART='ufc';
 // Juste après un coup (moins de chaine secondes), l'élan est plus court : part gardée après l'autre main, après la même main.

@@ -1,7 +1,7 @@
 // Reconnaissance des coups. À chaque pic de vitesse d'une main, on regarde tout le mouvement autour (0,4 s avant,
 // 0,13 s après) : élan, frappe et position des deux mains. Le modèle compare ce mouvement aux exemples appris.
 // Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
-import {RESEAU} from './reseau.js?v=105.4';
+import {RESEAU} from './reseau.js?v=105.5';
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
 // Une couleur par famille, la même dans tout le jeu : directs rouges, crochets orange, uppercuts jaunes. Au corps : le haut du cercle
@@ -125,6 +125,11 @@ export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',cap
 // sans Joy-Con, le même geste comptait souvent deux fois. Après un coup, la même main ne peut donc refrapper que si elle est d'abord
 // revenue vers son point de départ, puis repartie. Au-delà de RETOUR ms, c'est de toute façon un nouveau geste.
 const RETOUR=550;
+// Tri des coups à la caméra (essai, atelier). neuf : avec une Joy-Con, une poussée ne sert qu'à un coup ; il en faut une nouvelle, sentie au
+// moins ce temps après le coup d'avant, sinon le geste est peut-être le bras qui revient. force : à partir d'ici, c'est une poussée.
+// doute : sans Joy-Con, un geste pris pour un coup au corps est souvent l'élan d'un autre coup ; il attend ce temps-là (ms).
+// Mesuré en rejouant 172 coups demandés (tests/retour, dépôt privé). Attendre à chaque coup perdait des doublés de la même main.
+export const TRI={neuf:200,force:2.2,doute:200};
 export function creerRetour(){
   let L=null;const T={G:[],D:[]},der={G:null,D:null};
   return{
@@ -135,6 +140,8 @@ export function creerRetour(){
       for(const[k,i]of[['G',15],['D',16]]){T[k].push([t,(P[i].x-(A.x+B.x)/2)*asp/L,(P[i].y-(A.y+B.y)/2)/L]);while(t-T[k][0][0]>1400)T[k].shift()}
     },
     joue(x){der[x.bras]=x.g[0].t},
+    // poussee(t) : la plus forte poussée sentie depuis t. Vrai si rien de neuf n'a été senti depuis le dernier coup de cette main.
+    memePoussee:(bras,poussee)=>der[bras]!=null&&!(poussee(der[bras]+TRI.neuf)>=TRI.force),
     // vrai si ce geste n'est que la suite du coup précédent de la même main
     suite(x){
       const t0=der[x.bras],t=x.g[0].t;if(t0==null||t-t0>RETOUR)return false;if(t<=t0)return true;
@@ -144,6 +151,19 @@ export function creerRetour(){
       const d=en.map(q=>lon(q[1]-de[1],q[2]-de[2])),loin=d.indexOf(Math.max(...d));let pres=loin;for(let i=loin;i<d.length;i++)if(d[i]<d[pres])pres=i;
       return d[pres]>d[loin]*.5||pres===d.length-1;
     }
+  };
+}
+
+// Les gestes douteux, mis de côté un court instant. Si la vraie frappe est vue entre-temps, elle est jouée, et le geste gardé tombe comme
+// une suite du même geste (voir creerRetour). jouer(x, reste) est appelé une fois le délai passé.
+export function creerAttente(){
+  let file=[];
+  return{
+    remise(){file=[]},
+    douteux:x=>(x.type||x.proche).endsWith('corps'),
+    ranger(x,now,reste){if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);file.push({x,fin:now+TRI.doute,reste})},
+    servir(now,jouer){while(file.length&&file[0].fin<=now){const q=file.shift();jouer(q.x,q.reste)}},
+    get nombre(){return file.length}
   };
 }
 

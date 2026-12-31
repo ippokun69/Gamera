@@ -30,11 +30,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
+**105.5** : dans l'atelier, deux essais à la caméra, éteints au départ. « Tri des coups » cherche à ne plus compter l'élan ou le retour du bras comme un coup ; « Retour des coups » ramène le bras moins vite en garde.
+
 **105.4** : sans caméra, les coups partent au rythme « Comme UFC 3 » au départ. Les trois autres rythmes restent au choix, dans l'atelier ou pendant l'entraînement libre.
 
 **105.3** : accueil plus simple, avec l'Arcade et l'Entraînement, et le choix des commandes (caméra, caméra et Joy-Con, manette, doigt). Les deux Joy-Con peuvent servir de manette, sans leurs mouvements. Le mode Rythme est retiré, la Boxe est cachée, et le Labo est fondu dans l'entraînement libre.
-
-**105.2** : dans l'atelier, « Entraînement » réunit le mode guidé (entraîner l'IA) et un mode libre, sans riposte ni chrono, avec ou sans caméra. Sans caméra, on choisit le rythme des coups entre quatre, et on peut en changer sur place. Les parties sans caméra peuvent aussi être envoyées à étudier (boutons et coups).
 
 ## Pour les développeurs
 
