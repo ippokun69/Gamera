@@ -1,13 +1,14 @@
 // Reconnaissance des coups. À chaque pic de vitesse d'une main, on regarde tout le mouvement autour (0,4 s avant,
 // 0,13 s après) : élan, frappe et position des deux mains. Le modèle compare ce mouvement aux exemples appris.
 // Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
-import {RESEAU} from './reseau.js?v=105.92';
+import {RESEAU} from './reseau.js?v=106';
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
-export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
+export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut','uppercut-corps':'Uppercut au corps',rien:'Aucun coup'};
 // Une couleur par famille, la même dans tout le jeu : directs rouges, crochets orange, uppercuts jaunes. Au corps : le haut du cercle
 // passe au bleu, pour dire « baisse-toi ». Le bleu seul est réservé aux futures esquives. [fond, texte]
 export const BLEU_BAS='#1E7FE0';
-export const COULEURS={'direct-tete':['#E5343B','#fff'],'direct-corps':['#E5343B','#fff'],'crochet-tete':['#FF8A1F','#1B2A41'],'crochet-corps':['#FF8A1F','#1B2A41'],uppercut:['#FFCB1F','#1B2A41']};
+export const COULEURS={'direct-tete':['#E5343B','#fff'],'direct-corps':['#E5343B','#fff'],'crochet-tete':['#FF8A1F','#1B2A41'],'crochet-corps':['#FF8A1F','#1B2A41'],uppercut:['#FFCB1F','#1B2A41'],'uppercut-corps':['#FFCB1F','#1B2A41']};
+const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export const famille=t=>t.split('-')[0];
 const R={vitesse:3,avant:.4,apres:.133,ecart:.2,delai:450,lambda:.1,gamma:1.2,marge:.1,points:9};
 const lon=Math.hypot;
@@ -122,7 +123,7 @@ const nommer=(v,r)=>{
   const{h,o}=passer(RESEAU.type,entrees(v)),n=[...o];
   if(r)TYPES.forEach((t,j)=>{n[j]=o[j]-cumul(o)+8*(r[t]||0)});
   else if(PERSO.W){const g=[...h,1],k=PERSO.W.map(w=>w.reduce((s,q,i)=>s+q*g[i],0));[0,0,1,1,2].forEach((f,j)=>{n[j]+=k[f]})}
-  const nom=TYPES[n.indexOf(Math.max(...n))];return[nom,Math.exp(Math.max(...n)-cumul(n))];
+  const nom=TYPES[n.indexOf(Math.max(...n))];return[nom,Math.exp(Math.max(...n)-cumul(n)),{direct:n[1]-n[0],crochet:n[3]-n[2],uppercut:0}];
 };
 // certitude : 1 = sûr, 0 = coup probable, en dessous de -0,7 = plutôt un geste ordinaire
 const certitude=v=>{const[a,b]=passer(RESEAU.coup,entrees(v)).o;return Math.min(1,.6*(b-a)-.7)};
@@ -132,8 +133,8 @@ export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',cap
   const s=suivre((h,i,bras,pic)=>{
     const v=extraireVecteur(h,i,bras,meneur()),z=v.z=extension(h,i,bras),x={bras,g:[{t:h[i].t}],pic,v,z,w:vecteurCapteur(capteur(bras),h[i].t,bras),ampleur:ampleurDe(v),etendue:etendueDe(v),accompagne:etendueAutre(v)};
     if(libre){libre(x);return}
-    const p=profil(),r=p&&p.ex&&p.ex.length?modele(p,!!x.w,vite)(x):null,[nom,clair]=nommer(v,r),net=certitude(v);
-    Object.assign(x,{scores:r,proche:nom,clair,net});surGeste(x);
+    const p=profil(),r=p&&p.ex&&p.ex.length?modele(p,!!x.w,vite)(x):null,[nom,clair,avis]=nommer(v,r),net=certitude(v);
+    Object.assign(x,{scores:r,proche:nom,nomIA:nom,clair,avis,net});surGeste(x);
     const marge=R.marge+(sensibilite()-1)*.5;
     if(net<marge){x.raison=net>marge-.3?`pas assez net (${NOMS[nom].toLowerCase()} ?)`:'mouvement ordinaire';if(pic>6)surRejet(x);return}
     if(h[i].t-der[bras]<R.delai){x.raison='trop rapproché';surRejet(x);return}
@@ -160,11 +161,6 @@ export const TRI={neuf:200,force:2.2,doute:150,net:-.2,ecart:.3,part:.8,avant:25
 // que celui d'avant (cale ms au plus) : l'écart entre deux coups à l'écran est alors celui du joueur. Mesuré : déformé de 80 ms au lieu de 160,
 // autant de coups reconnus. Attendre pour mieux nommer a été essayé aussi, sans gain.
 export const SUITE={chaine:800,cale:250};
-// Tête ou corps : un coup nommé « au corps » attend déjà un instant (doute). S'il est joué alors que le poing est monté plus haut que ça
-// (en largeurs d'épaules, 0 = la ligne des épaules, positif = plus bas), c'était le bras qui partait vers la tête.
-// Mesuré : aucun vrai coup au corps demandé n'est perdu ; en jeu libre, 15 directs au corps au lieu de 26.
-// Un coup au corps peut partir de la tête : si le poing est descendu, avant ou après son pic de vitesse (de plus de descend), le nom reste.
-export const HAUT={'direct-corps':-.2,'crochet-corps':.2,descend:.15};
 // Direct parti d'une main basse : le poing monte et passait pour un uppercut. Mais un direct va vers le milieu, alors qu'un uppercut ou un
 // crochet passe au moins un instant à l'extérieur de son épaule. Si le poing reste en dedans de ce seuil (en largeurs d'épaules, négatif =
 // vers le milieu) pendant tout le geste (avant : ms gardées avant son départ), c'est un direct à la tête.
@@ -178,6 +174,15 @@ export const AVANT={avant:[120,650],net:-2,pic:3,clair:.8,etendue:1,autre:.6,eca
 // hauteur dès laquelle on attend de voir ;
 // cote, à quelle distance de son épaule il peut aller vers le milieu ; bouge, combien il peut encore bouger une fois arrivé.
 export const TEMPE={haut:-.1,monte:.3,trop:-1.3,cote:-.35,bouge:.25};
+// Tête ou corps : une probabilité, la même règle pour tous les coups (106, demande de Mehmet). Chaque indice ajoute ou retire des points :
+//   avis : ce que l'IA croit, corps (+) ou tête (-), limité à borne ;  bas, cote : de combien le joueur est baissé ou penché (defense.js) ;
+//   haut : le plus haut où le poing est monté, 0 = la ligne des épaules, positif = plus bas. En largeurs d'épaules. base : le point de départ.
+// La somme donne la probabilité « au corps » (x.corps, de 0 à 1) ; au-dessus de la moitié, le coup va au corps.
+// Direct et crochet : poids appris sur ses 1 480 coups demandés, chacun ajouté une fois en version « baissé = corps », puis arrondis. L'uppercut
+// au corps n'a aucun vrai exemple : poids choisis à la main pour suivre sa règle (debout : tête ; baissé ou penché : corps, sauf si le poing
+// monte très haut), essayés sur ses uppercuts à la tête dont on écrase la montée. À réapprendre dès qu'il y aura des exemples.
+// Logigramme : RECONNAISSANCE.md, dépôt privé. avant : ms regardées avant le pic de vitesse, pour l'uppercut.
+export const CIBLE={avant:400,borne:3,direct:{base:-4.8,avis:1,bas:22,haut:2},crochet:{base:-4.4,avis:.2,bas:15,haut:6},uppercut:{base:-6.5,bas:20,cote:9,haut:5}};
 export function creerRetour(){
   let L=null;const T={G:[],D:[]},der={G:null,D:null},corps={G:0,D:0};
   // Le trajet depuis le coup d'avant, en distance au point de départ : il doit redescendre (creux, part gardée du plus loin), puis remonter
@@ -199,11 +204,16 @@ export function creerRetour(){
     },
     joue(x){der[x.bras]=x.debut??x.g[0].t;corps[x.bras]=(x.type||x.proche).endsWith('corps')?x.pic:0},
     // l'uppercut ou le crochet resté en dedans de son épaule devient un direct
-    dedans(x){const s=DEDANS[x.type||x.proche];if(s==null)return;const l=T[x.bras].filter(p=>p[0]>=x.g[0].t-DEDANS.avant);if(l.length>=6&&Math.max(...l.map(p=>p[3]))<s)x.type=x.proche='direct-tete'},
+    dedans(x){const t=x.type||x.proche,s=DEDANS[t];if(s==null||x.nomIA!==t)return;const l=T[x.bras].filter(p=>p[0]>=x.g[0].t-DEDANS.avant);if(l.length>=6&&Math.max(...l.map(p=>p[3]))<s)x.type=x.proche='direct-tete'},
     // La main monte à la tempe pour se protéger : le poing est au-dessus de l'épaule, resté de son côté. fin : il y est encore, sans repartir.
     tempe(x,fin=false){const o=T[x.bras],l=fin?o.filter(p=>p[0]>=o.at(-1)[0]-90):o.slice(-1);return l.length>0&&l.every(p=>p[2]<(fin?TEMPE.haut:TEMPE.monte)&&p[2]>TEMPE.trop&&p[3]>TEMPE.cote)&&(!fin||lon(l.at(-1)[1]-l[0][1],l.at(-1)[2]-l[0][2])<TEMPE.bouge)},
-    // le coup au corps gardé dont le poing est monté devient un coup à la tête
-    hauteur(x){const t=x.type||x.proche,h=HAUT[t];if(h==null)return;const t0=x.g[0].t,y=(a,b)=>T[x.bras].filter(p=>p[0]>=t0+a&&p[0]<=t0+b).map(p=>p[2]),av=y(-260,-20),l=y(-20,1e4);if(!av.length||!l.length||l[0]-Math.min(...av)>HAUT.descend||Math.max(...l)-l[0]>HAUT.descend)return;if(Math.min(...l)<h)x.type=x.proche=t.replace('corps','tete')},
+    // Tête ou corps ? Une probabilité (CIBLE), à redemander à chaque image tant que le coup attend. posture : {bas, cote}, voir defense.js.
+    // C'est la position au moment du geste qui compte, même si le coup est jugé un instant plus tard.
+    cible(x,maintenant){
+      const posture=x.place??=maintenant;
+      const f=famille(x.type||x.proche),C=CIBLE[f],t0=x.g[0].t,l=T[x.bras].filter(p=>p[0]>=t0-(f==='uppercut'?CIBLE.avant:20)).map(p=>p[2]);if(!C||!l.length)return;
+      const fond=Math.max(...l),haut=Math.min(...(f==='uppercut'?l.slice(l.indexOf(fond)):l)),m={avis:borne(x.avis?x.avis[f]:0,-CIBLE.borne,CIBLE.borne),bas:borne(posture.bas,0,1.2),cote:borne(posture.cote,0,1.2),haut,fond};
+      let s=C.base;for(const k in m)s+=(C[k]||0)*m[k];x.corps=1/(1+Math.exp(-s));x.mesures=m;const c=x.corps>.5;x.type=x.proche=f==='uppercut'?c?'uppercut-corps':'uppercut':f+(c?'-corps':'-tete')},
     // poussee(t) : la plus forte poussée sentie depuis t. Vrai si rien de neuf n'a été senti depuis le dernier coup de cette main.
     memePoussee:(bras,poussee)=>der[bras]!=null&&!(poussee(der[bras]+TRI.neuf)>=TRI.force),
     // vrai si ce geste n'est que la suite du coup précédent de la même main
@@ -238,13 +248,15 @@ export function creerAttente(){
     libreA:x=>Math.max(tard[x.bras==='G'?'D':'G']+TRI.passe,...file.filter(q=>q.x.apres&&q.x.bras===x.bras).map(q=>q.fin)),
     // chaque geste vu, des deux mains, joué ou non
     voir(x){vus.push(x);while(x.g[0].t-vus[0].g[0].t>1500)vus.shift()},
-    douteux:(x,second=false)=>(x.type||x.proche).endsWith('corps')||!second&&x.net<TRI.net,
+    douteux:(x,second=false)=>(x.type||x.proche).endsWith('corps')||x.nomIA?.endsWith('corps')||!second&&x.net<TRI.net,
     // vrai si ce geste ne fait qu'accompagner la frappe de l'autre main
     accompagne:x=>x.net<TRI.net&&suit(x),
     ranger(x,now,reste,fin=now+TRI.doute){
       // deux pics du même coup : le plus vif donne le nom, le premier donne l'heure, sinon le coup suivant paraît trop rapproché
       const q=file.find(q=>q.x.bras===x.bras),t=x.g[0].t,meme=q&&t-(q.x.debut??q.x.g[0].t)<TRI.un;if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);if(meme){x.debut=q.x.debut??q.x.g[0].t;if(q.x.apres)x.apres=true}file.push({x,fin,vu:meme?q.vu:now,reste});file.sort((a,b)=>a.fin-b.fin)},
     servir(now,jouer){while(file.length&&file[0].fin<=now){const q=file.shift();q.x.tard=(now-q.vu)/1000;jouer(q.x,q.reste,q.x.net<TRI.net&&suit(q.x))}},
+    // un geste gardé dont on n'a plus besoin de douter part sans attendre la fin (pas avant tot)
+    hater(clair,now){for(const q of file)if(q.reste.tot!=null&&clair(q.x))q.fin=Math.min(q.fin,Math.max(now,q.reste.tot));file.sort((a,b)=>a.fin-b.fin)},
     get nombre(){return file.length}
   };
 }

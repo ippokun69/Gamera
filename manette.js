@@ -9,16 +9,16 @@ const PLACES={Y:'X',X:'Y',B:'A',A:'B',L:'LB',R:'RB',ZL:'LT',ZR:'RT',plus:'menu',
 export const LETTRES_JOYCON={X:'Y',Y:'X',A:'B',B:'A',LB:'L',RB:'R',LT:'ZL',RT:'ZR'};
 const PAIRE='paire';// pas « joy-con » : estJoycon l'écarterait
 export const REGLES={zone:.24,gachette:.35,pousse:.6,relache:.4,tenir:1200};
-// tenus : les boutons enfoncés en ce moment. LB et RB ensemble : place gardée pour l'uppercut au corps ; en attendant, un uppercut.
+// tenus : les boutons enfoncés en ce moment. LB et RB ensemble : l'uppercut au corps.
 export const coupDe=(bouton,tenus)=>{
   const f=FRAPPES[bouton];if(!f)return null;const[g,cote]=f;
-  if(g==='crochet'&&tenus.has('RB'))return{cote,type:'uppercut'};
+  if(g==='crochet'&&tenus.has('RB'))return{cote,type:tenus.has('LB')?'uppercut-corps':'uppercut'};
   return{cote,type:g+(tenus.has('LB')?'-corps':'-tete')};
 };
 // L'inverse, pour l'affichage : les boutons d'un coup, dans l'ordre où on les presse
 export const boutonsDe=(type,cote)=>{
   const[g,ou]=type.split('-'),b=Object.keys(FRAPPES).find(k=>FRAPPES[k][0]===(g==='uppercut'?'crochet':g)&&FRAPPES[k][1]===cote);
-  return g==='uppercut'?['RB',b]:ou==='corps'?['LB',b]:[b];
+  return g==='uppercut'?ou==='corps'?['LB','RB',b]:['RB',b]:ou==='corps'?['LB',b]:[b];
 };
 export const estJoycon=id=>/joy-?con/i.test(id)||/057e/i.test(id)&&/2006|2007|200e/i.test(id);
 const stick=(x=0,y=0)=>{const l=Math.hypot(x,y);if(!(l>REGLES.zone))return[0,0];const k=Math.min(1,(l-REGLES.zone)/(.95-REGLES.zone))/l;return[x*k,-y*k]};// y vers le haut

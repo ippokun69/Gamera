@@ -1,9 +1,9 @@
 // Personnage 3D qui copie le joueur en miroir : vue de face (à faire tourner au doigt ou à la souris) et vue de côté.
 const URL3='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
-import {chargerModele} from './modele.js?v=105.92';
-import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=105.92';
-import {creerCalme} from './calme.js?v=105.92';
-import {GARDES,zonesDe,contact} from './zones.js?v=105.92';
+import {chargerModele} from './modele.js?v=106';
+import {ECHELLE,creerAppuis,creerCamera} from './ring.js?v=106';
+import {creerCalme} from './calme.js?v=106';
+import {GARDES,zonesDe,contact} from './zones.js?v=106';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v));
 export async function creerAvatar(cv){
   const T=await import(URL3),MOBILE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),r=new T.WebGLRenderer({canvas:cv,antialias:!MOBILE,powerPreference:'high-performance'});r.setPixelRatio(Math.min(MOBILE?1:1.25,devicePixelRatio||1));r.shadowMap.enabled=!MOBILE;// sur téléphone, la carte graphique sert d'abord à suivre le joueur
@@ -264,7 +264,7 @@ export async function creerAvatar(cv){
     nouvelAdversaire(){this.garde3=null;if(appuisA)appuisA.vider()},
     // Un coup reçu pousse la tête, le buste et les gants de l'adversaire ; des ressorts les ramènent, avec un petit rebond, comme un vrai corps
     encaisser(cote,type,force,quoi){
-      const c=this.chocs,f=borne(.62+force*.085,.7,1.9),x=type.startsWith('crochet'),u=type==='uppercut',pousse=(n,d)=>{c[n].v+=d*c[n].w/.62};
+      const c=this.chocs,f=borne(.62+force*.085,.7,1.9),x=type.startsWith('crochet'),u=type.startsWith('uppercut'),pousse=(n,d)=>{c[n].v+=d*c[n].w/.62};
       if(quoi==='garde'){pousse('gz',-.2*f);pousse('gx',-cote*(x?.16:.05)*f);pousse('bz',-.09*f);pousse('tz',-.07*f);pousse('tour',-cote*.1*f);return}
       if(quoi==='corps'){pousse('pli',.46*f);pousse('bx',-cote*(x?.17:.04)*f);pousse('tour',-cote*(x?.3:.12)*f);pousse('tz',.12*f);pousse('gy',-.22*f);return}
       pousse('tx',-cote*(x?.58:.14)*f);pousse('tz',-(u?.42:x?.2:.62)*f);pousse('ty',(u?.24:.05)*f);pousse('bx',-cote*(x?.2:.04)*f);pousse('bz',-(x?.12:.3)*f);pousse('tour',-cote*(x?.6:.28)*f);pousse('gy',-.12*f);

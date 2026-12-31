@@ -3,7 +3,9 @@
 // Les articulations elles-mêmes sont dans animations-boxe.js. Temps en secondes, longueurs en largeurs d'épaules.
 
 // Intention → mouvement : [main avant, main arrière]
-export const COUPS={'direct-tete':['direct-g','direct-d'],'direct-corps':['direct-g-corps','direct-d-corps'],'crochet-tete':['crochet-g','crochet-d'],'crochet-corps':['crochet-g-corps','crochet-d-corps'],uppercut:['uppercut-g','uppercut-d']};
+export const COUPS={'direct-tete':['direct-g','direct-d'],'direct-corps':['direct-g-corps','direct-d-corps'],'crochet-tete':['crochet-g','crochet-d'],'crochet-corps':['crochet-g-corps','crochet-d-corps'],uppercut:['uppercut-g','uppercut-d'],
+  // le même mouvement qu'à la tête (choix de Mehmet) : le corps descend et le gant vise le ventre (acteur.js)
+  'uppercut-corps':['uppercut-g','uppercut-d']};
 
 // L'instant où le gant touche, dans chaque animation (les prises filmées touchent toutes à 0,5 s)
 export const IMPACT={'direct-g':.24,'direct-d':.32,'crochet-g':.38,'crochet-d':.42,'uppercut-g':.4,'uppercut-d':.43,'direct-g-corps':.27,'direct-d-corps':.35,'crochet-g-corps':.41,'crochet-d-corps':.45};
@@ -74,3 +76,8 @@ export const LIBRES=cote=>{const k=cote<0?'G':'D';return['c'+k,'p'+k,'m'+k]};
 
 // Où va le corps pour chaque esquive (la gauche du joueur est du côté des x positifs)
 export const ESQUIVES={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,.16],recul:[0,-.06,-.62]};
+// Un coup lancé pendant une esquive : le corps y reste jusqu'à ce temps après l'impact, en secondes.
+export const TENUE=.12;
+// Délai minimum à l'écran, d'un départ de coup au suivant, en secondes : reconnu trop tôt, un coup attend au lieu de couper celui d'avant.
+// autre : après l'autre main ; meme : après la même main. attente : il n'attend jamais plus ; places : coups en attente au plus.
+export const ECART={autre:.27,meme:.42,attente:.4,places:2};

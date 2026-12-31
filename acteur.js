@@ -2,10 +2,10 @@
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
 // Le choix et l'enchaînement des mouvements sont dans moteur.js, leurs réglages dans mouvements.js. Ici, on y ajoute le corps du joueur.
-import * as M from './mouvements.js?v=105.92';
-import {creerMoteur,composer,lisse} from './moteur.js?v=105.92';
-import {creerPostures} from './postures.js?v=105.92';
-import {doser,lireMix} from './dosage.js?v=105.92';
+import * as M from './mouvements.js?v=106';
+import {creerMoteur,composer,lisse} from './moteur.js?v=106';
+import {creerPostures} from './postures.js?v=106';
+import {doser,lireMix} from './dosage.js?v=106';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v)),VITE=M.RYTHME.suite,HAUT=M.COUCHES.haut,BAS=M.COUCHES.lien;
 // V : fabrique un point ; plier : trouve le coude ou le genou ; pencher : posture de boxeur ; anims : type → [main gauche, main droite]
 export function creerActeur({V,lecteur,anims,plier,pencher}){
@@ -28,7 +28,8 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
   };
   return{
     // tendu : à quel point chaque bras du joueur est allongé (0 en garde, 1 tendu) et la hauteur de sa main
-    tendu:null,las:0,dist:0,get garde(){return moteur.pont.der},moteur,choisir,
+    // tient : la position où le joueur reste (une esquive de mouvements.js, ou null). Le personnage y reste et frappe de là, sans se relever.
+    tendu:null,tient:null,las:0,dist:0,get garde(){return moteur.pont.der},moteur,choisir,
     // la main dont le départ est joué, sans savoir encore quel coup c'est
     get hesite(){return moteur.etat==='depart'?main_(moteur.action.cote):null},
     // Tout ce que le jeu demande au personnage passe par ici, avec le même message pour la caméra seule, la Joy-Con et le clavier.
@@ -45,7 +46,9 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
       // jamais deux fois le même coup : un peu plus ou un peu moins du geste du joueur, et d'ampleur
       const h=Math.random()*2-1;mix=borne(lireMix()*(1+.3*h),0,1);amp*=1+.04*(Math.random()*2-1);
       moteur.recevoir({quoi:'coup',cote,type,vol,plein,vite:vit,phases,duree});const c=moteur.action,pose=copie(lire(c.id,c.impact)),k_=plein?amp:.5*amp;
-      doser(pose,copie(moteur.garde()),k_);Object.assign(c,{pose,amp:k_,k,r});demi[k]=9;return true;
+      doser(pose,copie(moteur.garde()),k_);Object.assign(c,{pose,amp:k_,k,r});demi[k]=9;
+      // un coup lancé en pleine esquive part de là : le corps ne remonte qu'une fois le gant arrivé
+      if(esqBut&&esqT>-.12)esqT=Math.max(esqT,vol+M.TENUE);return true;
     },
     // S : le joueur mesuré (épaules, tête, poings), ou null au clavier
     jouer(dt,S,gaucher,fps=false,posture='garde'){
@@ -72,7 +75,7 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
           const d=limite(S['p'+k].clone().sub(S.c).sub(N['p'+k]).add(N.c),.55).multiplyScalar(main[k]);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d)}
       }
       // l'esquive : le buste part, les pieds restent, les genoux plient
-      esqT-=dt;const b_=esqT>0&&esqBut?esqBut:[0,0,0],q_=1-Math.exp(-dt/(esqT>0?.06:.13));for(let i=0;i<3;i++)esq[i]+=(b_[i]-esq[i])*q_;
+      esqT-=dt;if(this.tient&&M.ESQUIVES[this.tient]){esqBut=M.ESQUIVES[this.tient];esqT=Math.max(esqT,.05)}const b_=esqT>0&&esqBut?esqBut:[0,0,0],q_=1-Math.exp(-dt/(esqT>0?.06:.13));for(let i=0;i<3;i++)esq[i]+=(b_[i]-esq[i])*q_;
       if(Math.abs(esq[0])+Math.abs(esq[1])+Math.abs(esq[2])>.004){
         // le joueur s'est déjà baissé ou penché pour de vrai : l'esquive ne fait que compléter, elle ne s'ajoute pas
         const o=V(reste(esq[0],trk.x),reste(esq[1],trk.y),reste(esq[2],trk.z)),u=V(reste(esq[0]*.35,trB.x),reste(esq[1]*.62,trB.y),reste(esq[2]*.4,trB.z));for(const n of HAUT)if(P[n])P[n].add(o);for(const n of BAS)P[n].add(u);trk.add(o);for(const n of['tete','crane'])P[n].x+=esq[0]*.22}
@@ -95,10 +98,12 @@ export function creerActeur({V,lecteur,anims,plier,pencher}){
         // avec un élan choisi, le corps se place pendant la frappe seulement : l'élan reste celui de l'animation
         const ph=coup.phases,av=ph?ph.frappe:coup.vol,y_=coup.t-coup.impact,x=ph?y_<0?y_*ph.frappe/(coup.impact-ph.part):y_*ph.retour/(ph.revenu-coup.impact):y_<0?y_*coup.vol/coup.elan:y_/(VITE*coup.vite),b=x<0?lisse((x+av)/av):x<coup.frappe?1:1-lisse((x-coup.frappe)/.22),k=coup.k,I=coup.pose,
           g=x<.06&&coup.r.vivant?coup.r.vivant():coup.g||coup.r.gant;coup.g=coup.g?{x:coup.g.x+(g.x-coup.g.x)*.5,y:coup.g.y+(g.y-coup.g.y)*.5,z:coup.g.z+(g.z-coup.g.z)*.5}:{...g};
-        const G=coup.g,s0=I['s'+k].clone().add(trk),p0=I['p'+k].clone().add(trk),ext=I['s'+k].distanceTo(I['p'+k]),dy=borne((G.y-p0.y)*.6,-.7,.3),dx=borne((G.x-p0.x)*.5,-.34,.34),ex=G.x-s0.x-dx,ey=G.y-s0.y-dy,plat=Math.sqrt(Math.max(.04*ext*ext,ext*ext-ex*ex-ey*ey));
+        const G=coup.g,s0=I['s'+k].clone().add(trk),p0=I['p'+k].clone().add(trk),ext=I['s'+k].distanceTo(I['p'+k]),dy=borne((G.y-p0.y)*.6,-.7,.3),dx=borne((G.x-p0.x)*.5,-.34,.34)*(Math.abs(trk.x)>.3?.4:1)/* penché : le bras traverse, le buste ne se recentre presque pas */,ex=G.x-s0.x-dx,ey=G.y-s0.y-dy,plat=Math.sqrt(Math.max(.04*ext*ext,ext*ext-ex*ex-ey*ey));
         // coups très courbes : l'épaule vise un peu plus près que le poing, comme dans l'animation
         const dz=borne(G.z-s0.z-plat,-.55,1.4);fente=dz*b;
         for(const n of HAUT)if(P[n])P[n].add(V(dx*b,dy*b,fente));for(const n of BAS)P[n].add(V(dx*.45*b,dy*.62*b,fente*.82));
+        // baissé, il frappe au corps sans se relever : l'uppercut, lui, pousse sur les jambes
+        if(coup.type.endsWith('corps')){const x=P.c.y-(moteur.garde().c.y+Math.min(0,trk.y)*.9);if(trk.y<-.2&&x>0){const v=V(0,-x,0);for(const n of HAUT)P[n]&&P[n].add(v);for(const n of BAS)P[n].add(V(0,-x*.62,0))}}
         const d=V(G.x,G.y,G.z).sub(P['p'+k]).multiplyScalar(b);P['p'+k].add(d);if(P['m'+k])P['m'+k].add(d);
       }
       // vidé : les mains tombent, les épaules montent et descendent avec le souffle

@@ -20,6 +20,8 @@ export const zonesDe=P=>{
 export const trajet=(zones,type,S,cote)=>{
   const s=cote<0?1:-1,T=type.endsWith('corps')?zones.corps:zones.tete,r=(type.endsWith('corps')?.4:.33)+GANT*.75;
   if(type.startsWith('direct')){const d=moins(S,T),l=lon(d);return{fin:plus(T,d,r/l),passage:null,T}}
+  // il vise les flancs, du côté de la main qui frappe
+  if(type==='uppercut-corps')return{fin:plus(T,{x:s*r*.42,y:-r*.3,z:-r*.75}),passage:plus(T,{x:s*(r*.42+.12),y:-.6,z:-1.05}),T};
   if(type==='uppercut')return{fin:plus(T,{x:s*.05,y:-r*.72,z:-r*.6}),passage:plus(T,{x:s*.1,y:-1.1,z:-1.12}),T};
   return{fin:plus(T,{x:s*r*.8,y:0,z:-r*.55}),passage:plus(T,{x:s*(r+.38),y:-.05,z:-.95}),T};
 };

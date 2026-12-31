@@ -40,7 +40,7 @@ export function creerArbitre(R=REGLES,corriger=()=>{}){
     // À chaque image : les coups décidés. Sans geste franc à l'image, le coup part quand même au bout du délai.
     // force(c) : ce que la Joy-Con sent en ce moment. Tant qu'elle est agitée et que le geste vu est mou, c'est l'élan : on attend la frappe.
     decider(now,force=()=>0){
-      const o=[];for(const c of['G','D']){const i=M[c];if(!i)continue;const x=i.x,age=now-i.t;const sur=i.ok&&(x.pic>=R.plein||x.pic>=R.mou&&force(c)<R.calme);if(!(sur||age>R.delai))continue;if(x&&age<=R.corps&&nom(x).endsWith('corps'))continue;M[c]=null;if(age>900)continue;// le jeu était en pause
+      const o=[];for(const c of['G','D']){const i=M[c];if(!i)continue;const x=i.x,age=now-i.t;const sur=i.ok&&(x.pic>=R.plein||x.pic>=R.mou&&force(c)<R.calme);if(!(sur||age>R.delai))continue;if(x&&age<=R.corps&&(nom(x).endsWith('corps')||x.nomIA?.endsWith('corps')))continue;M[c]=null;if(age>900)continue;// le jeu était en pause
         // une poussée faible, entre la garde et la frappe : l'image doit être à peu près d'accord
         if(i.force<R.net&&!(x&&x.net>R.refus))continue;
         der[c]={t:i.t,force:i.force,pic:x?x.g[0].t:i.t+150,vif:x?x.pic:0,type:x?nom(x):null,dit:now};o.push({bras:c,type:x?nom(x):null,x,sur,force:i.force,t:i.t})}
