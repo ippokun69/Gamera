@@ -101,7 +101,7 @@ const nommer=(v,r)=>{
   const{h,o}=passer(RESEAU.type,entrees(v)),n=[...o];
   if(r)TYPES.forEach((t,j)=>{n[j]=o[j]-cumul(o)+8*(r[t]||0)});
   else if(PERSO.W){const g=[...h,1],k=PERSO.W.map(w=>w.reduce((s,q,i)=>s+q*g[i],0));[0,0,1,1,2].forEach((f,j)=>{n[j]+=k[f]})}
-  return TYPES[n.indexOf(Math.max(...n))];
+  const nom=TYPES[n.indexOf(Math.max(...n))];return[nom,Math.exp(Math.max(...n)-cumul(n))];
 };
 // certitude : 1 = sûr, 0 = coup probable, en dessous de -0,7 = plutôt un geste ordinaire
 const certitude=v=>{const[a,b]=passer(RESEAU.coup,entrees(v)).o;return Math.min(1,.6*(b-a)-.7)};
@@ -111,8 +111,8 @@ export function creerCoups({profil=()=>null,sensibilite=()=>1,meneur=()=>'G',cap
   const s=suivre((h,i,bras,pic)=>{
     const v=extraireVecteur(h,i,bras,meneur()),x={bras,g:[{t:h[i].t}],pic,v,w:vecteurCapteur(capteur(bras),h[i].t,bras),ampleur:ampleurDe(v),etendue:etendueDe(v),accompagne:etendueAutre(v)};
     if(libre){libre(x);return}
-    const p=profil(),r=p&&p.ex&&p.ex.length?modele(p,!!x.w,vite)(x):null,nom=nommer(v,r),net=certitude(v);
-    Object.assign(x,{scores:r,proche:nom,net});surGeste(x);
+    const p=profil(),r=p&&p.ex&&p.ex.length?modele(p,!!x.w,vite)(x):null,[nom,clair]=nommer(v,r),net=certitude(v);
+    Object.assign(x,{scores:r,proche:nom,clair,net});surGeste(x);
     const marge=R.marge+(sensibilite()-1)*.5;
     if(net<marge){x.raison=net>marge-.3?`pas assez net (${NOMS[nom].toLowerCase()} ?)`:'mouvement ordinaire';if(pic>6)surRejet(x);return}
     if(h[i].t-der[bras]<R.delai){x.raison='trop rapproché';surRejet(x);return}
@@ -136,6 +136,11 @@ export const TRI={neuf:200,force:2.2,doute:150,net:-.2,ecart:.3,part:.8,avant:25
 // que celui d'avant (cale ms au plus) : l'écart entre deux coups à l'écran est alors celui du joueur. Mesuré : déformé de 80 ms au lieu de 160,
 // autant de coups reconnus. Attendre pour mieux nommer a été essayé aussi, sans gain.
 export const SUITE={chaine:800,cale:250};
+// Le coup d'avant : un direct lancé doucement, surtout le jab qui ouvre un enchaînement, avance vers la caméra et se voit à peine ; le premier
+// réseau le prend pour un geste ordinaire. Quand l'autre main frappe juste après (entre avant[0] et avant[1] ms), on le repêche si son nom est
+// net (clair), si la main a peu balayé l'image (etendue) et si l'autre main ne bougeait pas (autre). ecart : le coup sûr part au moins ce temps après.
+// Mesuré sur 232 essais demandés : 9 directs repêchés sur 18 perdus, aucun coup inventé.
+export const AVANT={avant:[120,650],net:-2,pic:3,clair:.8,etendue:1,autre:.6,ecart:[200,300]};
 export function creerRetour(){
   let L=null;const T={G:[],D:[]},der={G:null,D:null};
   // Le trajet depuis le coup d'avant, en distance au point de départ : il doit redescendre (creux, part gardée du plus loin), puis remonter
@@ -175,16 +180,19 @@ export function creerRetour(){
 // Les gestes douteux, mis de côté un court instant. Si la vraie frappe est vue entre-temps, elle est jouée, et le geste gardé tombe comme
 // une suite du même geste (voir creerRetour). jouer(x, reste) est appelé une fois le délai passé.
 export function creerAttente(){
-  let file=[],vus=[],tard={G:-1e9,D:-1e9},dernier=-1e9,ecart=0;
+  let file=[],vus=[],tard={G:-1e9,D:-1e9},dernier=-1e9,ecart=0,joues={G:-1e9,D:-1e9};
   const suit=x=>vus.some(o=>o.bras!==x.bras&&o.g[0].t>x.g[0].t-TRI.avant&&o.g[0].t<x.g[0].t+TRI.apres&&o.net>=x.net+TRI.ecart&&o.pic>=x.pic*TRI.part);
   return{
-    remise(){file=[];vus=[];tard.G=tard.D=dernier=-1e9},
+    remise(){file=[];vus=[];tard.G=tard.D=dernier=joues.G=joues.D=-1e9},
     // un coup vient de partir : son retard sert de repère au suivant. quand(x) : l'heure où jouer x pour garder l'écart
-    parti(x,now){const t=x.debut??x.g[0].t;ecart=now-t;dernier=Math.max(dernier,t)},
+    parti(x,now){const t=x.debut??x.g[0].t;ecart=now-t;dernier=Math.max(dernier,t);joues[x.bras]=Math.max(joues[x.bras],x.g[0].t)},
+    // x va partir : le direct discret de l'autre main, juste avant, qui n'a pas été joué
+    faible(x){const t=x.debut??x.g[0].t,A=AVANT;return vus.filter(o=>{const u=o.g[0].t;return o.bras!==x.bras&&t-u>A.avant[0]&&t-u<A.avant[1]&&u-joues[o.bras]>450&&o.proche==='direct-tete'&&o.net>A.net&&o.pic>=A.pic&&o.clair>A.clair&&o.etendue<A.etendue&&o.accompagne<A.autre}).sort((a,b)=>b.net-a.net)[0]},
     quand:x=>x.g[0].t-dernier<SUITE.chaine?x.g[0].t+Math.min(SUITE.cale,ecart):0,
     // un coup gardé vient seulement d'être joué : le coup suivant, de l'autre main, attend qu'il ait eu le temps de toucher au lieu d'être refusé
     joue(bras,now){tard[bras]=now},
-    libreA:x=>tard[x.bras==='G'?'D':'G']+TRI.passe,
+    // de même, le coup sûr qui suit un direct repêché garde son tour, même si un autre pic du même geste arrive entre-temps
+    libreA:x=>Math.max(tard[x.bras==='G'?'D':'G']+TRI.passe,...file.filter(q=>q.x.apres&&q.x.bras===x.bras).map(q=>q.fin)),
     // chaque geste vu, des deux mains, joué ou non
     voir(x){vus.push(x);while(x.g[0].t-vus[0].g[0].t>1500)vus.shift()},
     douteux:(x,second=false)=>(x.type||x.proche).endsWith('corps')||!second&&x.net<TRI.net,
@@ -192,7 +200,7 @@ export function creerAttente(){
     accompagne:x=>x.net<TRI.net&&suit(x),
     ranger(x,now,reste,fin=now+TRI.doute){
       // deux pics du même coup : le plus vif donne le nom, le premier donne l'heure, sinon le coup suivant paraît trop rapproché
-      const q=file.find(q=>q.x.bras===x.bras),t=x.g[0].t,meme=q&&t-(q.x.debut??q.x.g[0].t)<TRI.un;if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);if(meme){x.debut=q.x.debut??q.x.g[0].t}file.push({x,fin,vu:meme?q.vu:now,reste});file.sort((a,b)=>a.fin-b.fin)},
+      const q=file.find(q=>q.x.bras===x.bras),t=x.g[0].t,meme=q&&t-(q.x.debut??q.x.g[0].t)<TRI.un;if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);if(meme){x.debut=q.x.debut??q.x.g[0].t;if(q.x.apres)x.apres=true}file.push({x,fin,vu:meme?q.vu:now,reste});file.sort((a,b)=>a.fin-b.fin)},
     servir(now,jouer){while(file.length&&file[0].fin<=now){const q=file.shift();q.x.tard=(now-q.vu)/1000;jouer(q.x,q.reste,q.x.net<TRI.net&&suit(q.x))}},
     get nombre(){return file.length}
   };
