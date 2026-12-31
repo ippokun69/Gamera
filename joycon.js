@@ -5,6 +5,7 @@ const NEUTRE=[0,1,0x40,0x40];
 // Une manette qui coupe : après trou ms de silence, l'image décide seule pour cette main ; la manette reprend après calme ms sans coupure.
 // Mesuré sur une séance où la droite se taisait plus de la moitié du temps : 37 coups justes sur 54 deviennent 42, 10 en trop deviennent 4.
 export const SIGNAL={trou:250,calme:2500};
+const OUVRIR={fois:10,pause:600};
 const vibre=(f,a)=>{
   if(a<=0)return NEUTRE;const F=Math.round(Math.log2(Math.max(41,Math.min(1252,f))/10)*32),hf=(F-0x60)*4,lf=F-0x40;a=Math.min(.8,a);
   const A=a>.23?Math.round(Math.log2(a*8.7)*32):a>.12?Math.round(Math.log2(a*17)*16):1,la=(A>>1)+0x40;
@@ -100,14 +101,16 @@ export function creerJoycons({surDonnee=()=>{},surImpact=()=>{},surRapport=()=>{
     surJournal(main,'Manette ouverte : '+(app.productName||'Joy-Con'));await regler(m);m.derniere=performance.now();
     m.pret=true;surEtat();return true;
   };
-  if(possible()){navigator.hid.addEventListener('disconnect',e=>{for(const c of['G','D'])if(M[c]&&M[c].app===e.device){M[c]=null;surEtat()}});navigator.hid.addEventListener('connect',e=>{setTimeout(()=>brancher(e.device).catch(()=>{}),400)})}
+  // Juste après sa connexion, une manette refuse parfois de s'ouvrir : on réessaie quelques secondes avant d'abandonner.
+  const insister=async app=>{for(let k=0;;k++)try{return await brancher(app)}catch(e){if(k>=OUVRIR.fois)throw e;await attendre(OUVRIR.pause)}};
+  if(possible()){navigator.hid.addEventListener('disconnect',e=>{for(const c of['G','D'])if(M[c]&&M[c].app===e.device){M[c]=null;surEtat()}});navigator.hid.addEventListener('connect',e=>{setTimeout(()=>insister(e.device).catch(()=>{}),400)})}
   return{
     M,
     relancer:c=>M[c]&&relancer(M[c],true),
     // Reprend les manettes déjà autorisées, sans fenêtre.
     async reprendre(){if(!possible())return;for(const a of await navigator.hid.getDevices())try{await brancher(a)}catch(e){}},
     // Ouvre la fenêtre de Chrome (il faut un clic du joueur).
-    async demander(){const l=await navigator.hid.requestDevice({filters:[{vendorId:MARQUE,productId:GAUCHE},{vendorId:MARQUE,productId:DROITE}]});for(const a of l)await brancher(a);return l.length},
+    async demander(){const l=await navigator.hid.requestDevice({filters:[{vendorId:MARQUE,productId:GAUCHE},{vendorId:MARQUE,productId:DROITE}]});for(const a of l)await insister(a);return l.length},
     // Contrôle d'une manette depuis l'instant t0 : mesures par seconde, part perdue en route, plus long trou, batterie.
     // Chaque rapport porte un compteur : un saut plus grand que d'habitude veut dire que des rapports ne sont pas arrivés.
     bilan(c,t0){

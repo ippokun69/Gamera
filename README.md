@@ -30,11 +30,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
+**105.9** : les Joy-Con commandent le menu dès leur connexion. Si l'une refuse de s'ouvrir, le jeu réessaie quelques secondes ; ensuite, A lance le jeu.
+
 **105.8** : à la caméra, la main qui remonte après un coup au corps n'est plus prise pour un uppercut. Essai dans l'atelier, éteint au départ : « Autre main ». Juste après un coup, l'autre main ne compte alors que si son geste est franc.
 
 **105.7** : la reconnaissance des coups est réentraînée. À la caméra, le tri des coups et un retour un peu plus lent sont allumés au départ ; le tri compare aussi les deux mains et ne perd plus un coup qui suit de près, et un poing monté vers la tête n'est plus pris pour un coup au corps. Les deux se règlent dans l'atelier. Une Joy-Con qui perd le signal laisse la caméra décider pour cette main. Essai dans l'atelier : « Enchaînements », pour rattraper un direct discret juste avant un autre coup et garder ton rythme.
-
-**105.5** : dans l'atelier, deux essais à la caméra, éteints au départ. « Tri des coups » cherche à ne plus compter l'élan ou le retour du bras comme un coup ; « Retour des coups » ramène le bras moins vite en garde.
 
 ## Pour les développeurs
 
