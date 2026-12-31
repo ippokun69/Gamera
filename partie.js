@@ -20,6 +20,8 @@ export function creerParties({coffre}){
     // [décidé à, pic à, main, vitesse, note, étendue, autre main, coup deviné, rapide ?, joué ?, ouverture montrée]
     geste(x,vite,joue,ouv){if(P&&P.gestes.length<4000)P.gestes.push([T(),Math.round(x.g[0].t-t0),x.bras,+x.pic.toFixed(1),+(x.net||0).toFixed(2),+(x.etendue||0).toFixed(2),+(x.accompagne||0).toFixed(2),x.proche,vite?1:0,joue?1:0,...(ouv?[ouv]:[])])},
     // un coup décidé par la Joy-Con : [joué à, poussée à, main, nom]
+    // un geste gardé un instant (creerAttente), puis joué
+    differe(x){if(!P)return;const t=Math.round(x.g[0].t-t0),g=P.gestes.findLast(g=>g[1]===t&&g[2]===x.bras);if(g)g[9]=1},
     decide(p,type){if(!P)return;(P.decides=P.decides||[]).push([T(),Math.round(p.t-t0),p.bras,type]);if(p.x){const t=Math.round(p.x.g[0].t-t0),g=P.gestes.findLast(g=>g[1]===t&&g[2]===p.bras);if(g)g[9]=1}},
     demande(d){if(P&&P.demandes)P.demandes.push({...d,t:d.t.map(t=>Math.round(t-t0)),vus:d.vus.map(v=>[v[0],v[1],Math.round(v[2]-t0),...v.slice(3)])})},
     imu(c,t,b){if(P&&P.imu&&(P.pair=!P.pair)&&P.imu.length<120000)P.imu.push([Math.round(t-t0),c==='G'?0:1,...b])},

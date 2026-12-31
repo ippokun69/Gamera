@@ -1,11 +1,11 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=105.4';
-import {passeAuContact} from './defense.js?v=105.4';
-import {place} from './zones.js?v=105.4';
-import {dureesDe,LIEN} from './mouvements.js?v=105.4';
-import {STYLES,creerLecteur,conseil} from './adversaires.js?v=105.4';
-import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE} from './arcade.js?v=105.4';
+import {TYPES,NOMS,famille} from './coups.js?v=105.5';
+import {passeAuContact} from './defense.js?v=105.5';
+import {place} from './zones.js?v=105.5';
+import {dureesDe,vitesseRetour,LIEN} from './mouvements.js?v=105.5';
+import {STYLES,creerLecteur,conseil} from './adversaires.js?v=105.5';
+import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE} from './arcade.js?v=105.5';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',PV=290,PVJ=150;
 // Trois rounds d'une minute. Entre deux, on souffle dans son coin et le coach donne un conseil.
 export const ROUNDS=3,DUREE=60,PAUSE=15;
@@ -49,7 +49,9 @@ export const contreDe=(att,cote,quoi,gaucher=false,lat=0)=>{
   return{type:'direct-tete',cote:arriere};
 };
 export const VOL=.17,RETOUR=.5;
-export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random,style=()=>'cogneur',enArcade=()=>false,enEcole=()=>false,consigne,doigt=()=>false,bouton=()=>null,rythme=()=>null}){
+export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random,style=()=>'cogneur',enArcade=()=>false,enEcole=()=>false,consigne,doigt=()=>false,bouton=()=>null,rythme=()=>null,retour=()=>null}){
+  // le retour du bras à la caméra : un réglage de l'atelier. Sans caméra, retour() est null et rien ne change.
+  const reculer=al=>{const r=retour();if(r&&al&&al.id&&!al.phases)al.retour=vitesseRetour(r,al.id,al.vit)};
   const lecteur=creerLecteur(),compte=()=>({touches:0,bloques:0,bloquesTete:0,loin:0,pres:0,vide:0,luiEsquive:0,repete:0,ample:0,teteNue:0,corpsNu:0,contres:0,pris:0}),son=(n,...a)=>arene&&arene.son&&arene.son(n,...a);
   const B={},borne=(v,a,b)=>Math.max(a,Math.min(b,v));
   const nouveau=()=>{B.style=B.arcade?ADVERSAIRES[B.niveau-1]:STYLES[style()]||STYLES.cogneur;B.supT=11;lecteur.remise();B.esq=null;B.reste=0;B.decouvert=0;B.tVoix=-99;B.presente=3.4;B.attaque=null;B.prochaineAtt=3.2;B.pvMax=B.arcade?B.style.energie:Math.round(PV*B.style.pv)+(B.niveau-1)*25;B.pv=B.pvMin=B.pvMax;B.ko=0;B.garde='haute';B.gardeR=1.6;B.sonne=0;B.fatigue=0;B.ouverture=null;B.recus={haute:0,cotes:0,basse:0}};
@@ -152,7 +154,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     if(B.arcade||B.ecole)plein=true;// pas de feinte en arcade : un coup un peu mou part quand même
     // une frappe vive arrive plus vite, une frappe retenue plus tard
     const al=arene&&arene.allure?arene.allure(cote,type,geste_?geste_.vif:force/forces[type],geste_&&geste_.avance):null;const w=geste_&&geste_.large||1,las=fatigue(),ph=geste_&&geste_.rythme&&al&&al.id?dureesDe(geste_.rythme,al.id,{lien:B.depuis<LIEN.chaine&&B.dernier?B.dernier.cote===cote?'meme':'autre':null,las,vite:al.vit}):null;if(al){al.vit*=Math.pow(w,-.3)*(1-.28*las);al.amp=borne(al.amp*Math.pow(w,.25),.5,1.35);vol=borne(.105/(al.vit*al.nat),.07,.28)}if(geste_&&geste_.doute)vol=Math.max(vol,.2);else if(geste_&&geste_.lance)vol=Math.max(.07,vol*.7);// nom pas encore sûr : le gant arrive un peu plus tard ; déjà en route (départ commun) : un peu plus tôt
-    if(ph){vol=ph.elan+ph.frappe;al.phases=ph}// rythme choisi : ses durées à lui, et son attente (voir coup)
+    if(ph){vol=ph.elan+ph.frappe;al.phases=ph}reculer(al);// rythme choisi : ses durées à lui, et son attente (voir coup)
     // deux fois le même coup de la même main en moins de 0,4 s : c'est le retour du bras, pas un nouveau coup
     if(B.sol||B.ko>0||B.koJ>0||B.temps<=0||B.repos>0||!ph&&B.t-B.der[cote]<(B.dernier&&B.dernier.cote===cote&&B.dernier.type===type?borne(.42/(al?al.nat:1),.35,.5):.27))return false;if(B.frappe)resoudre();B.suite=ph;
     const s0=B.souffle;B.souffle=Math.max(0,s0-COUT[famille(type)]*(plein?1:.4)*(geste_?borne(.55+.45*geste_.vif,.6,1.2):1)*(.5+.5*w)*(B.arcade?(B.feu>0||B.fini?0:.55):1));if(s0>=25&&B.souffle<25){B.rd.vide++;dire('À bout de souffle',BLEU,1.1);if(B.t-(B.tVoix||-99)>13){B.tVoix=B.t;son('parler',['Souffle !','Respire, garde tes mains hautes !','Doucement, choisis tes coups !'][hasard()*3|0])}}
@@ -238,7 +240,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   // L'image a mieux vu : le coup déjà parti change de nom, tant que le gant n'est pas arrivé.
   const renommer=(cote,type)=>{
     const f=B.frappe;if(!f||f.cote!==cote||f.type===type||f.esq)return false;f.type=type;if(B.poing)B.poing.type=type;const reste=Math.max(.09,f.vol-f.t),al=arene&&arene.allure?arene.allure(cote,type,f.vif??1):null;
-    f.vol=f.t+reste;if(arene)arene.frapper(cote,type,reste,f.plein,{...(al||{})});return true;
+    f.vol=f.t+reste;reculer(al);if(arene)arene.frapper(cote,type,reste,f.plein,{...(al||{})});return true;
   };
   // Un bouton, une touche ou un doigt. Avec un rythme choisi, un coup attend la fin du précédent : l'appui trop tôt est gardé, le dernier gagne.
   const libre=cote=>!B.frappe&&!(B.suite&&B.dernier&&B.depuis<(B.dernier.cote===cote?B.suite.meme:B.suite.autre));
