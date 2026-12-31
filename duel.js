@@ -1,11 +1,11 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=106';
-import {passeAuContact} from './defense.js?v=106';
-import {place} from './zones.js?v=106';
-import {dureesDe,vitesseRetour,LIEN,ECART} from './mouvements.js?v=106';
-import {STYLES,creerLecteur,conseil} from './adversaires.js?v=106';
-import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE} from './arcade.js?v=106';
+import {TYPES,NOMS,famille} from './coups.js?v=106.1';
+import {passeAuContact} from './defense.js?v=106.1';
+import {place} from './zones.js?v=106.1';
+import {dureesDe,vitesseRetour,LIEN,ECART} from './mouvements.js?v=106.1';
+import {STYLES,creerLecteur,conseil} from './adversaires.js?v=106.1';
+import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE} from './arcade.js?v=106.1';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',PV=290,PVJ=150;
 // Trois rounds d'une minute. Entre deux, on souffle dans son coin et le coach donne un conseil.
 export const ROUNDS=3,DUREE=60,PAUSE=15;
