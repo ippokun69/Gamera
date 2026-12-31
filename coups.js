@@ -132,6 +132,10 @@ const RETOUR=550;
 // L'autre main : pendant une frappe, la main de garde bouge aussi et passait pour un coup. Un geste peu sûr (certitude sous net) attend donc
 // lui aussi, et tombe si l'autre main a fait, à moins de avant/apres ms, un geste plus sûr (de ecart) et au moins aussi vif (part).
 export const TRI={neuf:200,force:2.2,doute:150,net:-.2,ecart:.3,part:.8,avant:250,apres:350,retour:550,serre:240,creux:.7,monte:.25,second:.3,passe:120,un:250};
+// Rythme des enchaînements (essai, atelier) : le premier coup part tout de suite. Un coup qui suit à moins de chaine ms garde le même retard
+// que celui d'avant (cale ms au plus) : l'écart entre deux coups à l'écran est alors celui du joueur. Mesuré : déformé de 80 ms au lieu de 160,
+// autant de coups reconnus. Attendre pour mieux nommer a été essayé aussi, sans gain.
+export const SUITE={chaine:800,cale:250};
 export function creerRetour(){
   let L=null;const T={G:[],D:[]},der={G:null,D:null};
   // Le trajet depuis le coup d'avant, en distance au point de départ : il doit redescendre (creux, part gardée du plus loin), puis remonter
@@ -171,10 +175,13 @@ export function creerRetour(){
 // Les gestes douteux, mis de côté un court instant. Si la vraie frappe est vue entre-temps, elle est jouée, et le geste gardé tombe comme
 // une suite du même geste (voir creerRetour). jouer(x, reste) est appelé une fois le délai passé.
 export function creerAttente(){
-  let file=[],vus=[],tard={G:-1e9,D:-1e9};
+  let file=[],vus=[],tard={G:-1e9,D:-1e9},dernier=-1e9,ecart=0;
   const suit=x=>vus.some(o=>o.bras!==x.bras&&o.g[0].t>x.g[0].t-TRI.avant&&o.g[0].t<x.g[0].t+TRI.apres&&o.net>=x.net+TRI.ecart&&o.pic>=x.pic*TRI.part);
   return{
-    remise(){file=[];vus=[];tard.G=tard.D=-1e9},
+    remise(){file=[];vus=[];tard.G=tard.D=dernier=-1e9},
+    // un coup vient de partir : son retard sert de repère au suivant. quand(x) : l'heure où jouer x pour garder l'écart
+    parti(x,now){const t=x.debut??x.g[0].t;ecart=now-t;dernier=Math.max(dernier,t)},
+    quand:x=>x.g[0].t-dernier<SUITE.chaine?x.g[0].t+Math.min(SUITE.cale,ecart):0,
     // un coup gardé vient seulement d'être joué : le coup suivant, de l'autre main, attend qu'il ait eu le temps de toucher au lieu d'être refusé
     joue(bras,now){tard[bras]=now},
     libreA:x=>tard[x.bras==='G'?'D':'G']+TRI.passe,

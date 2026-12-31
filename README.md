@@ -30,7 +30,7 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
-**105.6** : la reconnaissance des coups est réentraînée. À la caméra, le tri des coups et un retour un peu plus lent sont allumés au départ ; le tri compare aussi les deux mains et ne perd plus un coup qui suit de près. Les deux se règlent dans l'atelier.
+**105.6** : la reconnaissance des coups est réentraînée. À la caméra, le tri des coups et un retour un peu plus lent sont allumés au départ ; le tri compare aussi les deux mains et ne perd plus un coup qui suit de près. Les deux se règlent dans l'atelier. Une Joy-Con qui perd le signal laisse la caméra décider pour cette main. Essai dans l'atelier : « Enchaînements », pour que les coups qui se suivent gardent ton rythme.
 
 **105.5** : dans l'atelier, deux essais à la caméra, éteints au départ. « Tri des coups » cherche à ne plus compter l'élan ou le retour du bras comme un coup ; « Retour des coups » ramène le bras moins vite en garde.
 
