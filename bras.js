@@ -1,4 +1,4 @@
-import {creerProfondeur} from './profondeur.js?v=105';
+import {creerProfondeur} from './profondeur.js?v=105.1';
 // Avant-bras mesuré par la Joy-Con ET la caméra. La manette, serrée dans la main, tourne avec l'avant-bras : son gyroscope et
 // la pesanteur donnent sa direction dans l'espace. L'image montre cette même direction à plat (gauche-droite, haut-bas).
 // En comparant les deux en continu, on trouve comment la manette est tenue et où est la caméra ; la profondeur s'en déduit.
@@ -89,13 +89,11 @@ export function creerMocap(aimant=null){
   const torse=(P,asp)=>[23,24].every(i=>P[i]&&P[i].v>.5)?lon((P[11].x+P[12].x-P[23].x-P[24].x)/2*asp,(P[11].y+P[12].y-P[23].y-P[24].y)/2):null;
   // Essai « poses de départ » : ce que l'image donnait poings contre les joues, puis bras tendus. Près de ces deux positions, on corrige
   // l'avancée vers sa valeur habituelle, mesurée sur des prises à deux caméras. Ailleurs, rien ne change.
-  let retouche=null,poses=null,poseOn=false;const VRAI={avant:[.45,.95],arriere:[.54,.95]};
+  let poses=null,poseOn=false;const VRAI={avant:[.45,.95],arriere:[.54,.95]};
   const reposer=(c,o,brut)=>{const p=poses&&poses[c];if(!p)return;const w=VRAI[p.cote]||VRAI.avant,b=borne((brut-p.tendu)/.08+1,0,1),a=Math.exp(-(((brut-p.joues)/.08)**2))*(1-b),d=borne(a*(w[0]-p.joues)+b*(w[1]-p.tendu),-.25,.25);
     for(const k of['h','a']){const v=[o[k][0],o[k][1],o[k][2]+d],l=lon(...v)||1;o[k]=v.map(x=>x/l)}o.zh=o.h[2];o.za=o.a[2]};
   return{
     J,ref,res,
-    // essais de « Moi en 3D » (poing.js) : retouche l'avancée d'un bras, juste avant l'aimant
-    set retouche(f){retouche=f},get taille(){return taille},
     get poses(){return poses},set poses(p){poses=p&&['G','D'].every(c=>p[c]&&p[c].joues>-.3&&p[c].tendu>p[c].joues+.1&&p[c].tendu<=1)?p:null},
     get poseOn(){return poseOn},set poseOn(v){poseOn=!!v},
     // milieu des mesures prises depuis noter(), pour chaque main
@@ -128,7 +126,6 @@ export function creerMocap(aimant=null){
         const av=borne((brut-r.garde)/Math.max(.2,r.tendu-r.garde),-.2,1.15),o=res[c]&&t-res[c].t<300?res[c]:null,q=o?1-Math.exp(-dt/(Math.abs(av-o.av)>.25?.012:.05)):1;
         res[c]={t,net:!!v3,zh,za,h:[h[0],h[1],zh],a:[a[0],a[1],za],part:kz,cad,brut,av:o?o.av+(av-o.av)*q:av,dir:d&&k*accord>.3&&(vis<.4||colle>0)?d:null,dw:vis<.4?1:colle,aim:null};
         if(poseOn)reposer(c,res[c],brut);
-        if(retouche&&vis>.1){const x=res[c],b0=(L1*x.zh+L2*x.za)/(L1+L2),b1=retouche(c,t,x,L1,L2,b0);if(b1!==b0){x.brut=b1;x.av=borne((b1-r.garde)/Math.max(.2,r.tendu-r.garde),-.2,1.15);x.dir=null;x.dw=0;x.net=true}}
         // Aimant : de combien déplacer le coude et le poing, en hauteurs de torse
         if(aimant&&aimant.force>0&&vis>.1){const b0=[...res[c].h],f0=[...res[c].a],n=v=>{const l=lon(...v)||1;return v.map(x=>x/l)},x=aimant.corriger(c,t,b0,f0,res[c].brut===brut?av:res[c].av),u=n(b0),w=n(f0),g=x.h.map((v,i)=>(v-u[i])*L1);res[c].aim={coude:g,poing:x.a.map((v,i)=>g[i]+(v-w[i])*L2)}}
       }

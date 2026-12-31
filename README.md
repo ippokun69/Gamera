@@ -29,11 +29,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
+**105.1** : plus d'image figée au début du combat devant la caméra. Corrections des menus à la manette et à la Joy-Con après un combat. Le bruit de fond de la salle est retiré, et quelques essais de l'atelier aussi.
+
 **105** : sur PC, le jeu se joue aussi assis, à la manette (Xbox), sans caméra ; après une esquive, l'écran montre le coup à placer et son bouton. Sur téléphone, en jouant au doigt, on touche le cercle de l'attaque quand son anneau devient rouge pour esquiver ou bloquer.
 
 **104** : nouveau moteur d'animation, plus propre, sur lequel les prochains mouvements viendront se poser. Dans les enchaînements, le bras qui vient de frapper revient plus en douceur.
-
-**103** : « Moi en 3D », et le personnage libre à la fin d'un combat, ne tremblent presque plus quand tu bouges peu, même les mains devant le visage. Et les boutons des Joy-Con marchent dans les menus même quand la manette est passée en mode simple ; le choix est encadré dès l'ouverture d'un écran.
 
 ## Pour les développeurs
 
