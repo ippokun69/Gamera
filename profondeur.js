@@ -2,7 +2,7 @@
 // Elle regarde les épaules, coudes, poignets et hanches sur les 0,3 dernière seconde, et donne la direction en 3D de chaque bras
 // et avant-bras. Entraînée sur des millions de positions de boxe fabriquées et filmées par une caméra virtuelle : aucune image
 // de personne n'a servi. Elle tourne en moins d'une milliseconde, sur l'appareil.
-import {FORMES,ECHELLES,POIDS} from './poids-profondeur.js?v=104';
+import {FORMES,ECHELLES,POIDS} from './poids-profondeur.js?v=105';
 const lon=Math.hypot,RECUL=[0,-67,-133,-200,-300],POINTS=[11,12,13,14,15,16,23,24];
 let C=null,mu,sd;
 const charger=()=>{

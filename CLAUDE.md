@@ -42,6 +42,7 @@ Le jeu reste une page web pour l'instant, mais pourra être porté (PC, smartpho
 - `calme.js` : filtre du personnage libre (« Moi en 3D », fin de combat) : il ne va vite que si l'image a vraiment bougé. Affichage seulement, jamais en combat.
 - `avatar.js`, `modele.js`, `acteur.js`, `animations*.js`, `poses-boxe.js`, `film.js`, `bras.js`, `aimant.js`, `dosage.js`, `ring.js` : personnages 3D, animations, bras du joueur, caméra du ring.
 - `poing.js` + `mains.js` (worker) : essais de « Moi en 3D », poing regardé et coup reconnu.
+- `manette.js` : manette classique (Gamepad API), boutons des coups en données ; écarte les Joy-Con. `G.input` vaut `cam`, `key` (clavier ou doigt) ou `manette`. Sans caméra, gardes et esquives passent par `touches_` et `esquiver` dans `jeu.js` ; au doigt, `duel.toucher` dit si le cercle de l'attaque est touché.
 - `joycon.js` (WebHID), `navigation.js` (menus à la Joy-Con), `sons.js`, `partie.js` (enregistre les points d'un combat ; le joueur choisit de l'envoyer).
 - `envoi.js` : « Envoi direct », range les mesures dans le dépôt privé du joueur avec sa clé GitHub. La clé reste dans le navigateur : ne jamais l'écrire dans un fichier, ni la demander dans le chat. Refuse un dépôt public.
 - `analyse.html` / `analyse.js` : analyser une vidéo, la couper, nommer les coups. `analyses.js` : les analyses gardées dans le navigateur. `filmer.js` : filmer depuis cette page. `deux-cameras.*`, `joycon.html` : pages d'outils.

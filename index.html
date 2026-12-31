@@ -7,7 +7,7 @@
 <meta name="description" content="Boxe et rythme : tu joues avec ton corps, devant une simple webcam.">
 <link rel="preload" href="polices/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="decor/titre.jpg" as="image">
-<link rel="stylesheet" href="style.css?v=104">
+<link rel="stylesheet" href="style.css?v=105">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#090D1A">
 <link rel="icon" href="icons/icone-192.png">
@@ -41,7 +41,7 @@
 <div id="dosage" hidden><label>Amplitude <input id="dAmp" type="range" min="60" max="130" step="5" value="100"><b id="dAmpV">100 %</b></label><label>Vitesse <input id="dVit" type="range" min="50" max="160" step="5" value="100"><b id="dVitV">100 %</b></label><label id="lMix">Part de moi <input id="dMix" type="range" min="0" max="100" step="5" value="35"><b id="dMixV"></b></label><button id="dRemise" type="button">Remettre</button></div><button id="aPris" type="button" hidden>Utiliser en combat</button><div id="animBarre" hidden><button id="aAvant" type="button" aria-label="Animation précédente">‹</button><b id="aNom" role="status"></b><button id="aApres" type="button" aria-label="Animation suivante">›</button><button id="aLire" type="button" aria-label="Pause">❚❚</button><input id="aTemps" type="range" min="0" max="1000" value="0" aria-label="Moment de l’animation"><button id="aVitesse" type="button">×1</button><button id="aMiroir" type="button" aria-pressed="false">Miroir</button></div>
 <div id="persoBoutons"><button id="bAimant" type="button">Aimant</button><button id="bMiroir" type="button">Miroir : oui</button><button id="bPoses" type="button" hidden>Poses : oui</button><button id="bEssaiPoing" type="button" hidden></button><button id="bRepoing" type="button" hidden>Refaire les poses</button><button id="bEssaiCoup" type="button" hidden></button><button id="bModele" type="button" title="Utiliser un autre personnage, au format .glb">Modèle .glb</button><input id="fModele" type="file" accept=".glb,model/gltf-binary" hidden><button id="bPersoFin" type="button">Retour</button></div>
 </div>
-<div id="pause" hidden><div class="big">Pause</div><div class="row"><button class="go" id="bReprendre" type="button">Reprendre</button><button class="alt" id="bQuitter" type="button">Arrêter</button></div></div>
+<div id="pause" hidden><div class="big">Pause</div><div class="sub" id="pauseInfo" role="status"></div><div class="row"><button class="go" id="bReprendre" type="button">Reprendre</button><button class="alt" id="bQuitter" type="button">Arrêter</button></div></div>
 <div id="ov">
 <div id="menu">
 <div class="ecran" id="mAccueil">
@@ -49,6 +49,7 @@
 <div class="choix" role="group" aria-label="Choix du jeu"><button id="jeu-arcade" type="button" aria-pressed="false">Arcade</button><button id="jeu-boxe" type="button" aria-pressed="false">Boxe</button><button id="jeu-rythme" type="button" aria-pressed="false">Rythme</button></div>
 <button class="go" id="bCam" type="button">Jouer</button>
 <div class="lignes"><button class="cycle" id="bStyle" type="button" hidden></button>
+<button class="pc-seul" id="bManette" type="button"><span>Manette, sans caméra</span><b id="manetteVal">appuie sur un bouton</b></button>
 <button id="bJoy" type="button"><span>Joy-Con</span><b id="joyVal">connecter</b></button></div>
 <div class="duo"><button id="bReglages" type="button">Réglages</button><button id="bAide" type="button">Comment jouer</button></div>
 </div>
@@ -96,6 +97,9 @@
 <p class="tip mobile"><span class="que-boxe">Pose le téléphone debout, contre un mur ou un livre, à hauteur de ventre. Recule d’environ 2 m : ta tête et tes épaules doivent rester dans l’image, avec de la place sur les côtés pour tes bras.</span><span class="que-autre">Pose le téléphone à l’horizontale et recule de 2 à 3 m.</span> L’image ne quitte jamais ton appareil.</p>
 <p class="tip pc">Pose la webcam en haut de l’écran et recule de 2 à 3 m : ta tête et tes épaules doivent rester dans l’image. L’image ne quitte jamais ton appareil.</p>
 <p class="tip pc">Joy-Con dans les menus : <kbd>stick</kbd> choisir, <kbd>A</kbd> valider, <kbd>B</kbd> revenir, <kbd>+</kbd> pause.</p>
+<p class="tip pc">Manette, les coups : <kbd>X</kbd><kbd>Y</kbd> directs, <kbd>A</kbd><kbd>B</kbd> crochets, <kbd>RB</kbd> maintenu avec <kbd>A</kbd> ou <kbd>B</kbd> uppercuts, <kbd>LB</kbd> maintenu pour frapper au corps. <kbd>X</kbd> et <kbd>A</kbd> : main gauche. <kbd>Y</kbd> et <kbd>B</kbd> : main droite.</p>
+<p class="tip pc">Manette, le reste : <kbd>stick gauche</kbd> bouger, <kbd>stick droit</kbd> esquiver, <kbd>LT</kbd> garde du visage, <kbd>RT</kbd> garde du ventre, <kbd>flèche du haut</kbd> rage, <kbd>menu</kbd> pause.</p>
+<p class="tip mobile">Au doigt : touche le cercle bleu quand son anneau devient rouge, pour esquiver ou bloquer.</p>
 <p class="tip pc">Clavier : <kbd>Entrée</kbd> valider, <kbd>Échap</kbd> pause, <kbd>F</kbd> plein écran, <kbd>V</kbd> ma caméra.</p>
 </div>
 <div class="duo"><button class="retour" type="button">Retour</button></div>
@@ -127,7 +131,7 @@
 <button id="bKey" type="button"><b>Jouer au clavier</b><small>Essayer sans caméra</small></button>
 </div>
 <input id="fDecor" type="file" accept="image/*,.hdr" hidden><input id="fMonBoxeur" type="file" accept=".glb,model/gltf-binary" hidden>
-<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 104</b></p></div>
+<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 105</b></p></div>
 </div>
 <div class="ecran" id="mEcole" hidden>
 <h2>Entraîner l’IA</h2>
@@ -163,6 +167,6 @@
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
-<script type="module" src="jeu.js?v=104"></script>
+<script type="module" src="jeu.js?v=105"></script>
 </body>
 </html>

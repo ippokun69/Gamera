@@ -1,6 +1,6 @@
 // Le coach du mode rythme : il est en face, comme dans un miroir, et joue les vraies animations pour que son poing arrive
 // au moment exact où le cercle touche la ligne. Il suit la musique, jamais le joueur.
-import {IMPACT} from './mouvements.js?v=104';
+import {IMPACT} from './mouvements.js?v=105';
 const FONDU=.13,doux=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
 // lecteur : une instance de creerLecteur ; anims : type → [animation main gauche, animation main droite]
 export function creerCoach(lecteur,anims){

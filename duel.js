@@ -1,10 +1,10 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=104';
-import {passeAuContact} from './defense.js?v=104';
-import {place} from './zones.js?v=104';
-import {STYLES,creerLecteur,conseil} from './adversaires.js?v=104';
-import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE} from './arcade.js?v=104';
+import {TYPES,NOMS,famille} from './coups.js?v=105';
+import {passeAuContact} from './defense.js?v=105';
+import {place} from './zones.js?v=105';
+import {STYLES,creerLecteur,conseil} from './adversaires.js?v=105';
+import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE} from './arcade.js?v=105';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',PV=290,PVJ=150;
 // Trois rounds d'une minute. Entre deux, on souffle dans son coin et le coach donne un conseil.
 export const ROUNDS=3,DUREE=60,PAUSE=15;
@@ -48,7 +48,7 @@ export const contreDe=(att,cote,quoi,gaucher=false,lat=0)=>{
   return{type:'direct-tete',cote:arriere};
 };
 export const VOL=.17,RETOUR=.5;
-export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random,style=()=>'cogneur',enArcade=()=>false,enEcole=()=>false,consigne}){
+export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random,style=()=>'cogneur',enArcade=()=>false,enEcole=()=>false,consigne,doigt=()=>false,bouton=()=>null}){
   const lecteur=creerLecteur(),compte=()=>({touches:0,bloques:0,bloquesTete:0,loin:0,pres:0,vide:0,luiEsquive:0,repete:0,ample:0,teteNue:0,corpsNu:0,contres:0,pris:0}),son=(n,...a)=>arene&&arene.son&&arene.son(n,...a);
   const B={},borne=(v,a,b)=>Math.max(a,Math.min(b,v));
   const nouveau=()=>{B.style=B.arcade?ADVERSAIRES[B.niveau-1]:STYLES[style()]||STYLES.cogneur;B.supT=11;lecteur.remise();B.esq=null;B.reste=0;B.decouvert=0;B.tVoix=-99;B.presente=3.4;B.attaque=null;B.prochaineAtt=3.2;B.pvMax=B.arcade?B.style.energie:Math.round(PV*B.style.pv)+(B.niveau-1)*25;B.pv=B.pvMin=B.pvMax;B.ko=0;B.garde='haute';B.gardeR=1.6;B.sonne=0;B.fatigue=0;B.ouverture=null;B.recus={haute:0,cotes:0,basse:0}};
@@ -252,10 +252,24 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
       const s=cote<0?1:-1;c.beginPath();c.moveTo(x,y+r*.66);c.quadraticCurveTo(x+s*r*.62,y+r*.3,x+s*r*.55,y-r*.45);c.lineTo(x,y-r*.62);c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=r*.09;c.beginPath();c.moveTo(x,y+r*.66);c.quadraticCurveTo(x-s*r*.62,y+r*.3,x-s*r*.55,y-r*.45);c.lineTo(x,y-r*.62);c.stroke();
     }else{c.beginPath();c.moveTo(x,y+r*.66);c.quadraticCurveTo(x-r*.62,y+r*.3,x-r*.55,y-r*.45);c.lineTo(x,y-r*.62);c.lineTo(x+r*.55,y-r*.45);c.quadraticCurveTo(x+r*.62,y+r*.3,x,y+r*.66);c.fill()}
   };
+  // À la manette : les boutons à presser, dessinés comme sur la manette. l : liste de [nom, couleur]
+  const touches=(l,x,y,z)=>{
+    if(!l)return;c.font=`800 ${z*.8}px 'Barlow Condensed',sans-serif`;c.textAlign='center';c.textBaseline='middle';const w=l.map(([n])=>n.length>1?z*1.5:z),e=z*.42;let X=x-(w.reduce((a,b)=>a+b,0)+e*(l.length-1))/2;
+    l.forEach(([n,f],i)=>{c.fillStyle='#fff';boite(X-z*.08,y-z*.58,w[i]+z*.16,z*1.16,z*.58);c.fill();c.fillStyle=f||ENCRE;boite(X,y-z*.5,w[i],z,z*.5);c.fill();c.fillStyle='#fff';c.fillText(n,X+w[i]/2,y+z*.04);X+=w[i]+e;if(i<l.length-1){c.lineWidth=z*.16;c.strokeStyle=ENCRE;c.strokeText('+',X-e/2,y);c.fillText('+',X-e/2,y)}});
+  };
+  // Au doigt, on touche ce cercle quand son anneau est rouge. Une attaque très rapide laisse quand même le temps de réagir.
+  let cercle=null;const enRouge=a=>a.t/(a.prep+VOL)>.7||doigt()&&a.prep+VOL-a.t<.38;
+  // Rend null à côté du cercle ; {} trop tôt ou déjà fait ; sinon le geste que le cercle demande, pour cette attaque.
+  const toucher=(x,y)=>{
+    const k=cercle,a=B.attaque;if(!k||k.a!==a||!a||a.fait||Math.hypot(x-k.x,y-k.y)>Math.max(k.r*2.4,60))return null;if(a.pris||!enRouge(a))return{};
+    a.pris=true;const r={attaque:a,reste:a.prep+VOL-a.t};
+    if(a.type==='direct-corps')return{...r,garde:'corps'};if(a.type==='crochet-corps')return{...r,garde:a.cote<0?'corpsD':'corpsG'};
+    return{...r,quoi:a.type==='crochet-tete'?'bas':x<k.x?'gauche':'droite'};
+  };
   // oeil : place un point 3D à l'écran ; ou un type de coup, pour montrer l'ouverture
   const dessin=(affichage=true,oeil=null)=>{
     const[W,H]=taille(),cx=W/2,haut=H>W,K=haut?Math.min(H*.62,W*1.25):H;// K : l'unité des tailles ; en portrait, elle suit la largeur
-    c.clearRect(0,0,W,H);if(B.arcade)arcade.fond(W,H,K,oeil);
+    cercle=null;c.clearRect(0,0,W,H);if(B.arcade)arcade.fond(W,H,K,oeil);
     for(const e of B.effets){const p=e.p&&oeil&&oeil.point(e.p,W,H);if(!p)continue;const k=e.t/.35;c.globalAlpha=1-k*k;etoile(p.x,p.y,K*(.04+.08*k)*e.k,e.coul);etoile(p.x,p.y,K*(.02+.045*k)*e.k,'#fff');c.globalAlpha=1}
     if(B.mal>0){const g=c.createRadialGradient(cx,H/2,H*.3,cx,H/2,Math.hypot(W,H)*.55);g.addColorStop(0,'rgba(220,30,45,0)');g.addColorStop(1,`rgba(220,30,45,${.75*Math.min(1,B.mal/.3)})`);c.fillStyle=g;c.fillRect(0,0,W,H)}
     const las=B.repos>0||B.koJ>0?0:fatigue();if(las>.05){const p=.75+.25*Math.sin(B.t*(5+3*las)),g=c.createRadialGradient(cx,H/2,H*(.5-.32*las),cx,H/2,Math.hypot(W,H)*(.56-.1*las));g.addColorStop(0,'rgba(6,10,30,0)');g.addColorStop(1,`rgba(4,7,24,${.96*Math.pow(las,.8)*p})`);c.fillStyle=g;c.fillRect(0,0,W,H)}
@@ -264,9 +278,9 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     for(const n of B.nombres){const p=n.p&&oeil&&oeil.point(n.p,W,H);if(!p)continue;const z=K*.05*n.k*(1+.35*Math.exp(-n.t*14)),y=p.y-H*(.05+.11*n.t);c.globalAlpha=Math.min(1,(.9-n.t)*3);c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.lineWidth=z*.2;c.strokeStyle=ENCRE;c.strokeText(n.txt,p.x,y);c.fillStyle=n.coul;c.fillText(n.txt,p.x,y);c.globalAlpha=1}
     if(!affichage||B.ecole)return;
     // l'ouverture : un rond de la couleur du coup, à l'endroit découvert
-    const o=B.fini||B.ouverture;if(o&&B.ko<=0&&oeil){const p=oeil.zone(o.type,W,H);if(p){p.x+=o.cote*K*.2;const r=K*(B.fini?.08:.058),reste=1-o.t/o.dur,puls=1+.08*Math.sin(B.t*14);rond(p.x,p.y,r*1.16*puls,'#fff');symbole(c,p.x,p.y,r*puls,o.type,o.cote<0?'G':'D');c.strokeStyle='#fff';c.lineWidth=K*.012;c.beginPath();c.arc(p.x,p.y,r*1.5,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,reste));c.stroke()}}
+    const o=B.fini||B.ouverture;if(o&&B.ko<=0&&oeil){const p=oeil.zone(o.type,W,H);if(p){p.x+=o.cote*K*.2;const r=K*(B.fini?.08:.058),reste=1-o.t/o.dur,puls=1+.08*Math.sin(B.t*14);rond(p.x,p.y,r*1.16*puls,'#fff');symbole(c,p.x,p.y,r*puls,o.type,o.cote<0?'G':'D');c.strokeStyle='#fff';c.lineWidth=K*.012;c.beginPath();c.arc(p.x,p.y,r*1.5,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(0,reste));c.stroke();touches(bouton(o.type,o.cote),p.x,p.y+r*1.5+K*.045,K*.055)}}
     // l'attaque arrive : en bleu, ce qu'il faut faire ; le cercle se referme jusqu'à l'impact
-    const a=B.attaque;if(a&&!a.fait&&B.koJ<=0&&oeil){const p=oeil.zone('direct-tete',W,H);if(p){const r=K*.05,u=Math.min(1,a.t/(a.prep+VOL)),y=Math.max(r*2.6+(haut?H*.15:H*.1),p.y-K*.03);p.x=haut?Math.max(r*2.3,Math.min(W-r*2.3,p.x-a.cote*K*.3)):p.x-a.cote*H*.3;aide(p.x,y,r,a.type,a.cote);c.strokeStyle=u>.7?'#FF6B6B':'#fff';c.lineWidth=K*.009;c.beginPath();c.arc(p.x,y,r*(2.1-1.0*u),0,7);c.stroke()}}
+    const a=B.attaque;if(a&&!a.fait&&B.koJ<=0&&oeil){const p=oeil.zone('direct-tete',W,H);if(p){const au=doigt(),r=K*(au?.072:.05),u=Math.min(1,a.t/(a.prep+VOL)),rouge=enRouge(a),y=Math.max(r*2.6+(haut?H*.15:H*.1),p.y-K*.03);p.x=haut?Math.max(r*2.3,Math.min(W-r*2.3,p.x-a.cote*K*.3)):p.x-a.cote*H*.3;aide(p.x,y,r,a.type,a.cote);if(a.type.endsWith('corps'))touches(bouton('garde'),p.x,y+r*1.75,K*.04);cercle={x:p.x,y,r,a};c.strokeStyle=a.pris?'#7BE05A':rouge?'#FF6B6B':'#fff';c.lineWidth=K*(au?.014:.009);c.beginPath();c.arc(p.x,y,r*(2.1-1.0*u),0,7);c.stroke()}}
     const titre=B.arcade?`${B.style.nom} · ${B.niveau}/${ADVERSAIRES.length}`:`Round ${B.round}/${ROUNDS}`;
     // énergie de l'adversaire : la partie claire montre ce qu'il vient de perdre
     const s=Math.max(18,Math.min(W,H)*.045),lw=haut?W*.9:Math.min(W*.44,H*.8),ly=haut?H*.062:H*.05,lh=haut?H*.022:H*.032,x0=cx-lw/2;c.fillStyle='rgba(20,26,46,.85)';boite(x0-4,ly-4,lw+8,lh+8,lh);c.fill();
@@ -294,7 +308,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     if(B.texte){const z=Math.min(K*(B.ko>0||B.koJ>0?.13:.07)*(haut?1.35:1),W*.9/Math.max(6,B.texte.t.length)*2.1);c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.lineWidth=z*.18;c.strokeStyle=ENCRE;const y=H*(B.fini?.62:B.ko>0||B.koJ>0?.42:B.attaque?.165:.24);c.globalAlpha=Math.min(1,B.texte.r*4);c.strokeText(B.texte.t,cx,y);c.fillStyle=B.texte.coul;c.fillText(B.texte.t,cx,y);c.globalAlpha=1}
     c.textAlign='left';c.textBaseline='top';
   };
-  return{B,reset,pret,recoit,renommer,effort:d=>arcade.effort(d),rage:()=>arcade.lancer(),ragePrete:()=>arcade.possible(),tempo:()=>B.arcade?arcade.tempo():1,
+  return{B,reset,toucher,pret,recoit,renommer,effort:d=>arcade.effort(d),rage:()=>arcade.lancer(),ragePrete:()=>arcade.possible(),tempo:()=>B.arcade?arcade.tempo():1,
     // l'adversaire vole au ralenti sur le coup final ; hauteur au-dessus du sol
     saut:()=>{const u=(2.6-B.ko)/VOL_KO;return B.arcade&&B.ko>0&&u<1?4*u*(1-u)*1.15*(B.ampleur||1):0},fatigue,coup,geste,impact,qualifier,maj,dessin,couleurAdversaire:()=>B.style?B.style.couleur:TENUES[0],passer(){if(B.repos>1.2)B.repos=1.2},brancher(a,r){arene=a;ressentir=r||ressentir},
     // la garde affichée : bras tombés quand il est sonné ou découvert

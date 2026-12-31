@@ -1,11 +1,12 @@
 // Menus à la manette et au clavier : les flèches ou le stick déplacent le choix, A valide, B revient.
 // Gauche et droite sur une ligne de réglage changent sa valeur.
 const REPOS=.35,POUSSE=.62;
-export function creerNavigation({zone,retour,pause,valider=()=>false,bip=()=>{},sentir=()=>{}}){
+// prefere : le bouton à encadrer d'abord, s'il y en a un de mieux que le bouton principal
+export function creerNavigation({zone,retour,pause,prefere=()=>null,valider=()=>false,bip=()=>{},sentir=()=>{}}){
   let actuel=null,tenu=null,suivant=0,ouverte=0,avant=null;
   const visibles=z=>[...z.querySelectorAll('button,a[href],input[type=range]')].filter(e=>!e.disabled&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
   const montrer=e=>{if(actuel===e&&e&&e.classList.contains('foyer'))return;actuel?.classList.remove('foyer');actuel=e;if(!e)return;e.classList.add('foyer');e.focus({preventScroll:true});e.scrollIntoView({block:'nearest',inline:'nearest'})};
-  const choix=()=>{const z=zone();if(!z)return null;const l=visibles(z);if(!l.length)return null;if(!actuel||!l.includes(actuel))montrer(l.includes(document.activeElement)?document.activeElement:l.find(e=>e.classList.contains('go'))||l[0]);return l};
+  const choix=()=>{const z=zone();if(!z)return null;const l=visibles(z);if(!l.length)return null;if(!actuel||!l.includes(actuel))montrer(l.includes(document.activeElement)?document.activeElement:l.find(e=>e===prefere())||l.find(e=>e.classList.contains('go'))||l[0]);return l};
   const aller=d=>{
     const vu=actuel&&actuel.classList.contains('foyer'),l=choix();if(!l)return false;if(!vu){bip(0);return true}
     const[dx,dy]={gauche:[-1,0],droite:[1,0],haut:[0,-1],bas:[0,1]}[d],r=actuel.getBoundingClientRect(),X=r.left+r.width/2,Y=r.top+r.height/2;
