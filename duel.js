@@ -1,11 +1,11 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=105.91';
-import {passeAuContact} from './defense.js?v=105.91';
-import {place} from './zones.js?v=105.91';
-import {dureesDe,vitesseRetour,LIEN} from './mouvements.js?v=105.91';
-import {STYLES,creerLecteur,conseil} from './adversaires.js?v=105.91';
-import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE} from './arcade.js?v=105.91';
+import {TYPES,NOMS,famille} from './coups.js?v=105.92';
+import {passeAuContact} from './defense.js?v=105.92';
+import {place} from './zones.js?v=105.92';
+import {dureesDe,vitesseRetour,LIEN} from './mouvements.js?v=105.92';
+import {STYLES,creerLecteur,conseil} from './adversaires.js?v=105.92';
+import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE} from './arcade.js?v=105.92';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',PV=290,PVJ=150;
 // Trois rounds d'une minute. Entre deux, on souffle dans son coin et le coach donne un conseil.
 export const ROUNDS=3,DUREE=60,PAUSE=15;
@@ -89,8 +89,9 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   // 0 : en forme, 1 : vidé. Ça se voit, ça s'entend, et ses coups ralentissent.
   const fatigue=()=>borne((38-B.souffle)/34,0,1);
   const lire=()=>arene&&arene.defense?arene.defense():{garde:'garde',quoi:null,dist:2.4};
+  // d.vu : à la caméra, une vraie protection vue à l'instant de l'impact compte en entier, même si un coup vient de partir
   const conclure=()=>{
-    const a=B.attaque;if(a.sup){conclureSuper(a);return}const A=ATTAQUES[a.type],d=lire(),corps=a.type.endsWith('corps'),part=Math.max(B.decouvert>0?.85:0,passeAuContact(d.garde,corps,a.type.startsWith('crochet')?(a.cote<0?'D':'G'):null,d.ventre)),pare=part<=.5,frappait=B.suite?!!B.frappe||B.depuis<.14:B.t-Math.max(B.der[-1],B.der[1])<.24;a.fait=true;
+    const a=B.attaque;if(a.sup){conclureSuper(a);return}const A=ATTAQUES[a.type],d=lire(),corps=a.type.endsWith('corps'),part=Math.max(B.decouvert>0?.85:0,passeAuContact(d.garde,corps,a.type.startsWith('crochet')?(a.cote<0?'D':'G'):null,d.ventre)),pare=part<=.5,frappait=!(d.vu&&pare)&&(B.suite?!!B.frappe||B.depuis<.14:B.t-Math.max(B.der[-1],B.der[1])<.24);a.fait=true;
     const quoi=d.dist>A.portee||d.quoi==='recul'?'recul':d.quoi&&A.evite.includes(d.quoi)?d.quoi:pare?'bloque':'touche';a.quoi=quoi==='bloque'||quoi==='touche'?quoi:'esquive';a.comment=quoi;B.derAtt={type:a.type,cote:a.cote,quoi:a.quoi,comment:quoi};
     if(a.quoi==='esquive'){
       // il frappe dans le vide et se découvre : c'est le moment de contrer

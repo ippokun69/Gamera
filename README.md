@@ -30,11 +30,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
+**105.92** : à la caméra, un poignet que la caméra perd un instant et une main levée à la tempe pendant une attaque ne comptent plus comme des coups, et une garde montée juste à temps protège, même après une frappe. Échauffement de 40 s avant la première partie d'arcade devant la caméra. Un seul moteur de reconnaissance (`reconnaissance.js`) pour le combat, l'entraînement et l'analyse de vidéo. Le jeu garde 20 parties au lieu de 5.
+
 **105.91** : avec les Joy-Con, la caméra corrige le nom du coup comme à la caméra seule, et un coup « au corps » attend un instant avant de partir.
 
 **105.9** : les Joy-Con commandent le menu dès leur connexion. Si l'une refuse de s'ouvrir, le jeu réessaie quelques secondes ; ensuite, A lance le jeu. À la caméra, un direct à la tête parti d'une main basse n'est plus pris pour un uppercut.
-
-**105.8** : à la caméra, la main qui remonte après un coup au corps n'est plus prise pour un uppercut. Essai dans l'atelier, éteint au départ : « Autre main ». Juste après un coup, l'autre main ne compte alors que si son geste est franc.
 
 ## Pour les développeurs
 
