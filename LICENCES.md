@@ -61,4 +61,4 @@ Capture du jeu lui-même.
 
 ## Musique et sons
 
-Fabriqués par le jeu lui-même (`sons.js`, `rythme.js`), sans fichier extérieur.
+Fabriqués par le jeu lui-même (`sons.js`), sans fichier extérieur.

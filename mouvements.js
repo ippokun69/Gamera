@@ -15,6 +15,24 @@ const PHASES={direct:{elan:.15,frappe:.05},crochet:{elan:.21,frappe:.05},uppercu
 export const phasesDe=id=>PHASES[Object.keys(PHASES).find(f=>id.includes(f))]||PHASES.crochet;
 export const RYTHME={suite:1.12,marge:.06,feinte:.3}; // vitesse après l'impact ; fin coupée ; ce qu'on montre d'un coup retenu après l'impact
 
+// Rythme des coups à la manette, au clavier et au doigt (réglage de l'atelier ; la caméra et la Joy-Con ne passent jamais par ici).
+// REPERES : dans chaque animation, le poing fonce à partir du premier temps, la main est revenue au second.
+export const REPERES={'direct-g':[.13,.45],'direct-d':[.17,.58],'crochet-g':[.25,.65],'crochet-d':[.25,.73],'uppercut-g':[.27,.67],'uppercut-d':[.27,.72],'direct-g-corps':[.15,.48],'direct-d-corps':[.18,.63],'crochet-g-corps':[.28,.8],'crochet-d-corps':[.27,.75]};
+// elan, retour : durée par rapport à l'animation d'origine. autre, meme : attente après l'impact avant le coup suivant, selon la main.
+// images : [appui → contact, attente après un coup de la même main], en soixantièmes de seconde (durées publiées pour UFC 3, voir l'étude).
+// Sans rien de tout ça, c'est le rythme d'origine : un coup accéléré, sans attente.
+export const RYTHMES=[{id:'jeu',nom:'Aujourd’hui'},{id:'vif',nom:'Plus lisible',elan:.67,retour:1,autre:.08,meme:.22},
+  {id:'ufc',nom:'Comme UFC 3',autre:0,las:.067,images:{'direct-g':[12,22],'direct-d':[16,24],'crochet-g':[20,26],'crochet-d':[22,26],'uppercut-g':[20,26],'uppercut-d':[22,26],'direct-g-corps':[16,34],'direct-d-corps':[20,36],'crochet-g-corps':[20,36],'crochet-d-corps':[20,42]}},
+  {id:'naturel',nom:'Naturel',elan:1,retour:1,autre:.14,meme:.3}];
+// Juste après un coup (moins de chaine secondes), l'élan est plus court : part gardée après l'autre main, après la même main.
+// file : un appui trop tôt attend ce temps-là au plus, au lieu d'être perdu.
+export const LIEN={chaine:.5,autre:.5,meme:.75,file:.75};
+// Les durées d'un coup. lien : 'autre', 'meme' ou null ; las : fatigue de 0 à 1 ; vite : réglage de vitesse du joueur (1 = normal)
+export const dureesDe=(r,nom,{lien=null,las=0,vite=1}={})=>{
+  const id=nom.replace(/^(moi|ancien)-/,''),I=IMPACT[id],[p,q]=REPERES[id],d=IMPACT[nom]-I,t=r.images&&r.images[id],k=1/(vite*(t?1:1-.28*las)),elan=t?t[0]/60-(I-p)+r.las*las:p*r.elan*(lien?LIEN[lien]:1),retour=t?t[1]/60:(q-I)*r.retour;
+  return{elan:elan*k,frappe:(I-p)*k,retour:retour*k,de:d,part:d+p,revenu:d+q,autre:r.autre,meme:t?t[1]/60:r.meme};
+};
+
 // La machine à états. de : l'état d'où l'on part ('*' : tous) ; quand : ce qui arrive ; vers : l'état suivant ; pont : durée du passage.
 // Conditions, toutes facultatives :
 //   apres : fenêtre d'annulation, le temps écoulé depuis l'impact du coup en cours    meme : la même main (true) ou l'autre (false)

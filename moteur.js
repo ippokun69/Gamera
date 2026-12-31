@@ -41,15 +41,16 @@ export function creerMoteur({donnees:M,lire,choisir}){
   const entrees={
     garde:()=>null,
     // i : {cote, type, vol (temps avant l'impact), vite, plein (faux : une feinte), duree}
+    // phases, facultatif : {elan, frappe, retour} en secondes, et où elles commencent dans l'animation : de, part, revenu
     coup(i){
-      const id=choisir(i.type,i.cote),impact=M.IMPACT[id],f=M.phasesDe(id),pris=x&&etat==='depart'&&x.cote===i.cote?x.u:0,elan=f.elan*(1-pris),fin=i.duree(id);
+      const id=choisir(i.type,i.cote),impact=M.IMPACT[id],f=M.phasesDe(id),pris=x&&etat==='depart'&&x.cote===i.cote?x.u:0,elan=i.phases?impact-i.phases.de:f.elan*(1-pris),fin=i.duree(id);
       return{...i,id,impact,elan,frappe:f.frappe,t:impact-elan,fin:i.plein?fin:Math.min(fin,impact+M.RYTHME.feinte)};
     },
     // i : {cote, poids: {type: part}, sur, ferme}
     depart:i=>({cote:i.cote,t:0,u:0,devine:!i.ferme,vise:i.ferme?1:i.sur,vu:0,but:i.poids,poids:{...i.poids}})
   };
   const cadence={
-    coup(dt){x.t+=dt*(x.t<x.impact?x.elan/x.vol:M.RYTHME.suite*x.vite);return x.t>=x.fin-M.RYTHME.marge},
+    coup(dt){const p=x.phases;x.t+=dt*(p?x.t<p.part?(p.part-p.de)/p.elan:x.t<x.impact?(x.impact-p.part)/p.frappe:(p.revenu-x.impact)/p.retour:x.t<x.impact?x.elan/x.vol:M.RYTHME.suite*x.vite);return x.t>=x.fin-M.RYTHME.marge},
     depart(dt){
       x.t+=dt;if(!x.devine&&x.t>D.attente){x.devine=true;x.vise=0;x.vu=0}
       if(!x.devine)return false;if((x.vu+=dt)>D.oubli)x.vise=0;const b=D.haut*x.vise;x.u+=(b-x.u)*(1-Math.exp(-dt/(b>x.u?D.monte:D.retombe)));return!x.vise&&x.u<D.fin;

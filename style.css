@@ -30,8 +30,7 @@ h1{margin:0 0 4px;font-size:clamp(32px,5vw,52px);line-height:1.05;font-weight:80
 
 #etat{position:fixed;right:12px;top:auto;bottom:140px;margin:0;font-size:13px;color:#fff;background:rgba(27,42,65,.6);padding:4px 10px;border-radius:10px}
 #etat:empty{display:none}
-#tourne{display:none}
-@media (orientation:portrait) and (max-width:900px){body:not([data-jeu=boxe]):not([data-ecran=menu]) #tourne{display:flex;flex-direction:column;justify-content:center;position:fixed;inset:0;background:#5BC0EB;z-index:10;padding:24px}}
+
 
 /* ---------- ordinateur et grand écran ---------- */
 .pc{display:none}
@@ -66,7 +65,6 @@ body.joue #bPause{display:block}
 #bPause{z-index:6}
 #dbg,#etat{z-index:5}
 #pause{z-index:7}
-#tourne{z-index:10}
 
 /* vue de détection en haut à droite */
 #dbg{top:auto;bottom:auto;top:84px;right:12px}
@@ -74,21 +72,7 @@ body.joue #bPause{display:block}
 @media (min-height:1300px){#dbg{zoom:1.25;top:96px}}
 @media (min-height:1900px){#dbg{zoom:1.6}}
 
-/* labo de détection */
-#labo{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(27,42,65,.6);z-index:8}
-#labo[hidden]{display:none}
-.lcard{background:#fff;border-radius:28px;padding:20px 24px;width:100%;max-width:1200px;max-height:100%;overflow:auto}
-.lhead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.lhead h2{margin:0;font-size:clamp(26px,3.5vw,40px)}
-.lhead .go{flex:0 1 auto}
-.lgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:16px;margin-top:12px}
-#laboCanvas{width:100%;height:auto;border-radius:16px;background:#1B2A41}
-#laboListe{list-style:none;margin:0;padding:0;display:grid;gap:6px;align-content:start}
-#laboListe li{display:flex;justify-content:space-between;align-items:center;background:#EEF2F7;border-radius:12px;padding:6px 14px;font-weight:700;transition:background .15s}
-#laboListe li.on{background:#7BC950;color:#fff}
-#laboListe b{font-size:20px}
-@media(max-width:700px){.lgrid{grid-template-columns:1fr}.moves{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (min-height:1300px){.lcard{zoom:1.3}}
+@media(max-width:700px){.moves{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 button[hidden],.tip[hidden]{display:none!important}
 
@@ -97,11 +81,6 @@ button[hidden],.tip[hidden]{display:none!important}
 .choix button{flex:1;background:transparent;color:var(--ink);border-radius:13px;padding:8px 12px}
 .choix button[aria-pressed=true]{background:var(--ink);color:#fff}
 
-#labo .lgrid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}#laboListe{grid-template-columns:1fr 1fr}#laboListe li{font-size:16px;padding:4px 12px}
-#laboJournal{list-style:none;margin:10px 0 0;padding:10px 14px;background:#EEF2F7;border-radius:12px;min-height:8.6em;font-size:15px;line-height:1.4}
-@media(max-width:700px){#labo .lgrid{grid-template-columns:1fr}}
-
-#laboListe li{padding:2px 12px}
 #dbg{width:clamp(150px,20vw,320px);height:auto}
 button:disabled{opacity:.55;cursor:default}
 body.sanscam #dbg{visibility:hidden}
@@ -137,7 +116,6 @@ body.sanscam #dbg{visibility:hidden}
 
 /* combat à la 3e personne : la scène 3D sous le jeu */
 #persoVue.fond{position:fixed;inset:0;width:100%;height:100%;z-index:0;cursor:default}#persoVue.fond~#game{background:transparent}
-.mv .ico{width:56px;height:56px;display:inline-block;margin:0 3px 4px;flex:none}@media(max-width:560px){.mv .ico{width:44px;height:44px;margin:0}}
 
 body.libre #etat{display:none}
 
@@ -170,6 +148,12 @@ body[data-ecran=menu] #ov{padding:0;align-items:stretch;justify-content:flex-sta
 #menu .choix{display:flex;gap:1.4em;background:none;padding:0;margin:0;border-radius:0}
 #menu .choix button{flex:none;padding:.1em 0 .18em;font-size:1.55em;color:var(--brume);border-bottom:.14em solid transparent;border-radius:0}
 #menu .choix button[aria-pressed=true]{background:none;color:var(--craie);border-color:var(--red)}
+#menu .choix.petit button{font-size:1.25em}#menu .choix[hidden],#commandes[hidden]{display:none}
+/* avec quoi on joue : des cases, pour ne pas confondre avec le choix du jeu */
+#commandes{display:flex;flex-direction:column;gap:.5em}.cmds{display:flex;flex-wrap:wrap;gap:.5em}
+#menu .cmds button{flex:1 1 auto;font-size:1.15em;padding:.5em .8em;background:rgba(255,255,255,.1);color:var(--brume);border:2px solid transparent;border-radius:.4em}
+#menu .cmds button[aria-pressed=true]{color:var(--craie);border-color:var(--red);background:rgba(255,255,255,.16)}
+#cmdAide{min-height:2.7em}
 #menu .go,#end .go,#pause .go{background:var(--red);color:#fff;font-weight:800;font-size:2em;padding:.42em .8em;text-align:left;display:block;width:100%;flex:none}
 #menu .go:hover,#end .go:hover,#pause .go:hover{background:#ff5a7d;filter:none}
 .lignes{display:flex;flex-direction:column;border-top:1px solid var(--corde)}.lignes:not(:has(>button:not([hidden]))){display:none}
@@ -187,7 +171,7 @@ body[data-ecran=menu] #ov{padding:0;align-items:stretch;justify-content:flex-sta
 #menu .lignes .foyer,#menu .lignes button:focus-visible{outline-offset:-2px!important;background:rgba(255,210,63,.12)}
 .touchesJoy{margin:1.4em 0 0;color:var(--brume);font-size:1.05em}kbd{font-family:'Barlow Condensed',sans-serif;font-weight:800;background:rgba(255,255,255,.14);color:var(--craie);border:0;border-radius:.3em;padding:.05em .5em;margin:0 .15em 0 .9em}.touchesJoy kbd:first-child{margin-left:0}.tip kbd{margin:0 .15em;font-size:1em}
 /* aide */
-#aide .moves{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7em;margin:0 0 1em}#aide .mv{background:rgba(255,255,255,.08);border-radius:.4em;padding:.6em .7em;display:flex;align-items:center;gap:.6em;text-align:left}#aide .mv svg{width:3em;height:3em;margin:0;flex:none}#aide .mv .ico{width:2.7em;height:2.7em;margin:0}#aide .mv b{font-size:1.15em}#aide .mv span{font-size:1em;line-height:1.2;color:var(--brume)}#aide .tip+.tip{margin-top:.7em}
+#aide .moves{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7em;margin:0 0 1em}#aide .mv{background:rgba(255,255,255,.08);border-radius:.4em;padding:.6em .7em;display:flex;align-items:center;gap:.6em;text-align:left}#aide .mv svg{width:3em;height:3em;margin:0;flex:none}#aide .mv b{font-size:1.15em}#aide .mv span{font-size:1em;line-height:1.2;color:var(--brume)}#aide .tip+.tip{margin-top:.7em}
 /* réglages : deux colonnes, une seule sur un petit écran */
 #menu h3{margin:.4em 0 0;font-size:1.25em;line-height:1.2;font-weight:800}
 .colonnes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em 3.4em;align-items:start}.colonnes>div{display:flex;flex-direction:column;gap:.45em}#menu .colonnes .lignes+h3{margin-top:1.3em}
@@ -213,13 +197,11 @@ body[data-ecran=msg] #ov{background:rgba(9,13,26,.5)}
 body[data-ecran=menu] #dbg,body[data-ecran=menu] #dbg2,body[data-ecran=menu] #etat{display:none}
 @media (max-width:760px),(max-height:480px){#menu,#end{--u:clamp(13px,3.4vh,18px)}#menu h1{font-size:3.6em}#menu{justify-content:flex-start}}
 #eN{font-size:7em;font-weight:800;line-height:.85;color:var(--craie)}#eN[data-note=S]{color:#FFD23F}#eN[data-note=A]{color:#FF7A1A}#eN[data-note=B]{color:#8FD3FF}#eN[hidden]{display:none}
-body:not([data-arcade=oui]) .que-arcade,body[data-arcade=oui] #aide .sans-arcade,body:not([data-jeu=boxe]) .que-boxe,body:not([data-jeu=rythme]) .que-rythme{display:none}
+body:not([data-arcade=oui]) .que-arcade,body[data-arcade=oui] #aide .sans-arcade{display:none}
 #menu .lignes b::first-letter{text-transform:uppercase}.tip kbd:first-of-type{margin-left:.15em}
-#etat{display:none}body:has(#labo:not([hidden])) #etat{display:block}
+#etat{display:none}
 /* pendant le combat, les images des caméras se font plus petites : elles ne touchent plus les barres de vie */
 body.joue #dbg{width:clamp(120px,13vw,300px)}body.joue #dbg2{--l:clamp(120px,13vw,300px)}
-/* en rythme, la piste de droite doit rester dégagée */
-body.joue[data-jeu=rythme] #dbg{display:none}
 
 /* animations : tout tient dans un panneau, à gauche ; il défile à la molette ou au doigt si l'écran est petit */
 #animListe{--u:clamp(12px,2vh,30px);position:absolute;left:0;top:0;bottom:0;z-index:2;width:21em;font:600 var(--u)/1.2 'Barlow Condensed',sans-serif;background:rgba(9,13,26,.88);padding:1.4em 1.2em 6em;display:flex;flex-direction:column;gap:1em;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
@@ -242,7 +224,6 @@ body.joue[data-jeu=rythme] #dbg{display:none}
 /* les trois curseurs restent à droite du panneau */
 #dosage input{width:clamp(70px,8vw,190px)}.anim #dosage{max-width:calc(100% - clamp(12px,2vh,30px)*21 - 28px);justify-content:flex-end}
 @media (min-height:1300px){.anim #dosage{max-width:calc((100% - clamp(12px,2vh,30px)*21 - 40px)/1.25)}}
-body[data-jeu=boxe] .que-autre{display:none}
 /* téléphone debout */
 @media (orientation:portrait) and (max-width:900px){
   #menu,#end,#pause{--u:clamp(15px,4.3vw,30px)}

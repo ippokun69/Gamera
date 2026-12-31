@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gamera</title>
-<meta name="description" content="Boxe et rythme : tu joues avec ton corps, devant une simple webcam.">
+<meta name="description" content="Boxe : tu joues avec ton corps, devant une simple webcam.">
 <link rel="preload" href="polices/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="decor/titre.jpg" as="image">
-<link rel="stylesheet" href="style.css?v=105.1">
+<link rel="stylesheet" href="style.css?v=105.3">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#090D1A">
 <link rel="icon" href="icons/icone-192.png">
@@ -20,18 +20,8 @@
 <canvas id="dbg" width="320" height="240" hidden aria-label="Squelette détecté par la caméra"></canvas>
 <canvas id="dbg2" width="320" height="240" hidden aria-label="Deuxième caméra"></canvas>
 <p id="etat" aria-live="polite"></p>
-<div id="tourne"><div class="big">Tourne le téléphone</div><div class="sub">à l’horizontale, caméra vers toi</div></div>
 <button id="bPause" type="button" aria-label="Pause">❚❚</button>
 
-<div id="labo" hidden>
-<div class="lcard">
-<div class="lhead"><h2>Labo de détection</h2><button class="go" id="bLaboFin" type="button">Retour au menu</button></div>
-<p class="tip">Bouge devant la caméra : chaque geste reconnu s’allume, et le compteur dit combien de fois il a été vu. Les lignes pointillées montrent ton centre et la hauteur de tes épaules. Sur les poings : avancée, de 0 % en garde à 100 % bras tendu.</p><p class="tip" id="laboPoings"></p>
-<div class="lgrid"><canvas id="laboCanvas" width="640" height="480" aria-label="Squelette détecté"></canvas><ul id="laboListe"></ul></div>
-<ul id="laboJournal" aria-live="polite"></ul>
-<p class="tip"><span id="laboProfil"></span> <button class="alt bSensi" type="button"></button></p>
-</div>
-</div>
 <div id="perso" hidden>
 <canvas id="persoVue" aria-label="Personnage 3D qui copie tes gestes, de face et de côté"></canvas>
 <b class="pvue" style="left:25%">Face</b><b class="pvue" id="vueDroite" style="left:75%">Côté</b>
@@ -46,10 +36,13 @@
 <div id="menu">
 <div class="ecran" id="mAccueil">
 <h1>Gamera</h1>
-<div class="choix" role="group" aria-label="Choix du jeu"><button id="jeu-arcade" type="button" aria-pressed="false">Arcade</button><button id="jeu-boxe" type="button" aria-pressed="false">Boxe</button><button id="jeu-rythme" type="button" aria-pressed="false">Rythme</button></div>
+<div class="choix" role="group" aria-label="Choix du jeu"><button id="jeu-arcade" type="button" aria-pressed="false">Arcade</button><button id="jeu-entrainement" type="button" aria-pressed="false">Entraînement</button></div>
+<div class="choix petit" id="facons" role="group" aria-label="Façon de s’entraîner" hidden><button id="facon-libre" type="button" aria-pressed="false">Libre</button><button id="facon-guide" type="button" aria-pressed="false">Guidé</button></div>
+<div id="commandes"><h3>Jouer avec</h3>
+<div class="cmds" role="group" aria-label="Avec quoi jouer"><button id="cmd-cam" type="button">Caméra</button><button id="cmd-joy" type="button">Caméra et Joy-Con</button><button id="cmd-manette" type="button">Manette</button><button id="cmd-key" type="button">Doigt</button></div>
+<p class="tip" id="cmdAide" role="status"></p></div>
 <button class="go" id="bCam" type="button">Jouer</button>
 <div class="lignes"><button class="cycle" id="bStyle" type="button" hidden></button>
-<button class="pc-seul" id="bManette" type="button"><span>Manette, sans caméra</span><b id="manetteVal">appuie sur un bouton</b></button>
 <button id="bJoy" type="button"><span>Joy-Con</span><b id="joyVal">connecter</b></button></div>
 <div class="duo"><button id="bReglages" type="button">Réglages</button><button id="bAide" type="button">Comment jouer</button></div>
 </div>
@@ -79,26 +72,21 @@
 <div class="mv"><div><b>Son super coup</b><span>Il est annoncé : fais vite ce que l’écran demande.</span></div></div>
 <div class="mv"><div><b>Au tapis</b><span>Frappe vite dans le vide pour te relever avant dix.</span></div></div>
 </div>
-<div class="moves que-boxe">
+<div class="moves">
 <div class="mv"><div><b>Frappe pour de vrai</b><span>Directs, crochets, uppercuts, à la tête ou au corps.</span></div></div>
 <div class="mv"><div><b>Protège-toi</b><span>Poings au visage, ou bras devant le ventre.</span></div></div>
 <div class="mv"><div><b>Esquive</b><span>Penche-toi ou baisse-toi quand il lance son coup, puis contre.</span></div></div>
-<div class="mv pc-seul"><div><b>Déplace-toi</b><span>Avec le stick de la Joy-Con. Sans Joy-Con, ton boxeur suit l’adversaire tout seul.</span></div></div>
+<div class="mv pc-seul"><div><b>Déplace-toi</b><span>Avec un stick. À la caméra seule, ton boxeur suit l’adversaire tout seul.</span></div></div>
 <div class="mv tel-seul"><div><b>Reste sur place</b><span>Ton boxeur suit l’adversaire tout seul.</span></div></div>
 <div class="mv sans-arcade"><div><b>Coup court</b><span>Rapide, difficile à éviter, mais fait peu de dégâts.</span></div></div>
 <div class="mv sans-arcade"><div><b>Coup ample</b><span>Fait très mal, mais il le voit venir et tu te fatigues.</span></div></div>
 </div>
-<div class="moves que-rythme">
-<div class="mv"><canvas class="ico" width="112" height="112" data-coup="direct-tete"></canvas><canvas class="ico" width="112" height="112" data-coup="direct-corps"></canvas><div><b>Direct</b><span>rouge, flèche vers l’avant</span></div></div>
-<div class="mv"><canvas class="ico" width="112" height="112" data-coup="crochet-tete"></canvas><canvas class="ico" width="112" height="112" data-coup="crochet-corps"></canvas><div><b>Crochet</b><span>orange, flèche sur le côté</span></div></div>
-<div class="mv"><canvas class="ico" width="112" height="112" data-coup="uppercut"></canvas><div><b>Uppercut</b><span>jaune, flèche qui monte</span></div></div>
-<div class="mv"><canvas class="ico" width="112" height="112" data-coup="direct-corps"></canvas><canvas class="ico" width="112" height="112" data-coup="crochet-corps"></canvas><div><b>Haut bleu</b><span>au corps : baisse-toi et vise le ventre</span></div></div><div class="mv"><div><b>À gauche ou à droite</b><span>le côté du cercle dit quelle main utiliser</span></div></div>
-</div>
-<p class="tip mobile"><span class="que-boxe">Pose le téléphone debout, contre un mur ou un livre, à hauteur de ventre. Recule d’environ 2 m : ta tête et tes épaules doivent rester dans l’image, avec de la place sur les côtés pour tes bras.</span><span class="que-autre">Pose le téléphone à l’horizontale et recule de 2 à 3 m.</span> L’image ne quitte jamais ton appareil.</p>
+<p class="tip mobile">Pose le téléphone debout, contre un mur ou un livre, à hauteur de ventre. Recule d’environ 2 m : ta tête et tes épaules doivent rester dans l’image, avec de la place sur les côtés pour tes bras. L’image ne quitte jamais ton appareil.</p>
 <p class="tip pc">Pose la webcam en haut de l’écran et recule de 2 à 3 m : ta tête et tes épaules doivent rester dans l’image. L’image ne quitte jamais ton appareil.</p>
 <p class="tip pc">Joy-Con dans les menus : <kbd>stick</kbd> choisir, <kbd>A</kbd> valider, <kbd>B</kbd> revenir, <kbd>+</kbd> pause.</p>
 <p class="tip pc">Manette, les coups : <kbd>X</kbd><kbd>Y</kbd> directs, <kbd>A</kbd><kbd>B</kbd> crochets, <kbd>RB</kbd> maintenu avec <kbd>A</kbd> ou <kbd>B</kbd> uppercuts, <kbd>LB</kbd> maintenu pour frapper au corps. <kbd>X</kbd> et <kbd>A</kbd> : main gauche. <kbd>Y</kbd> et <kbd>B</kbd> : main droite.</p>
 <p class="tip pc">Manette, le reste : <kbd>stick gauche</kbd> bouger, <kbd>stick droit</kbd> esquiver, <kbd>LT</kbd> garde du visage, <kbd>RT</kbd> garde du ventre, <kbd>flèche du haut</kbd> rage, <kbd>menu</kbd> pause.</p>
+<p class="tip pc">Les deux Joy-Con comme une manette : mêmes places, autres lettres. <kbd>Y</kbd><kbd>X</kbd> directs, <kbd>B</kbd><kbd>A</kbd> crochets, <kbd>R</kbd> et <kbd>L</kbd> pour uppercut et corps, <kbd>ZL</kbd><kbd>ZR</kbd> gardes, <kbd>+</kbd> ou <kbd>−</kbd> pause. Leurs mouvements ne comptent pas.</p>
 <p class="tip mobile">Au doigt : touche le cercle bleu quand son anneau devient rouge, pour esquiver ou bloquer.</p>
 <p class="tip pc">Clavier : <kbd>Entrée</kbd> valider, <kbd>Échap</kbd> pause, <kbd>F</kbd> plein écran, <kbd>V</kbd> ma caméra.</p>
 </div>
@@ -107,6 +95,10 @@
 <div class="ecran" id="mAtelier" hidden>
 <h2>Atelier</h2>
 <p class="tip">Les outils qui servent à fabriquer le jeu. Tu n’en as pas besoin pour jouer.</p>
+<h3>Coups</h3>
+<div class="outils">
+<button id="bRythmeCoups" type="button"><b>Rythme des coups</b><small></small></button>
+</div>
 <h3>Créer</h3>
 <div class="outils">
 <a href="analyse.html" id="lAnalyse"><b>Analyser une vidéo</b><small>Nommer les coups d’une vidéo</small></a>
@@ -117,8 +109,6 @@
 </div>
 <h3>Reconnaissance des coups</h3>
 <div class="outils">
-<button id="bEcole" type="button"><b>Entraîner l’IA</b><small>Fais les coups demandés, signale les ratés</small></button>
-<button id="bLabo" type="button"><b>Labo</b><small>Voir chaque geste reconnu ou ignoré</small></button>
 <button id="bRecal" type="button"><b>Calibration complète</b><small>Mesurer tes bras et ta garde</small></button>
 <button id="bOublier" type="button"><b>Oublier mes coups</b><small>Effacer ce que le jeu a appris de toi</small></button>
 </div>
@@ -127,14 +117,14 @@
 <a class="pc-seul" id="lJoy" href="joycon.html"><b>Test Joy-Con</b><small>Vérifier les deux manettes</small></a>
 <button id="bIA" type="button"><b>IA</b><small>Carte graphique ou processeur</small></button>
 <button id="bEnvoi" type="button"><b>Envoi direct</b><small>Ranger tes mesures dans ton dépôt privé</small></button>
-<button id="bKey" type="button"><b>Jouer au clavier</b><small>Essayer sans caméra</small></button>
+<button class="pc-seul" id="bKey" type="button"><b>Jouer au clavier</b><small>Le jeu choisi à l’accueil</small></button>
 </div>
 <input id="fDecor" type="file" accept="image/*,.hdr" hidden><input id="fMonBoxeur" type="file" accept=".glb,model/gltf-binary" hidden>
-<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 105.1</b></p></div>
+<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 105.3</b></p></div>
 </div>
 <div class="ecran" id="mEcole" hidden>
-<h2>Entraîner l’IA</h2>
-<p class="tip">Le jeu te demande un coup, tu le fais, et ton personnage le joue comme en combat. Le jeu note tout seul ce qu’il n’a pas compris.</p>
+<h2>Entraînement guidé</h2>
+<p class="tip">Le jeu te demande un coup, tu le fais, et ton personnage le joue comme en combat. Le jeu note tout seul ce qu’il n’a pas compris. Toujours devant la caméra.</p>
 <ul class="etapes"><li><b>Ton perso a mal bougé ?</b> Lève les deux poings<span class="pc-seul">, ou bouton A</span>. Ce coup sera étudié.</li><li class="pc-seul"><b>Tu t’es trompé ?</b> Bouton B, ou touche Retour arrière. Tu le refais.</li><li><b>Entre deux coups,</b> reviens en garde.</li></ul>
 <div class="outils"><button class="go" id="bEcoleCoups" type="button"><b>Coups un par un</b><small>10 coups, 4 fois · environ 4 min</small></button><button id="bEcoleCombos" type="button"><b>Combinaisons</b><small>10 enchaînements, 4 fois · environ 4 min</small></button><button id="bEcoleRates" type="button" hidden><b>Refaire mes ratés</b><small></small></button></div>
 <div class="duo"><button class="retour" type="button">Retour</button></div>
@@ -166,6 +156,6 @@
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
-<script type="module" src="jeu.js?v=105.1"></script>
+<script type="module" src="jeu.js?v=105.3"></script>
 </body>
 </html>
