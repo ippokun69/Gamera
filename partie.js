@@ -5,11 +5,16 @@ export function creerParties({coffre}){
   let P=null,t0=0,vuF=null,vuD=null,vuA=null;
   const lire=async()=>{const s=await coffre('readonly');return new Promise(ok=>{const r=s.get('parties');r.onsuccess=()=>ok(Array.isArray(r.result)?r.result:[]);r.onerror=()=>ok([])})};
   const ecrire=async l=>{const s=await coffre('readwrite');return new Promise((ok,non)=>{const r=s.put(l,'parties');r.onsuccess=()=>ok();r.onerror=()=>non(r.error)})};
+  // les dernières parties avec caméra, et les dernières sans : les unes ne chassent pas les autres
+  const ranger=async p=>{try{const l=await lire(),sans=x=>!!x.entree&&x.entree!=='cam',m=l.filter(x=>sans(x)===sans(p));l.push(p);const trop=new Set(m.slice(0,Math.max(0,m.length+1-GARDEES)));await ecrire(l.filter(x=>!trop.has(x)))}catch(e){console.warn('[parties]',e)}};
   const T=()=>Math.round(performance.now()-t0);
   return{
     get active(){return!!P},
     // mains : les points du poing en plus ; brut : les capteurs des Joy-Con, une mesure sur deux (« Entraîner l'IA »)
     commencer(infos,complet=false){t0=performance.now();vuF=vuD=vuA=null;P={format:'gamera-partie-1',date:new Date().toISOString(),...infos,points:complet?[...POINTS,17,18,19,20,21,22]:POINTS,...(complet?{demandes:[],imu:[],masques:[]}:{}),images:[],gestes:[],evts:[],impacts:[]}},
+    // sans caméra : l'appui sur un bouton et ce que le jeu en a fait (1 parti, 2 mis en attente, 0 refusé) ; note : un réglage changé en route
+    appui(cote,type,r){if(P&&P.evts.length<9000)P.evts.push([T(),'appui',cote<0?'G':'D',type,r])},
+    note(nom,v){if(P)P.evts.push([T(),nom,v])},
     // t : l'heure de l'image de la caméra. Une image sans joueur est notée aussi : on saura quand le suivi l'a perdu.
     image(t,p){if(!P||P.images.length>(P.demandes?14000:9000))return;const f=[Math.round(t-t0)];if(p){for(const i of P.points){const q=p.points[i];f.push(r3(q.x),r3(q.y),Math.round(q.v*100))}if(p.monde)for(const i of MONDE){const q=p.monde[i];f.push(r3(q.x),r3(q.y),r3(q.z))}}P.images.push(f)},
     // [décidé à, pic à, main, vitesse, note, étendue, autre main, coup deviné, rapide ?, joué ?, ouverture montrée]
@@ -24,11 +29,12 @@ export function creerParties({coffre}){
     suivre(B){if(!P)return;const f=B.frappe,d=B.dernier,a=B.derAtt;if(f&&f!==vuF){vuF=f;P.evts.push([T(),'coup',f.cote<0?'G':'D',f.type])}if(d&&d!==vuD){vuD=d;P.evts.push([T(),'resultat',d.cote<0?'G':'D',d.quoi])}if(a&&a!==vuA){vuA=a;P.evts.push([T(),'attaque',a.type,a.quoi])}},
     // renvoie l'étude rapide faite sur place, ou null si le combat était trop court
     async finir(bilan){
-      const p=P;P=null;if(!p||p.images.length<60)return null;delete p.pair;Object.assign(p,{bilan,duree:Math.round(performance.now()-t0)});
+      const p=P;P=null;const sans=p&&p.entree!=='cam',coups=sans?p.evts.filter(e=>e[1]==='coup').length:0;if(!p||(sans?coups<5:p.images.length<60))return null;delete p.pair;Object.assign(p,{bilan,duree:Math.round(performance.now()-t0)});
+      if(sans){p.etude={coups};await ranger(p);return p.etude}
       const vifs=p.gestes.filter(g=>g[3]>=4.6),un=[];for(const g of vifs){const m=un.find(u=>u[2]===g[2]&&Math.abs(u[1]-g[1])<270);if(m){if(g[9])m[9]=1}else un.push([...g])}
       const joues=un.filter(g=>g[9]).length,perdues=p.images.filter(f=>f.length===1).length/p.images.length,ecarts=p.images.slice(1).map((f,i)=>f[0]-p.images[i][0]).sort((a,b)=>a-b);
       p.etude={vifs:un.length,joues,perdues:+perdues.toFixed(3),suivis:+(p.images.length*1000/Math.max(1,p.images.at(-1)[0]-p.images[0][0])).toFixed(1),pire:ecarts[Math.floor(ecarts.length*.97)]||0};
-      try{const l=await lire();l.push(p);await ecrire(l.slice(-GARDEES))}catch(e){console.warn('[parties]',e)}
+      await ranger(p);
       return p.etude;
     },
     lire,vider:()=>ecrire([])

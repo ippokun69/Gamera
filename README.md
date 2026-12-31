@@ -29,11 +29,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
+**105.2** : dans l'atelier, « Entraînement » réunit le mode guidé (entraîner l'IA) et un mode libre, sans riposte ni chrono, avec ou sans caméra. Sans caméra, on choisit le rythme des coups entre quatre, et on peut en changer sur place. Les parties sans caméra peuvent aussi être envoyées à étudier (boutons et coups).
+
 **105.1** : plus d'image figée au début du combat devant la caméra. Corrections des menus à la manette et à la Joy-Con après un combat. Le bruit de fond de la salle est retiré, et quelques essais de l'atelier aussi.
 
 **105** : sur PC, le jeu se joue aussi assis, à la manette (Xbox), sans caméra ; après une esquive, l'écran montre le coup à placer et son bouton. Sur téléphone, en jouant au doigt, on touche le cercle de l'attaque quand son anneau devient rouge pour esquiver ou bloquer.
-
-**104** : nouveau moteur d'animation, plus propre, sur lequel les prochains mouvements viendront se poser. Dans les enchaînements, le bras qui vient de frapper revient plus en douceur.
 
 ## Pour les développeurs
 

@@ -1,7 +1,7 @@
 // « Entraîner l'IA » : le jeu demande un coup ou un enchaînement, le joueur le fait plusieurs fois, et son personnage le joue comme en
 // combat, avec le même moteur. Le jeu compare tout seul ce qu'il a demandé et ce qu'il a compris. Si le personnage a mal bougé, le
 // joueur le signale tout de suite ; s'il s'est trompé lui-même, il refait. Chaque essai est noté avec les mesures (partie.js).
-import {NOMS} from './coups.js?v=105.1';
+import {NOMS} from './coups.js?v=105.2';
 const BLANC='#fff',GRIS='#C9D3E4',JAUNE='#FFD23F',VERT='#7BE07B',ROUGE='#FF7A6B',ENCRE='#1B2A41';
 const T='direct-tete',DC='direct-corps',H='crochet-tete',HC='crochet-corps',U='uppercut';
 // a : main avant, r : main arrière. Elles s'échangent pour un gaucher.
@@ -18,6 +18,16 @@ export const comparer=(voulu,vu)=>{
   for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i][j]=Math.min(D[i-1][j-1]+cout(voulu[i-1],vu[j-1]),D[i-1][j]+2,D[i][j-1]+2);
   const o=[];let i=n,j=m;while(i||j){if(i&&j&&D[i][j]===D[i-1][j-1]+cout(voulu[i-1],vu[j-1])){const c=cout(voulu[i-1],vu[j-1]);o.unshift({voulu:i-1,vu:j-1,quoi:c===0?'juste':c===1?'nom':'main'});i--;j--}else if(i&&D[i][j]===D[i-1][j]+2){o.unshift({voulu:i-1,vu:null,quoi:'rate'});i--}else{o.unshift({voulu:null,vu:j-1,quoi:'trop'});j--}}
   return o;
+};
+// « Entraînement libre » : rien n'est demandé, rien n'est compté. On voit le dernier coup joué et, sans caméra, le rythme des coups, à changer sur place.
+// Rend la place de chaque rythme à l'écran, pour le doigt et la souris.
+export const dessinerLibre=(c,[W,H],{coup=null,temps=0,rythmes=null,choisi='',aide=''})=>{
+  const haut=H>W,K=haut?Math.min(H*.62,W*1.25):H,cx=W/2,cases=[],txt=(s,x,y,z,f)=>{c.font=`800 ${z}px 'Barlow Condensed',sans-serif`;c.lineWidth=z*.16;c.lineJoin='round';c.strokeStyle=ENCRE;c.strokeText(s,x,y);c.fillStyle=f;c.fillText(s,x,y)};
+  c.save();c.textAlign='center';c.textBaseline='middle';
+  if(rythmes){const serre=W<H*1.5,y0=H*(serre?.14:.07),n=serre?2:rythmes.length,w=Math.min(W*.92/n,K*.3),h=K*.062;rythmes.forEach((r,i)=>{const x=cx+(i%n-(n-1)/2)*w,y=y0+(i/n|0)*h*1.15,on=r.id===choisi;c.fillStyle=on?JAUNE:'rgba(12,17,36,.78)';c.beginPath();c.roundRect(x-w*.48,y-h/2,w*.96,h,h/2);c.fill();c.font=`800 ${h*.6}px 'Barlow Condensed',sans-serif`;c.fillStyle=on?ENCRE:BLANC;c.fillText(r.nom,x,y);cases.push({id:r.id,x:x-w/2,y:y-h/2,w,h})});
+    if(aide)txt(aide,cx,y0+h*(serre?2.1:1.05),K*.032,GRIS)}
+  if(coup){const y=H*(haut?.85:.88);txt(dire([coup]),cx,y,K*.06,BLANC);if(temps)txt(`touche ${Math.round(temps*1000)} ms après l’appui`,cx,y+K*.05,K*.034,GRIS)}
+  c.restore();return cases;
 };
 export function creerEcole({c,taille,symbole,beep,parler=()=>{},apprendre=()=>{},noter=()=>{},fin}){
   const E={actif:false},phase=(p,d)=>{E.phase=p;E.t=0;E.duree=d};
