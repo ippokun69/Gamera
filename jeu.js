@@ -22,7 +22,7 @@ import {creerAimant} from './aimant.js?v=105.5';
 import {creerArbitre} from './arbitre.js?v=105.5';
 import {creerDepart} from './depart.js?v=105.5';
 import {creerEcole,dessinerLibre} from './ecole.js?v=105.5';
-import {creerCoups,creerRetour,creerAttente,preparer,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=105.5';
+import {creerCoups,creerRetour,creerAttente,TRI,preparer,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=105.5';
 
 const $=i=>document.getElementById(i);
 const cv=$('game'),c=cv.getContext('2d');
@@ -464,9 +464,9 @@ const jugerFrappes=now=>{
 };
 // En combat : une première décision dès le pic de vitesse. Elle ne compte que si elle est sûre ; sinon on attend la suite du geste.
 // Un geste devient un coup du combat. Avec une Joy-Con, c'est la force sentie qui écarte les doubles ; sans elle, le trajet de la main.
-const attente=creerAttente(),retour=creerRetour(),frapper=(x,marge,m)=>{const pic=poussee(x.bras,x.g[0].t-450);if((pic==null||triVoulu&&retour.memePoussee(x.bras,t=>poussee(x.bras,t)||0))&&retour.suite(x))return null;const n=duel.geste(x.bras==='G'?-1:1,x.garde?x:traits(x),marge,m,pic);if(n){jouesPar[x.bras]=performance.now();retour.joue(x);departs.joue(x.bras,performance.now());arbitre.joue(x.bras,x.g[0].t);if(enEcole)ecole.joue(x.bras,x.type||x.proche,x.v)}return n};
+const attente=creerAttente(),retour=creerRetour(),frapper=(x,marge,m)=>{const pic=poussee(x.bras,x.g[0].t-450);if((pic==null||triVoulu&&retour.memePoussee(x.bras,t=>poussee(x.bras,t)||0))&&retour.suite(x,triVoulu&&pic==null))return null;const n=duel.geste(x.bras==='G'?-1:1,x.garde?x:traits(x),marge-(x.reparti?TRI.second:0),m,pic);if(n){jouesPar[x.bras]=performance.now();retour.joue(x);departs.joue(x.bras,performance.now());arbitre.joue(x.bras,x.g[0].t);if(enEcole)ecole.joue(x.bras,x.type||x.proche,x.v)}return n};
 // Le tri (atelier) garde un instant un geste douteux, sans Joy-Con dans cette main ; les mesures du bras sont prises tout de suite.
-const patienter=(x,marge,k,ouv)=>{if(!triVoulu||sent(x.bras)||!attente.douteux(x)||x.net<marge-.25)return false;traits(x);x.garde=true;attente.ranger(x,performance.now(),{marge,k,ouv});return true};
+const patienter=(x,marge,k,ouv)=>{if(!triVoulu||sent(x.bras))return false;attente.voir(x);const second=!retour.suite(x,true)&&x.reparti;if(!second&&attente.accompagne(x))return true;if(!attente.douteux(x,second)||x.net<marge-.25)return false;traits(x);x.garde=true;attente.ranger(x,performance.now(),{marge,k,ouv});return true};
 // Avec une Joy-Con dans cette main, c'est elle qui décide (arbitre.js) ; l'image donne le nom. Sans elle, l'image décide seule.
 // Un geste vif qui n'a donné aucun coup : on attend un peu (la Joy-Con ou la suite du geste peuvent encore le compter), puis on dit pourquoi.
 const ignores=[],enAttente=[],jouesPar={G:-1e9,D:-1e9};
@@ -606,8 +606,8 @@ const traiter=(p,now)=>{
   const levent=combat&&(duel.ragePrete()||enEcole&&ecole.ecoute)?levee.image(now,P_,aspect()):(levee.remise(),false);if(levent){if(enEcole)ecole.signaler();else duel.rage();arbitre.remise()}
   if(combat&&duel.B.sol)duel.effort(effort.image(now,P_,aspect()));else effort.remise();
   // un geste douteux gardé par le tri : son délai est passé, on le juge comme les autres
-  if(combat)attente.servir(performance.now(),(x,q)=>{const n=frapper(x,q.marge,q.k);if(n){parties.differe(x);if(q.ouv)adaptation.ajouter(x.v,q.ouv,.4);retenir(`${NOMS[x.proche]} (${mainDe(x.bras)})`,true)}else if(!x.vite)noterIgnore(x,now)});else attente.remise();
-  if(combat){accompagner(now,P_);gestesVite.length=0;coupsVite.image(now,P_,aspect());retour.image(now,P_,aspect());for(const x of gestesVite){x.vite=true;const ouv=ouvertureDe(x),aelle=sent(x.bras)&&arbitre.geste(x,performance.now()),n=!aelle&&x.net>=(-.4)&&!patienter(x,-.4,1,ouv)&&frapper(x,-.4,1);parties.geste(x,true,!!n,ouv);if(n){if(ouv)adaptation.ajouter(x.v,ouv,.4);retenir(`${NOMS[x.proche]} (${mainDe(x.bras)})`,true)}}}
+  if(combat)attente.servir(performance.now(),(x,q,autre)=>{const n=!autre&&frapper(x,q.marge,q.k);if(n){parties.differe(x);if(q.ouv)adaptation.ajouter(x.v,q.ouv,.4);retenir(`${NOMS[x.proche]} (${mainDe(x.bras)})`,true)}else if(!x.vite)noterIgnore(x,now)});else attente.remise();
+  if(combat){accompagner(now,P_);gestesVite.length=0;coupsVite.image(now,P_,aspect());retour.image(now,P_,aspect());for(const x of gestesVite){x.vite=true;const ouv=ouvertureDe(x),aelle=sent(x.bras)&&arbitre.geste(x,performance.now()),n=!aelle&&!patienter(x,-.4,1,ouv)&&x.net>=-.4-(x.reparti?TRI.second:0)&&frapper(x,-.4,1);parties.geste(x,true,!!n,ouv);if(n){if(ouv)adaptation.ajouter(x.v,ouv,.4);retenir(`${NOMS[x.proche]} (${mainDe(x.bras)})`,true)}}}
   coups.image(now,P_,V.videoWidth/Math.max(1,V.videoHeight));if(!combat)jugerFrappes(now);
   for(const x of gestesVus)if(x.pic>=5&&x.etendue>=.7&&(x.type||x.net>=-.35))aimant.annoncer(x.bras,x.type||x.proche,now);
   if(combat){for(const x of gestesVus){

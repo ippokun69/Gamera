@@ -129,9 +129,21 @@ const RETOUR=550;
 // moins ce temps après le coup d'avant, sinon le geste est peut-être le bras qui revient. force : à partir d'ici, c'est une poussée.
 // doute : sans Joy-Con, un geste pris pour un coup au corps est souvent l'élan d'un autre coup ; il attend ce temps-là (ms).
 // Mesuré en rejouant 172 coups demandés (tests/retour, dépôt privé). Attendre à chaque coup perdait des doublés de la même main.
-export const TRI={neuf:200,force:2.2,doute:200};
+// L'autre main : pendant une frappe, la main de garde bouge aussi et passait pour un coup. Un geste peu sûr (certitude sous net) attend donc
+// lui aussi, et tombe si l'autre main a fait, à moins de avant/apres ms, un geste plus sûr (de ecart) et au moins aussi vif (part).
+export const TRI={neuf:200,force:2.2,doute:200,net:-.2,ecart:.3,part:.8,avant:250,apres:350,retour:750,serre:240,creux:.7,monte:.25,second:1};
 export function creerRetour(){
   let L=null;const T={G:[],D:[]},der={G:null,D:null};
+  // Le trajet depuis le coup d'avant, en distance au point de départ : il doit redescendre (creux, part gardée du plus loin), puis remonter
+  // (monte) jusqu'au geste jugé. Une main qui ne fait que revenir, ou qui finit d'avancer, est une suite.
+  const suiteFine=x=>{
+    const t0=der[x.bras],t=x.g[0].t;x.reparti=false;if(t0==null||t-t0>TRI.retour)return false;if(t-t0<TRI.serre)return true;
+    const av=T[x.bras].filter(p=>p[0]>=t0-380&&p[0]<=t0),en=T[x.bras].filter(p=>p[0]>=t0-60&&p[0]<=t+40);if(av.length<2||en.length<4)return true;
+    const f=av[av.length-1];let de=av[0],e=0;for(const q of av){const d=lon(q[1]-f[1],q[2]-f[2]);if(d>e){e=d;de=q}}
+    let haut=0,bas=1,creux=0;const d=en.map(q=>lon(q[1]-de[1],q[2]-de[2])),fin=d[d.length-1];
+    for(const v of d){haut=Math.max(haut,v);if(v/haut<bas){bas=v/haut;creux=v;}}
+    return!(x.reparti=bas<=TRI.creux&&fin-creux>=TRI.monte*haut);
+  };
   return{
     remise(){L=null;T.G=[];T.D=[];der.G=der.D=null},
     // points : ceux de l'image, à l'heure t. On garde le trajet de chaque main, en largeurs d'épaules.
@@ -143,7 +155,9 @@ export function creerRetour(){
     // poussee(t) : la plus forte poussée sentie depuis t. Vrai si rien de neuf n'a été senti depuis le dernier coup de cette main.
     memePoussee:(bras,poussee)=>der[bras]!=null&&!(poussee(der[bras]+TRI.neuf)>=TRI.force),
     // vrai si ce geste n'est que la suite du coup précédent de la même main
-    suite(x){
+    // fin : le tri de l'atelier regarde plus finement si la main est revenue puis repartie, pour laisser passer un vrai doublé rapide
+    suite(x,fin=false){
+      if(fin)return suiteFine(x);
       const t0=der[x.bras],t=x.g[0].t;if(t0==null||t-t0>RETOUR)return false;if(t<=t0)return true;
       const av=T[x.bras].filter(p=>p[0]>=t0-380&&p[0]<=t0),en=T[x.bras].filter(p=>p[0]>=t0-60&&p[0]<=t);if(av.length<2||en.length<3)return true;
       // le départ : le point le plus éloigné de là où était la main au moment du coup
@@ -157,12 +171,17 @@ export function creerRetour(){
 // Les gestes douteux, mis de côté un court instant. Si la vraie frappe est vue entre-temps, elle est jouée, et le geste gardé tombe comme
 // une suite du même geste (voir creerRetour). jouer(x, reste) est appelé une fois le délai passé.
 export function creerAttente(){
-  let file=[];
+  let file=[],vus=[];
+  const suit=x=>vus.some(o=>o.bras!==x.bras&&o.g[0].t>x.g[0].t-TRI.avant&&o.g[0].t<x.g[0].t+TRI.apres&&o.net>=x.net+TRI.ecart&&o.pic>=x.pic*TRI.part);
   return{
-    remise(){file=[]},
-    douteux:x=>(x.type||x.proche).endsWith('corps'),
+    remise(){file=[];vus=[]},
+    // chaque geste vu, des deux mains, joué ou non
+    voir(x){vus.push(x);while(x.g[0].t-vus[0].g[0].t>1500)vus.shift()},
+    douteux:(x,second=false)=>(x.type||x.proche).endsWith('corps')||!second&&x.net<TRI.net,
+    // vrai si ce geste ne fait qu'accompagner la frappe de l'autre main
+    accompagne:x=>x.net<TRI.net&&suit(x),
     ranger(x,now,reste){if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);file.push({x,fin:now+TRI.doute,reste})},
-    servir(now,jouer){while(file.length&&file[0].fin<=now){const q=file.shift();jouer(q.x,q.reste)}},
+    servir(now,jouer){while(file.length&&file[0].fin<=now){const q=file.shift();jouer(q.x,q.reste,q.x.net<TRI.net&&suit(q.x))}},
     get nombre(){return file.length}
   };
 }
