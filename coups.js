@@ -1,7 +1,7 @@
 // Reconnaissance des coups. À chaque pic de vitesse d'une main, on regarde tout le mouvement autour (0,4 s avant,
 // 0,13 s après) : élan, frappe et position des deux mains. Le modèle compare ce mouvement aux exemples appris.
 // Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
-import {RESEAU} from './reseau.js?v=105.6';
+import {RESEAU} from './reseau.js?v=105.7';
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut',rien:'Aucun coup'};
 // Une couleur par famille, la même dans tout le jeu : directs rouges, crochets orange, uppercuts jaunes. Au corps : le haut du cercle
@@ -136,6 +136,11 @@ export const TRI={neuf:200,force:2.2,doute:150,net:-.2,ecart:.3,part:.8,avant:25
 // que celui d'avant (cale ms au plus) : l'écart entre deux coups à l'écran est alors celui du joueur. Mesuré : déformé de 80 ms au lieu de 160,
 // autant de coups reconnus. Attendre pour mieux nommer a été essayé aussi, sans gain.
 export const SUITE={chaine:800,cale:250};
+// Tête ou corps : un coup nommé « au corps » attend déjà un instant (doute). S'il est joué alors que le poing est monté plus haut que ça
+// (en largeurs d'épaules, 0 = la ligne des épaules, positif = plus bas), c'était le bras qui partait vers la tête.
+// Mesuré : aucun vrai coup au corps demandé n'est perdu ; en jeu libre, 15 directs au corps au lieu de 26.
+// Un coup au corps peut partir de la tête : si le poing est descendu, avant ou après son pic de vitesse (de plus de descend), le nom reste.
+export const HAUT={'direct-corps':-.2,'crochet-corps':.2,descend:.15};
 // Le coup d'avant : un direct lancé doucement, surtout le jab qui ouvre un enchaînement, avance vers la caméra et se voit à peine ; le premier
 // réseau le prend pour un geste ordinaire. Quand l'autre main frappe juste après (entre avant[0] et avant[1] ms), on le repêche si son nom est
 // net (clair), si la main a peu balayé l'image (etendue) et si l'autre main ne bougeait pas (autre). ecart : le coup sûr part au moins ce temps après.
@@ -161,6 +166,8 @@ export function creerRetour(){
       for(const[k,i]of[['G',15],['D',16]]){T[k].push([t,(P[i].x-(A.x+B.x)/2)*asp/L,(P[i].y-(A.y+B.y)/2)/L]);while(t-T[k][0][0]>1400)T[k].shift()}
     },
     joue(x){der[x.bras]=x.debut??x.g[0].t},
+    // le coup au corps gardé dont le poing est monté devient un coup à la tête
+    hauteur(x){const t=x.type||x.proche,h=HAUT[t];if(h==null)return;const t0=x.g[0].t,y=(a,b)=>T[x.bras].filter(p=>p[0]>=t0+a&&p[0]<=t0+b).map(p=>p[2]),av=y(-260,-20),l=y(-20,1e4);if(!av.length||!l.length||l[0]-Math.min(...av)>HAUT.descend||Math.max(...l)-l[0]>HAUT.descend)return;if(Math.min(...l)<h)x.type=x.proche=t.replace('corps','tete')},
     // poussee(t) : la plus forte poussée sentie depuis t. Vrai si rien de neuf n'a été senti depuis le dernier coup de cette main.
     memePoussee:(bras,poussee)=>der[bras]!=null&&!(poussee(der[bras]+TRI.neuf)>=TRI.force),
     // vrai si ce geste n'est que la suite du coup précédent de la même main
