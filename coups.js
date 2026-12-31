@@ -144,6 +144,10 @@ export const SUITE={chaine:800,cale:250};
 // Mesuré : aucun vrai coup au corps demandé n'est perdu ; en jeu libre, 15 directs au corps au lieu de 26.
 // Un coup au corps peut partir de la tête : si le poing est descendu, avant ou après son pic de vitesse (de plus de descend), le nom reste.
 export const HAUT={'direct-corps':-.2,'crochet-corps':.2,descend:.15};
+// Direct parti d'une main basse : le poing monte et passait pour un uppercut. Mais un direct va vers le milieu, alors qu'un uppercut ou un
+// crochet passe au moins un instant à l'extérieur de son épaule. Si le poing reste en dedans de ce seuil (en largeurs d'épaules, négatif =
+// vers le milieu) pendant tout le geste (avant : ms gardées avant son départ), c'est un direct à la tête.
+export const DEDANS={uppercut:-.2,'crochet-tete':-.2,avant:400};
 // Le coup d'avant : un direct lancé doucement, surtout le jab qui ouvre un enchaînement, avance vers la caméra et se voit à peine ; le premier
 // réseau le prend pour un geste ordinaire. Quand l'autre main frappe juste après (entre avant[0] et avant[1] ms), on le repêche si son nom est
 // net (clair), si la main a peu balayé l'image (etendue) et si l'autre main ne bougeait pas (autre). ecart : le coup sûr part au moins ce temps après.
@@ -166,9 +170,11 @@ export function creerRetour(){
     // points : ceux de l'image, à l'heure t. On garde le trajet de chaque main, en largeurs d'épaules.
     image(t,P,asp){
       const A=P[11],B=P[12],l=lon((A.x-B.x)*asp,A.y-B.y);if(l<.02)return;L=L==null?l:Math.max(l,L*.9985);
-      for(const[k,i]of[['G',15],['D',16]]){T[k].push([t,(P[i].x-(A.x+B.x)/2)*asp/L,(P[i].y-(A.y+B.y)/2)/L]);while(t-T[k][0][0]>1400)T[k].shift()}
+      for(const[k,i]of[['G',15],['D',16]]){T[k].push([t,(P[i].x-(A.x+B.x)/2)*asp/L,(P[i].y-(A.y+B.y)/2)/L,(P[i].x-P[i-4].x)*asp/l*Math.sign(P[i-4].x-P[27-i].x)]);while(t-T[k][0][0]>1400)T[k].shift()}
     },
     joue(x){der[x.bras]=x.debut??x.g[0].t;corps[x.bras]=(x.type||x.proche).endsWith('corps')?x.pic:0},
+    // l'uppercut ou le crochet resté en dedans de son épaule devient un direct
+    dedans(x){const s=DEDANS[x.type||x.proche];if(s==null)return;const l=T[x.bras].filter(p=>p[0]>=x.g[0].t-DEDANS.avant);if(l.length>=6&&Math.max(...l.map(p=>p[3]))<s)x.type=x.proche='direct-tete'},
     // le coup au corps gardé dont le poing est monté devient un coup à la tête
     hauteur(x){const t=x.type||x.proche,h=HAUT[t];if(h==null)return;const t0=x.g[0].t,y=(a,b)=>T[x.bras].filter(p=>p[0]>=t0+a&&p[0]<=t0+b).map(p=>p[2]),av=y(-260,-20),l=y(-20,1e4);if(!av.length||!l.length||l[0]-Math.min(...av)>HAUT.descend||Math.max(...l)-l[0]>HAUT.descend)return;if(Math.min(...l)<h)x.type=x.proche=t.replace('corps','tete')},
     // poussee(t) : la plus forte poussée sentie depuis t. Vrai si rien de neuf n'a été senti depuis le dernier coup de cette main.

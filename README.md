@@ -30,7 +30,7 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
-**105.9** : les Joy-Con commandent le menu dès leur connexion. Si l'une refuse de s'ouvrir, le jeu réessaie quelques secondes ; ensuite, A lance le jeu.
+**105.9** : les Joy-Con commandent le menu dès leur connexion. Si l'une refuse de s'ouvrir, le jeu réessaie quelques secondes ; ensuite, A lance le jeu. À la caméra, un direct à la tête parti d'une main basse n'est plus pris pour un uppercut.
 
 **105.8** : à la caméra, la main qui remonte après un coup au corps n'est plus prise pour un uppercut. Essai dans l'atelier, éteint au départ : « Autre main ». Juste après un coup, l'autre main ne compte alors que si son geste est franc.
 
