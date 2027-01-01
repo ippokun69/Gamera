@@ -30,7 +30,7 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
-**106.6** : en arcade, l'adversaire attaque plus souvent et lance de vrais enchaînements, différents pour chacun. Le toucher ne suffit plus à couper toutes ses attaques, et si tu esquives trop tôt, il peut te voir et changer de coup.
+**106.6** : en arcade, l'adversaire attaque plus souvent et lance de vrais enchaînements, suivis d'une pause pour riposter. Si tu esquives trop tôt, il peut changer de coup ; si tu frappes sans arrêt, il se couvre puis contre. Le premier adversaire ne fait ni l'un ni l'autre.
 
 **106.5** : à la caméra, « Fidèle à ton rythme » devient le réglage du jeu : l'enchaînement à l'écran garde l'écart entre tes vrais coups. Un direct doux au milieu d'un enchaînement lent est mieux rattrapé, et une main seule qu'on lève à la tête, ou qu'on redescend, ne compte plus comme un coup.
 
