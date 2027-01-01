@@ -1,19 +1,25 @@
 // Le mode Arcade : par-dessus les règles du combat (duel.js), une jauge de rage, un coup final à placer, et des impacts plus forts.
 // Rien d'ici ne sert quand B.arcade est faux : la boxe garde ses propres règles.
-import {NOMS} from './coups.js?v=106.5';
+import {NOMS} from './coups.js?v=106.6';
 export const RAGE=6,FINI=4.5,VOL_KO=.95,TEMPS=90,ENTRACTE=9;
 // Les cinq adversaires, dans l'ordre. Mêmes réglages que dans adversaires.js, plus son énergie et son super coup : annoncé, puis à
 // esquiver (ou à bloquer si « bloc »). Le premier coup se prépare longuement ; dit : ce que le joueur doit faire.
+// Ce qui le fait attaquer (106.6, remarque de Mehmet : « il attaque jamais, aucun combo ») :
+//   attente : secondes entre deux attaques, au moins, et ce que le hasard y ajoute ; combos : ses enchaînements (G et D : sa main) ;
+//   suite : sa chance d'en lancer un plutôt qu'un coup seul ; tempo : secondes pour armer chaque coup suivant ;
+//   lit : la chance qu'il change d'attaque s'il voit le joueur esquiver trop tôt ; punit : la chance qu'il se couvre puis contre si on martèle.
+export const COMBOS_ADV={tot:.5,prep:.6,coupe:.5,reprise:[.5,.6],ecart:.16,force:.6,pause:.8,insiste:.6,martele:{coups:5,en:2.6,pareil:4,garde:1.1,riposte:.3,repos:5}};// pause : secondes de plus après un enchaînement, pour riposter ; insiste : il n'attend pas plus que ça derrière les coups du joueur ; martele : tant de coups en tant de secondes, ou tant de fois le même ; il se couvre (garde), contre (riposte), puis oublie (repos) ; force : ce que gardent les coups d'un enchaînement après le premier ; tot : plus de tant de secondes avant l'impact, l'esquive est trop tôt ; prep : il réarme au moins ce temps ; coupe : on ne le coupe qu'au début, et pas deux fois de suite ; reprise : il repart vite
+const J='direct-tete',C='crochet-tete',JC='direct-corps',CC='crochet-corps',G=-1,D=1;
 export const ADVERSAIRES=[
-  {nom:'Le Bleu',phrase:'Il débute, et ça se voit.',couleur:'#4FB3FF',gants:'#2F6FB0',lecture:.2,rythme:1.25,prep:1.2,force:.8,energie:160,garde:1.2,suite:.05,ecart:0,choix:{'direct-tete':1.3,'crochet-tete':1,'direct-corps':.7,'crochet-corps':.4},
+  {nom:'Le Bleu',phrase:'Il débute, et ça se voit.',couleur:'#4FB3FF',gants:'#2F6FB0',attente:[1.3,1.3],lit:0,punit:0,tempo:.7,combos:[[[J,G],[J,D]]],lecture:.2,rythme:1.25,prep:1.2,force:.8,energie:160,garde:1.2,suite:.25,ecart:0,choix:{'direct-tete':1.3,'crochet-tete':1,'direct-corps':.7,'crochet-corps':.4},
     sup:{nom:'Le Moulinet',deg:22,coups:[{type:'crochet-tete',cote:1,prep:2,dit:'Baisse-toi !'}]}},
-  {nom:'Le Cogneur',phrase:'Il frappe fort, mais on le voit venir.',couleur:'#E5533B',gants:'#6B1F1A',lecture:.4,rythme:1,prep:1.05,force:1.15,energie:200,garde:1.25,suite:.15,ecart:-.12,choix:{'direct-tete':.7,'crochet-tete':1.5,'direct-corps':.6,'crochet-corps':1.4},
+  {nom:'Le Cogneur',phrase:'Il frappe fort, mais on le voit venir.',couleur:'#E5533B',gants:'#6B1F1A',lecture:.4,rythme:1,prep:1.05,attente:[.9,1.1],lit:.25,punit:.25,tempo:.6,combos:[[[J,G],[C,D]],[[CC,G],[C,G]]],force:1.15,energie:200,garde:1.25,suite:.45,ecart:-.12,choix:{'direct-tete':.7,'crochet-tete':1.5,'direct-corps':.6,'crochet-corps':1.4},
     sup:{nom:'La Masse',deg:30,coups:[{type:'direct-corps',cote:1,prep:1.95,dit:'Protège ton ventre !',bloc:true}]}},
-  {nom:'L’Anguille',phrase:'Rapide et mobile. Elle touche peu fort, mais elle enchaîne.',couleur:'#2EC4B6',gants:'#0E5F59',lecture:.65,rythme:.85,prep:.9,force:.75,energie:225,garde:.75,suite:.4,ecart:.2,choix:{'direct-tete':1.7,'crochet-tete':.8,'direct-corps':1.3,'crochet-corps':.7},
+  {nom:'L’Anguille',phrase:'Rapide et mobile. Elle touche peu fort, mais elle enchaîne.',couleur:'#2EC4B6',gants:'#0E5F59',lecture:.65,rythme:.85,prep:.9,attente:[.6,.8],lit:.45,punit:.45,tempo:.42,combos:[[[J,G],[J,D]],[[J,G],[J,G],[J,D]],[[J,G],[J,D],[JC,G]]],force:.75,energie:225,garde:.75,suite:.7,ecart:.2,choix:{'direct-tete':1.7,'crochet-tete':.8,'direct-corps':1.3,'crochet-corps':.7},
     sup:{nom:'La Rafale',deg:15,coups:[{type:'direct-tete',cote:-1,prep:1.85,dit:'Penche-toi !'},{type:'direct-tete',cote:1,prep:.3,dit:'Reste penché !'}]}},
-  {nom:'Le Miroir',phrase:'Il apprend tes coups. Varie, ou il les évite.',couleur:'#7A5CE6',gants:'#3B2A78',lecture:.95,rythme:.95,prep:.95,force:.95,energie:260,garde:.9,suite:.12,ecart:.08,choix:{'direct-tete':1.4,'crochet-tete':1.1,'direct-corps':.8,'crochet-corps':.7},
+  {nom:'Le Miroir',phrase:'Il apprend tes coups. Varie, ou il les évite.',couleur:'#7A5CE6',gants:'#3B2A78',lecture:.95,rythme:.95,prep:.95,attente:[.7,.9],lit:.7,punit:.7,tempo:.48,combos:[[[J,G],[J,D],[C,G]],[[JC,D],[C,G]]],force:.95,energie:260,garde:.9,suite:.55,ecart:.08,choix:{'direct-tete':1.4,'crochet-tete':1.1,'direct-corps':.8,'crochet-corps':.7},
     sup:{nom:'Le Double',deg:18,coups:[{type:'crochet-tete',cote:-1,prep:1.85,dit:'Baisse-toi !'},{type:'crochet-tete',cote:1,prep:.75,dit:'Encore !'}]}},
-  {nom:'Le Champion',phrase:'Le dernier. Il sait tout faire.',couleur:'#1B1B22',gants:'#D9A520',lecture:.75,rythme:.85,prep:.92,force:1.2,energie:330,garde:.9,suite:.25,ecart:0,choix:{'direct-tete':1.2,'crochet-tete':1.2,'direct-corps':1,'crochet-corps':1},
+  {nom:'Le Champion',phrase:'Le dernier. Il sait tout faire.',couleur:'#1B1B22',gants:'#D9A520',lecture:.75,rythme:.85,prep:.92,attente:[.5,.8],lit:.75,punit:.7,tempo:.42,combos:[[[J,G],[J,D],[C,G]],[[CC,G],[C,G],[J,D]],[[J,G],[JC,D],[C,G]]],force:1.2,energie:330,garde:.9,suite:.65,ecart:0,choix:{'direct-tete':1.2,'crochet-tete':1.2,'direct-corps':1,'crochet-corps':1},
     sup:{nom:'Le Tonnerre',deg:24,coups:[{type:'crochet-tete',cote:1,prep:1.8,dit:'Baisse-toi !'},{type:'direct-tete',cote:-1,prep:1,dit:'Penche-toi !'}]}}
 ];
 // La note de fin : les adversaires battus comptent double, puis les super coups évités et les K.-O. parfaits (trois au plus de
