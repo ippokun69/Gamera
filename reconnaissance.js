@@ -2,17 +2,17 @@
 // Il reçoit les images (les points du corps), garde les gestes douteux un instant, écoute les Joy-Con s'il y en a, et propose des coups aux
 // règles du combat (duel.js). Toute correction de la reconnaissance se fait ici ou dans coups.js, reseau.js, arbitre.js : jamais dans jeu.js,
 // analyse.js ou un outil, sinon ils ne verraient plus les mêmes coups.
-import {creerCoups,creerRetour,creerAttente,TRI,AVANT} from './coups.js?v=106.4';
-import {creerArbitre} from './arbitre.js?v=106.4';
-import {creerDuel} from './duel.js?v=106.4';
-import {creerDefense} from './defense.js?v=106.4';
-import {creerMocap,creerStable} from './bras.js?v=106.4';
+import {creerCoups,creerRetour,creerAttente,TRI,AVANT,LEVE} from './coups.js?v=106.5';
+import {creerArbitre} from './arbitre.js?v=106.5';
+import {creerDuel} from './duel.js?v=106.5';
+import {creerDefense} from './defense.js?v=106.5';
+import {creerMocap,creerStable} from './bras.js?v=106.5';
 // La sensibilité choisie : la note à partir de laquelle un geste est un coup, et la vitesse demandée
 export const SENSIBILITE={faible:{coups:1.3,marge:-.4,k:1.25},normale:{coups:1,marge:-.7,k:1},forte:{coups:.75,marge:-.9,k:.8}},RAPIDE={marge:-.4,k:1};
 // Les réglages, lus au même endroit par le jeu et par l'analyse de vidéo. REGLES : ceux retenus pour le jeu (★ dans l'atelier) ; le joueur peut en
 // essayer d'autres, gardés dans son navigateur. CHOIX : à changer quand les choix du jeu changent, tout le monde repart alors des nouveaux.
 // suite : 'vite', 'avant' (rattrape les coups discrets, AVANT) ou 'rythme' (les rattrape, et duel.js garde un retard régulier, SUITE).
-export const REGLES={tri:true,suite:'avant',autre:false,sensibilite:'normale'},SUITES=[['vite','Au plus vite'],['avant','Rattrape les coups discrets'],['rythme','Fidèle à ton rythme']],CHOIX='106.4';
+export const REGLES={tri:true,suite:'rythme',autre:false,sensibilite:'normale'},SUITES=[['vite','Au plus vite'],['avant','Rattrape les coups discrets'],['rythme','Fidèle à ton rythme']],CHOIX='106.5';
 export const lireReglages=()=>{const o={...REGLES};try{
   const L=localStorage,l=k=>L.getItem('c3c-'+k);if(l('choix')!==CHOIX){for(const k of['tri','suite','autre','retour','combos'])L.removeItem('c3c-'+k);L.setItem('c3c-choix',CHOIX)}
   const q=l('suite'),s=l('sensi');if(l('tri'))o.tri=l('tri')!=='0';o.autre=l('autre')==='1';if(SUITES.some(x=>x[0]===q))o.suite=q;if(SENSIBILITE[s])o.sensibilite=s}catch(e){}return o};
@@ -46,12 +46,13 @@ export function creerReconnaissance({duel,sent=()=>false,poussee=()=>null,reglag
     if((pic==null||tri&&retour.memePoussee(x.bras,t=>poussee(x.bras,t)||0))&&retour.suite(x,tri&&pic==null))return null;
     const m=marge-(x.reparti?TRI.second:0);if(pic==null&&repecher(x,m,k))return null;if(pic==null)dater(x);const n=duel.geste(cote(x.bras),x.garde?x:traits(x),m,k,pic);if(n)noter(x);return n};
   // Une attaque arrive à la tête : une main levée vite à la tempe est une garde, pas un coup. Le geste attend, et tombe si la main y reste.
+  // Une main qui change de place (du bas à la garde, ou l'inverse) attend aussi, même sans attaque (LEVE).
   const menace=()=>{const a=duel.B.attaque;return!!a&&!a.fait&&!a.type.endsWith('corps')};
   // Le tri garde un instant un geste douteux, sans Joy-Con dans cette main ; les mesures du bras sont prises tout de suite.
   const patienter=(x,marge,k,ouv)=>{
     const{tri}=reglages();if(!tri||sent(x.bras))return false;attente.voir(x);retour.cible(x,etat());const second=!retour.suite(x,true)&&x.reparti;if(!second&&attente.accompagne(x))return true;
-    const now=heure(),libre=attente.libreA(x),tempe=menace()&&retour.tempe(x),dt=tempe||attente.douteux(x,second)&&!(x.place.bas>BAISSE&&x.net>=TRI.net&&x.type!=='uppercut-corps'),apres=libre;
-    if(!dt&&apres<=now||x.net<marge-.25-(second?TRI.second:0))return false;figer(x);attente.ranger(x,now,{marge,k,ouv,tempe,tot:x.type==='uppercut-corps'&&!tempe&&!(x.net<TRI.net)?apres:null},dt?Math.max(apres,now+TRI.doute):apres);return true};
+    const now=heure(),libre=attente.libreA(x),tempe=menace()&&retour.tempe(x),passe=tempe?null:retour.passage(x),dt=tempe||passe||attente.douteux(x,second)&&!(x.place.bas>BAISSE&&x.net>=TRI.net&&x.type!=='uppercut-corps'),apres=libre;
+    if(!dt&&apres<=now||x.net<marge-.25-(second?TRI.second:0))return false;figer(x);attente.ranger(x,now,{marge,k,ouv,tempe,passe,tot:x.type==='uppercut-corps'&&!tempe&&!passe&&!(x.net<TRI.net)?apres:null},dt?Math.max(apres,now+(passe?LEVE.attente:TRI.doute)):apres);return true};
   const juger=(x,{marge,k},vite)=>{
     x.vite=vite;const ouv=ouverture(x),aelle=(sent(x.bras)||arbitre.vu(x.bras))&&arbitre.geste(x,heure()),garde=!aelle&&patienter(x,marge,k,ouv),n=!garde&&!aelle&&(!vite||x.net>=marge-(x.reparti?TRI.second:0))&&frapper(x,marge,k);
     dire('geste',x,!!n,ouv);if(n)dire('coup',x,ouv);else if(!vite&&!garde&&!x.apres)dire('ignore',x)};
@@ -71,7 +72,7 @@ export function creerReconnaissance({duel,sent=()=>false,poussee=()=>null,reglag
       gestes.length=0;const p=posture();if(p)place={bas:p.bas,cote:Math.abs(p.cote)};if(!combat){attente.remise();coups.image(t,P,asp);return}
       // un geste gardé : son délai est passé, on le juge comme les autres
       attente.hater(x=>{retour.cible(x,etat());return x.type==='uppercut'},heure());
-      attente.servir(heure(),(x,q,autre)=>{if(q.tempe&&retour.tempe(x,true))return;retour.cible(x,etat());if(!autre&&frapper(x,q.marge,q.k)){attente.joue(x.bras,heure());dire('gardeJoue',x,q.ouv)}else if(!x.vite)dire('ignore',x)});
+      attente.servir(heure(),(x,q,autre)=>{if(q.tempe&&retour.tempe(x,true))return;if(q.passe){const la=retour.arrivee(x,q.passe);if(la)return;if(la===null&&x.tard*1000<LEVE.max)return attente.encore(x,q,heure(),heure()+40)}retour.cible(x,etat());if(!autre&&frapper(x,q.marge,q.k)){attente.joue(x.bras,heure());dire('gardeJoue',x,q.ouv)}else if(!x.vite)dire('ignore',x)});
       // une première décision dès le pic de vitesse. Elle ne compte que si elle est sûre ; sinon on attend la suite du geste
       vites.length=0;coupsVite.image(t,P,asp);retour.image(t,P,asp);for(const x of vites)juger(x,RAPIDE,true);
       coups.image(t,P,asp);const s=SENSIBILITE[reglages().sensibilite];for(const x of gestes)juger(x,s,false)},
