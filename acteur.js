@@ -2,10 +2,10 @@
 // boxe, avec les hanches, les jambes et les épaules. Le joueur les dirige : son buste, sa tête et sa garde s'ajoutent à
 // l'animation, et chacun de ses coups lance le bon mouvement, corrigé pour que le gant arrive au point de contact.
 // Le choix et l'enchaînement des mouvements sont dans moteur.js, leurs réglages dans mouvements.js. Ici, on y ajoute le corps du joueur.
-import * as M from './mouvements.js?v=106.5';
-import {creerMoteur,composer,lisse} from './moteur.js?v=106.5';
-import {creerPostures} from './postures.js?v=106.5';
-import {doser,lireMix} from './dosage.js?v=106.5';
+import * as M from './mouvements.js?v=106.6';
+import {creerMoteur,composer,lisse} from './moteur.js?v=106.6';
+import {creerPostures} from './postures.js?v=106.6';
+import {doser,lireMix} from './dosage.js?v=106.6';
 const borne=(v,a,b)=>Math.max(a,Math.min(b,v)),VITE=M.RYTHME.suite,HAUT=M.COUCHES.haut,BAS=M.COUCHES.lien;
 // V : fabrique un point ; plier : trouve le coude ou le genou ; pencher : posture de boxeur ; anims : type → [main gauche, main droite]
 export function creerActeur({V,lecteur,anims,plier,pencher}){
