@@ -37,10 +37,11 @@ export function contact(zones,type,S0,A,cote){
     for(const z of zones.Z){const q=proche(p,z.a,z.b),d=lon(moins(p,q));if(z.nom==='garde'&&d<z.r+GANT*.8)return{quoi:'garde',fente,j,point:mix(q,p,.5),gant:j.passage?mix(p,j.fin,.45):p,u};if(z.nom!=='garde'&&d<z.r+GANT*.78)return{quoi:z.nom,fente,j,point:mix(q,p,.5),gant:p,u}}}
   return{quoi:type.endsWith('corps')?'corps':'tete',fente,j,point:j.fin,gant:j.fin,u:1};
 }
-// Les gardes de l'adversaire : position des poignets par rapport à la tête ou au buste (x : vers l'extérieur, z : vers l'avant)
+// Les gardes de l'adversaire : position des poignets par rapport à la tête ou au buste (x : vers l'extérieur, z : vers l'avant).
+// coude : où il pointe depuis l'épaule. buste : [monte ou descend, avance] : la silhouette entière dit ce qui est couvert et ce qui est offert.
 export const GARDES={
-  haute:{de:'tete',x:.17,y:-.2,z:.5},     // les gants devant le visage : les directs à la tête ne passent pas
-  cotes:{de:'tete',x:.47,y:-.16,z:.2},    // les gants aux tempes : les crochets à la tête ne passent pas
-  basse:{de:'corps',x:.19,y:.02,z:.62},   // les gants devant le ventre : le corps est protégé, la tête est libre
-  ouverte:{de:'corps',x:.66,y:-.62,z:.22}  // les bras tombent : tout passe
+  haute:{de:'tete',x:.15,y:0,z:.38,coude:[.7,-.22,.5],buste:[.05,-.03]},      // droit, gants collés devant le visage : directs et crochets à la tête bloqués ; l'uppercut et le ventre passent
+  cotes:{de:'tete',x:.56,y:-.04,z:.1,coude:[1,-.35,-.2],buste:[-.14,.04]},   // tassé, gants aux tempes, visage visible au milieu : seuls les crochets à la tête sont bloqués
+  basse:{de:'corps',x:.24,y:.06,z:.62,coude:[.9,-.6,.1],buste:[-.2,0]},      // ramassé, gants devant le ventre : le corps est bloqué, la tête est libre
+  ouverte:{de:'corps',x:.66,y:-.62,z:.22,coude:[.35,-.8,.1],buste:[.02,-.16]}  // en arrière, les bras tombent : tout passe
 };
