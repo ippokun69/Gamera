@@ -215,7 +215,7 @@ export async function creerAvatar(cv){
       if(this.acteur)this.acteur.recevoir({quoi:'coup',cote,type,vol,r:this.coup3.r,plein,amp:al.amp,vit:al.retour??al.vit,phases:al.phases},!!this.gaucher)},
     viserCoup(cote,type){const l=this.derniere,k=cote<0?'D':'G';return l&&this.zones&&l['s'+k]?contact(this.zones,type,l['s'+k],l['p'+k],cote):{quoi:type.endsWith('corps')?'corps':'tete',point:null,gant:null,fente:0}},
     contact3(cote,type){const x=this.coup3;return x&&x.cote===cote&&x.type===type&&x.r?x.r:this.viserCoup(cote,type)},
-    outils:{plier,pencher:P=>pencher(P,ANIM)},
+    outils:{plier,pencher:P=>pencher(P,ANIM),redresser:P=>pencher(P,-ANIM)},
     // une image du joueur en combat : l'animation, puis les appuis au sol
     incarner(dt){
       if(suivi)avancer(dt);this.acteur.dist=this.ring?this.ring.dist:0;const P=this.acteur.jouer(dt,suivi?lisse:null,!!this.gaucher,this.fps,this.posture||'garde'),d=appuisJ.maj(dt,{G:[P.aG.x,P.aG.z+P.fente*.45],D:[P.aD.x,P.aD.z+P.fente*.45]});
@@ -284,10 +284,12 @@ export async function creerAvatar(cv){
       if(ko>0){const pieds=P.aG.clone().add(P.aD).multiplyScalar(.5),a=ko*1.5;for(const n in P){const p=P[n];if(!p.isVector3)continue;const y=p.y-SOL,z=p.z-pieds.z;p.y=SOL+Math.max(/^[gao][GD]$/.test(n)?.1:.12+.26*Math.sin(a),y*Math.cos(a)+z*Math.sin(a)*.2);p.z=pieds.z+z*Math.cos(a)-y*Math.sin(a)*.82}}
     },
     // P : pose de l'animation, vue de face. touche : 1 au moment du coup, puis 0. ko : 0 debout, 1 au sol. couleur : sa tenue.
-    placerAdversaire(P,{touche=0,cote=1,haut=true,force=3,ko=0,couleur='#2EC4B6',gants='#2a3558',dt=0,garde=null,frappe=null,saut=0}={}){
+    placerAdversaire(P,{touche=0,cote=1,haut=true,force=3,ko=0,couleur='#2EC4B6',gants='#2a3558',dt=0,garde=null,frappe=null,saut=0,entiere=false}={}){
       if(!adv)return;pencher(P,ANIM);
       // sa garde du moment : les poignets vont là où elle le demande, les coudes suivent
-      if(garde&&ko<=0){const g=GARDES[garde],q=1-Math.exp(-dt/.085);if(!this.garde3)this.garde3={G:null,D:null};
+      // (une garde à pose entière a déjà ses bras ; l'ancien décalage repart alors de zéro)
+      if(entiere)this.garde3={G:V(0,0,0),D:V(0,0,0)};
+      else if(garde&&ko<=0){const g=GARDES[garde],q=1-Math.exp(-dt/.085);if(!this.garde3)this.garde3={G:null,D:null};
         const T=P.tete.clone().lerp(P.crane,.45),C=P.c.clone().lerp(P.bassin,.55);
         for(const[k,s]of[['G',Math.sign(P.sG.x-P.sD.x)||-1],['D',Math.sign(P.sD.x-P.sG.x)||1]]){const b=g.de==='tete'?T:C,vise=V(b.x+s*g.x,b.y+g.y,b.z+g.z).sub(P['p'+k]),v=this.garde3[k]=this.garde3[k]?this.garde3[k].lerp(vise,q):vise;
           const av=P['p'+k].clone(),l1=P['s'+k].distanceTo(P['c'+k]),l2=P['c'+k].distanceTo(P['p'+k]);P['p'+k].addScaledVector(v,frappe&&frappe.main===k?1-frappe.libre:1);P['c'+k]=plier(P['s'+k],P['p'+k],l1,l2,P['s'+k].clone().add(V(s*.35,-.8,.1)));if(P['m'+k])P['m'+k].add(P['p'+k]).sub(av)}}

@@ -1,5 +1,6 @@
 import * as D from './detection.js?v=106.6';
 import {creerRing} from './ring.js?v=106.6';
+import {creerGardes} from './gardes.js?v=106.6';
 import {creerDuel,VOL} from './duel.js?v=106.6';
 import {creerLevee,creerEffort,noteDe} from './arcade.js?v=106.6';
 import {creerActeur} from './acteur.js?v=106.6';
@@ -237,11 +238,13 @@ const poserAdversaire=dt=>{
     frappe={main:a.cote<0?'G':'D',type:a.type,libre:x<.12?doux(a.t/.18):1-doux((x-.12)/.3),charge,b:x<-VOL?0:x<=0?doux((x+VOL)/VOL):x<.06?1:1-doux((x-.06)/.26),cible:c,lueur:u<1?doux(u/.35):Math.max(0,1-(x+VOL)/.3)};
   }else cibleAdv=null;
   {const M=avatar.derniere;if(M&&dt>0){const T=M.tete.clone().lerp(M.crane,.35),C=M.c.clone().lerp(M.bassin,.55),q=1-Math.exp(-dt/(a?3:.6));if(S.tete){S.tete.lerp(T,q);S.ventre.lerp(C,q)}else{S.tete=T;S.ventre=C}}}
-  let P=lireAdv(id,t);if(S.id!==id){S.photo=S.der;S.f=0;S.id=id}
+  // sa garde : une pose entière ; placerAdversaire penche toutes les poses, celle-ci est donc redressée d'avance
+  const pg=a?null:(S.gardes||(S.gardes=creerGardes(avatar.V))).maj(dt,duel.posture);if(pg){avatar.outils.redresser(pg);id='pose'}else if(!a)id='garde';
+  let P=pg||lireAdv(id,t);S.entiere=!!pg;if(S.id!==id){S.photo=S.der;S.f=0;S.id=id}
   if(S.photo&&S.f<1){S.f=Math.min(1,S.f+dt/.16);const q=doux(S.f);for(const n in P)if(S.photo[n])P[n].lerpVectors(S.photo[n],P[n],q)}
   // il esquive : le buste part de côté, se baisse ou recule, les pieds restent
   if(b.esq){const e=b.esq,k=doux(e.t/.09)*(1-doux((e.t-.3)/.32)),o=e.type==='cote'?[e.s*.62,-.2,-.05]:e.type==='bas'?[e.s*.12,-.82,.12]:[0,-.05,-.6];for(const n in P){if(!P[n].isVector3||/^[gao][GD]$/.test(n))continue;const ba=n==='bassin'||/^h[GD]$/.test(n)?.5:1;P[n].x+=o[0]*k*ba;P[n].y+=o[1]*k*ba;P[n].z+=o[2]*k*ba}}
-  S.der={};for(const n in P)S.der[n]=P[n].clone();return{P,frappe};
+  S.der={};for(const n in P)S.der[n]=P[n].clone();return{P,frappe,entiere:S.entiere};
 };
 // Déplacement : le joystick de la Joy-Con, ou les flèches du clavier
 const manche=()=>{const[x,y]=G.input!=='cam'&&manette.presente&&(manette.gauche[0]||manette.gauche[1])?manette.gauche:coupes?[0,0]:joy.joystick(),a=(fleches.has('ArrowRight')?1:0)-(fleches.has('ArrowLeft')?1:0),b=(fleches.has('ArrowUp')?1:0)-(fleches.has('ArrowDown')?1:0);return a||b?[a,b]:[x,y]};
@@ -264,7 +267,7 @@ const dessinerCombat3=()=>{
     if(G.mode==='play'&&manche()[1]<-.35)tRecul=performance.now();b.seul=piedsSeuls();ring.maj(dt,{manche:G.mode==='play'?manche():[0,0],seul:b.seul&&G.mode==='play'&&!(b.repos>0),cible:enLibre()||!!b.ouverture||b.sonne>0||!!b.frappe||!!b.fini||!!chaud,ko:b.ko||b.koJ||(b.sol?1:0),ecart:b.repos>0?2.2:b.style?b.style.ecart:0,attaque:b.attaque?(b.attaque.t>b.attaque.prep*.55?2:1):0});b.loin=G.mode==='play'&&!ring.aPortee;avatar.finKo=b.ko;avatar.koJ=b.arcade?auSol(b,dt):b.koJ>0?Math.min(1,(2.8-b.koJ)*1.6):0;suivreEsquive();avatar.posture=b.repos>0?'relache':G.input!=='cam'?touches_.garde:b.attaque&&b.attaque.type.endsWith('corps')&&ventreVu()&&!defense.D.posture.startsWith('corps')?'corps':defense.D.posture;
     sons.maj(dt,b.repos>0||b.koJ>0?0:Math.max(0,1-b.pvJ/b.pvJMax/.3),b.repos>0||b.koJ>0||G.mode!=='play'?0:duel.fatigue());if(avatar.acteur)avatar.acteur.las=b.repos>0||b.koJ>0?0:duel.fatigue();
     const adv=poserAdversaire(chaud?dt*.4:dt);if(b.ko>0&&b.arcade&&!b.envol){b.envol=true;ring.envoler(9*(b.ampleur||1))}else if(!(b.ko>0))b.envol=false;
-    avatar.placerAdversaire(adv.P,{frappe:adv.frappe,touche:b.touche/.3,cote:b.toucheCote,haut:b.toucheHaut,force:b.force||3,ko:b.ko>0?Math.min(1,(2.6-b.ko)*2):0,saut:duel.saut(),couleur:duel.couleurAdversaire(),gants:b.style&&b.style.gants,dt,garde:duel.posture});
+    avatar.placerAdversaire(adv.P,{frappe:adv.frappe,touche:b.touche/.3,cote:b.toucheCote,haut:b.toucheHaut,force:b.force||3,ko:b.ko>0?Math.min(1,(2.6-b.ko)*2):0,saut:duel.saut(),couleur:duel.couleurAdversaire(),gants:b.style&&b.style.gants,dt,garde:duel.posture,entiere:adv.entiere});
     if(b.touche>.27&&!b.secoue){b.secoue=true;avatar.secouer((b.force||3)*.18);if(b.ko<=0)ring.recul(b.force||3)}else if(b.touche<=.2)b.secoue=false;
   }
   avatar.dessiner(fige?0:dt);
