@@ -7,7 +7,7 @@
 <meta name="description" content="Boxe : tu joues avec ton corps, devant une simple webcam.">
 <link rel="preload" href="polices/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="decor/titre.jpg" as="image">
-<link rel="stylesheet" href="style.css?v=106.1">
+<link rel="stylesheet" href="style.css?v=106.4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#090D1A">
 <link rel="icon" href="icons/icone-192.png">
@@ -96,12 +96,15 @@
 <h2>Atelier</h2>
 <p class="tip">Les outils qui servent à fabriquer le jeu. Tu n’en as pas besoin pour jouer.</p>
 <h3>Coups</h3>
+<p class="tip">★ : le réglage choisi pour le jeu.</p>
 <div class="outils">
 <button id="bRythmeCoups" type="button"><b>Rythme des coups</b><small></small></button>
 <button id="bTri" type="button"><b>Tri des coups</b><small></small></button>
 <button id="bSuite" type="button"><b>Enchaînements</b><small></small></button>
 <button id="bAutre" type="button"><b>Autre main</b><small></small></button>
 <button id="bRetourCoups" type="button"><b>Retour des coups</b><small></small></button>
+<button id="bCombos" type="button"><b>Espace entre les coups</b><small></small></button>
+<button id="bChoixJeu" type="button"><b>Remettre les réglages ★</b><small></small></button>
 </div>
 <h3>Créer</h3>
 <div class="outils">
@@ -124,7 +127,7 @@
 <button class="pc-seul" id="bKey" type="button"><b>Jouer au clavier</b><small>Le jeu choisi à l’accueil</small></button>
 </div>
 <input id="fDecor" type="file" accept="image/*,.hdr" hidden><input id="fMonBoxeur" type="file" accept=".glb,model/gltf-binary" hidden>
-<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 106.1</b></p></div>
+<div class="duo"><button class="retour" type="button">Retour</button><p class="version"><b>Version 106.4</b></p></div>
 </div>
 <div class="ecran" id="mEcole" hidden>
 <h2>Entraînement guidé</h2>
@@ -160,6 +163,6 @@
 </div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
-<script type="module" src="jeu.js?v=106.1"></script>
+<script type="module" src="jeu.js?v=106.4"></script>
 </body>
 </html>

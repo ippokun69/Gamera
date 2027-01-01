@@ -8,7 +8,7 @@ export const COULEURS_BOUTON={A:'#3FAE49',B:'#E5343B',X:'#2E7DE6',Y:'#F2B705'};
 const PLACES={Y:'X',X:'Y',B:'A',A:'B',L:'LB',R:'RB',ZL:'LT',ZR:'RT',plus:'menu',moins:'menu',haut:'haut',bas:'bas',gauche:'gauche',droite:'droite'};
 export const LETTRES_JOYCON={X:'Y',Y:'X',A:'B',B:'A',LB:'L',RB:'R',LT:'ZL',RT:'ZR'};
 const PAIRE='paire';// pas « joy-con » : estJoycon l'écarterait
-export const REGLES={zone:.24,gachette:.35,pousse:.6,relache:.4,tenir:1200};
+export const REGLES={zone:.24,gachette:.35,pousse:.6,relache:.4,net:1.4};
 // tenus : les boutons enfoncés en ce moment. LB et RB ensemble : l'uppercut au corps.
 export const coupDe=(bouton,tenus)=>{
   const f=FRAPPES[bouton];if(!f)return null;const[g,cote]=f;
@@ -59,15 +59,15 @@ export function creerManette({source=()=>navigator.getGamepads?.()||[],surBouton
   };
   return M;
 }
-// Le stick droit fait les esquives : un coup sec suffit ; tenu, elle dure, mais pas sans fin. Il faut le relâcher avant la suivante.
+// Le stick droit fait les esquives : un coup sec suffit ; tenu, le personnage reste baissé ou penché. On peut changer de sens sans relâcher (net : il faut alors que le nouveau sens soit franc).
 export function creerEsquiveStick(){
-  let sens=null,t0=0;
+  let sens=null;
   return{remise(){sens=null},
     // rend {debut} au départ, {tenue} tant qu'elle dure, {fin} au relâchement, ou null
     image(t,[x,y]){
       const l=Math.hypot(x,y);
-      if(sens){if(l<REGLES.relache){const s=sens;sens=null;return{fin:s}}return t-t0<REGLES.tenir?{tenue:sens}:null}
+      if(sens){if(l<REGLES.relache){const s=sens;sens=null;return{fin:s}}const X=Math.abs(x),Y=Math.abs(y),d=l<REGLES.pousse?null:X>Y*REGLES.net?x<0?'gauche':'droite':Y>X*REGLES.net&&y<0?'bas':null;if(!d||d===sens)return{tenue:sens};sens=d;return{debut:d}}
       if(l<REGLES.pousse)return null;
-      const d=Math.abs(x)>Math.abs(y)?x<0?'gauche':'droite':y<0?'bas':null;if(!d)return null;sens=d;t0=t;return{debut:d};
+      const d=Math.abs(x)>Math.abs(y)?x<0?'gauche':'droite':y<0?'bas':null;if(!d)return null;sens=d;return{debut:d};
     }};
 }
