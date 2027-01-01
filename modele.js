@@ -73,6 +73,7 @@ const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
       const p1=P.bassin,milieu=A0.colonne?'colonne':'torse',p2=p1.clone().add(rel('bassin',milieu).applyQuaternion(q.bassin)),p3=A0.colonne?p2.clone().add(rel('colonne','torse').applyQuaternion(q.colonne)):p2.clone(),p4=P.c.clone().add(MI.clone().sub(A0.cou).multiplyScalar(-K).applyQuaternion(q.torse)),e=p4.clone().sub(p3.clone().add(rel('torse','cou').applyQuaternion(q.torse)));
       placer('bassin',p1,q.bassin);placer('colonne',p2.addScaledVector(e,.35),q.colonne);placer('torse',p3.addScaledVector(e,.75),q.torse);
       const dt=P.tete.clone().sub(P.c),qt=P.rotTete||base('tete',(P.crane?P.crane.clone().sub(P.cou):V(0,1,0)).normalize().multiplyScalar(.6).add(V(0,.4,0)),lat.clone().multiplyScalar(.2).add(V(.8*(P.face||1),0,0)));
+      if(P.tourTete)qt.premultiply(P.tourTete); // tête tournée à la main
       const qc=base('cou',dt.clone().normalize().add(V(0,.6,0)),lat.clone().add(V(P.face||1,0,0)));placer('cou',p4,qc);placer('tete',p4.clone().add(rel('cou','tete').applyQuaternion(qc)),qt);
       // vue FPS : l'œil est à la place de la tête, on ne la dessine donc pas
       if(P.sansTete)G.tete=new T.Matrix4().makeScale(0,0,0).setPosition(p4),role.tete.matrixWorld.copy(G.tete);
@@ -83,7 +84,10 @@ const c=/gant|glove/i.test(p.name+p.parent?.name)?coteDe(p):null;
         let qg=suit('gant'+s,dg,qa);
         // poing regardé par la caméra : le gant tourne sur l'axe de l'avant-bras, jusqu'à ce que l'index soit du bon côté
         const tp=P['t'+g],u=dg.clone().normalize();let but=0;if(tp){const m=V(0,0,1).applyQuaternion(qg),a=m.addScaledVector(u,-m.dot(u)),b=tp.v.clone().addScaledVector(u,-tp.v.dot(u));if(a.length()>.2&&b.length()>.35)but=Math.max(-2,Math.min(2,Math.atan2(a.clone().cross(b).dot(u),a.dot(b))))*tp.w;else but=roulis[g]}
-        roulis[g]+=(but-roulis[g])*.2;if(Math.abs(roulis[g])>.01)qg=new T.Quaternion().setFromAxisAngle(u,roulis[g]).multiply(qg);placer('gant'+s,W,qg);
+        roulis[g]+=(but-roulis[g])*.2;if(Math.abs(roulis[g])>.01)qg=new T.Quaternion().setFromAxisAngle(u,roulis[g]).multiply(qg);
+        // pose faite à la main : le gant tourné comme demandé, en radians [tourner le poing, poignet de côté, plier le poignet]
+        const rg=P['r'+g];if(rg){const y=D0['gant'+s],z=V(0,0,1).addScaledVector(y,-y.z).normalize(),x=y.clone().cross(z),c=s==='L'?1:-1,tq=(v,r)=>new T.Quaternion().setFromAxisAngle(v,r);qg=qg.clone().multiply(tq(y,c*rg[0])).multiply(tq(z,c*rg[1])).multiply(tq(x,rg[2]))}
+        placer('gant'+s,W,qg);
         const H=P['h'+g],G=P['g'+g],F=P['a'+g],O=P['o'+g],cu=G.clone().sub(H),ti=F.clone().sub(G),qk=suit('cuisse'+s,cu,q.bassin),qi=suit('tibia'+s,ti,qk);
         placer('cuisse'+s,H,qk,cu.length());placer('tibia'+s,G,qi,ti.length());if(A0['pied'+s])placer('pied'+s,F,suit('pied'+s,O?O.clone().sub(F):V(0,-.25,1),qi));
       }
