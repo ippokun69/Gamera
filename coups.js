@@ -179,7 +179,7 @@ export const TEMPE={haut:-.1,monte:.3,trop:-1.3,cote:-.35,bouge:.25};
 // épaules, positif = plus bas. bas : main basse, avant le geste ou à l'arrivée ; haut, trop, cote : arrivée en garde, pas au-dessus de la tête ;
 // vif : un poing plus rapide (vitesse au pic) est une frappe, jugée sans attendre ; trajet : de combien elle s'est déplacée, au moins ; detour : ce que son chemin a de plus que la ligne droite, au plus ; bouge : arrêtée (sur 90 ms) ;
 // chute : elle vient de descendre d'autant. attente, max : ms d'attente, cachées par « Fidèle à ton rythme » : au bout de max, c'est un coup.
-// Mesuré sur son essai « une seule main levée » (1er janvier) : 2 coups inventés au lieu de 24. Sur 1 106 coups demandés : 12 justes de plus, 10 en trop de moins.
+// Mesuré sur son essai « une seule main levée » (1er janvier) : 2 coups inventés au lieu de 25. Sur 1 106 coups demandés : 12 justes de plus, 10 en trop de moins.
 export const LEVE={vif:14,avant:500,bas:1.1,haut:.6,trop:-.65,cote:-1,trajet:1.2,detour:.6,bouge:.25,chute:.45,attente:150,max:250};
 // Tête ou corps : une probabilité, la même règle pour tous les coups (106, demande de Mehmet). Chaque indice ajoute ou retire des points :
 //   avis : ce que l'IA croit, corps (+) ou tête (-), limité à borne ;  bas, cote : de combien le joueur est baissé ou penché (defense.js) ;
