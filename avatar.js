@@ -288,12 +288,9 @@ export async function creerAvatar(cv){
       if(!adv)return;pencher(P,ANIM);
       // sa garde du moment : les poignets vont là où elle le demande, les coudes suivent
       if(garde&&ko<=0){const g=GARDES[garde],q=1-Math.exp(-dt/.085);if(!this.garde3)this.garde3={G:null,D:null};
-        // le buste suit la garde, sauf pendant ses attaques : leur geste ne change pas
-        const b3=this.buste3||(this.buste3=[...g.buste]),li=frappe?1-frappe.libre:1,B0=P.bassin.y,h0=P.c.y-B0;for(let i=0;i<2;i++)b3[i]+=(g.buste[i]-b3[i])*q;
-        for(const n in P){const p=P[n];if(!p.isVector3||/^[gao][GD]$/.test(n))continue;if(n==='bassin'||/^h[GD]$/.test(n)){p.y+=b3[0]*.6*li;p.z-=b3[1]*.25*li;continue}const e=borne((p.y-B0)/h0,0,1.35);p.y+=b3[0]*(.6+.4*e)*li;p.z+=b3[1]*(1.25*e-.25)*li}
         const T=P.tete.clone().lerp(P.crane,.45),C=P.c.clone().lerp(P.bassin,.55);
         for(const[k,s]of[['G',Math.sign(P.sG.x-P.sD.x)||-1],['D',Math.sign(P.sD.x-P.sG.x)||1]]){const b=g.de==='tete'?T:C,vise=V(b.x+s*g.x,b.y+g.y,b.z+g.z).sub(P['p'+k]),v=this.garde3[k]=this.garde3[k]?this.garde3[k].lerp(vise,q):vise;
-          const av=P['p'+k].clone(),l1=P['s'+k].distanceTo(P['c'+k]),l2=P['c'+k].distanceTo(P['p'+k]);P['p'+k].addScaledVector(v,frappe&&frappe.main===k?1-frappe.libre:1);P['c'+k]=plier(P['s'+k],P['p'+k],l1,l2,P['s'+k].clone().add(V(s*g.coude[0],g.coude[1],g.coude[2])));if(P['m'+k])P['m'+k].add(P['p'+k]).sub(av)}}
+          const av=P['p'+k].clone(),l1=P['s'+k].distanceTo(P['c'+k]),l2=P['c'+k].distanceTo(P['p'+k]);P['p'+k].addScaledVector(v,frappe&&frappe.main===k?1-frappe.libre:1);P['c'+k]=plier(P['s'+k],P['p'+k],l1,l2,P['s'+k].clone().add(V(s*.35,-.8,.1)));if(P['m'+k])P['m'+k].add(P['p'+k]).sub(av)}}
       // il arme son coup : l'épaule et le gant partent en arrière, tout le corps se ramasse. C'est ce qui prévient le joueur.
       if(frappe&&ko<=0&&frappe.charge>.002){const k=frappe.main,e=frappe.charge,s=Math.sign(P['s'+k].x-P.c.x)||1,cr=frappe.type.startsWith('crochet'),co=frappe.type.endsWith('corps'),B=P.bassin.clone(),an=-s*(cr?.12:.36)*e,cs=Math.cos(an),sn=Math.sin(an);
         for(const n in P){const p=P[n];if(!p.isVector3||/^[gao][GD]$/.test(n))continue;const ba=n==='bassin'||/^h[GD]$/.test(n);p.y-=(co?.42:.1)*e*(ba?.7:1);if(co&&!ba)p.z+=.22*e;if(ba)continue;const x=p.x-B.x,z=p.z-B.z;p.x=B.x+x*cs+z*sn;p.z=B.z-x*sn+z*cs}
