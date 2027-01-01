@@ -1,11 +1,11 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=106.5';
-import {passeAuContact} from './defense.js?v=106.5';
-import {place} from './zones.js?v=106.5';
-import {dureesDe,vitesseRetour,LIEN,ECART} from './mouvements.js?v=106.5';
-import {STYLES,creerLecteur,conseil} from './adversaires.js?v=106.5';
-import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE} from './arcade.js?v=106.5';
+import {TYPES,NOMS,famille} from './coups.js?v=106.6';
+import {passeAuContact} from './defense.js?v=106.6';
+import {place} from './zones.js?v=106.6';
+import {dureesDe,vitesseRetour,LIEN,ECART} from './mouvements.js?v=106.6';
+import {STYLES,creerLecteur,conseil} from './adversaires.js?v=106.6';
+import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE,COMBOS_ADV} from './arcade.js?v=106.6';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',PV=290,PVJ=150;
 // Trois rounds d'une minute. Entre deux, on souffle dans son coin et le coach donne un conseil.
 export const ROUNDS=3,DUREE=60,PAUSE=15;
@@ -54,7 +54,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   const reculer=al=>{const r=retour();if(r&&al&&al.id&&!al.phases)al.retour=vitesseRetour(r,al.id,al.vit)};
   const lecteur=creerLecteur(),compte=()=>({touches:0,bloques:0,bloquesTete:0,loin:0,pres:0,vide:0,luiEsquive:0,repete:0,ample:0,teteNue:0,corpsNu:0,contres:0,pris:0}),son=(n,...a)=>arene&&arene.son&&arene.son(n,...a);
   const B={},borne=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const nouveau=()=>{B.style=B.arcade?ADVERSAIRES[B.niveau-1]:STYLES[style()]||STYLES.cogneur;B.supT=11;lecteur.remise();B.esq=null;B.reste=0;B.decouvert=0;B.tVoix=-99;B.presente=3.4;B.attaque=null;B.prochaineAtt=3.2;B.pvMax=B.arcade?B.style.energie:Math.round(PV*B.style.pv)+(B.niveau-1)*25;B.pv=B.pvMin=B.pvMax;B.ko=0;B.garde='haute';B.gardeR=1.6;B.sonne=0;B.fatigue=0;B.ouverture=null;B.recus={haute:0,cotes:0,basse:0}};
+  const nouveau=()=>{B.style=B.arcade?ADVERSAIRES[B.niveau-1]:STYLES[style()]||STYLES.cogneur;B.plan=null;B.coupes=0;B.contrer=false;B.tMartele=-9;B.rafale=[];B.supT=11;lecteur.remise();B.esq=null;B.reste=0;B.decouvert=0;B.tVoix=-99;B.presente=3.4;B.attaque=null;B.prochaineAtt=3.2;B.pvMax=B.arcade?B.style.energie:Math.round(PV*B.style.pv)+(B.niveau-1)*25;B.pv=B.pvMin=B.pvMax;B.ko=0;B.garde='haute';B.gardeR=1.6;B.sonne=0;B.fatigue=0;B.ouverture=null;B.recus={haute:0,cotes:0,basse:0}};
   const reset=()=>{habitudes.length=0;B.ecole=!!enEcole();B.arcade=!B.ecole&&!!enArcade();arcade.reset();B.resolu=-9;B.depuis=9;B.file=B.suite=null;B.rd=compte();Object.assign(B,{duel:true,round:1,repos:0,conseil:'',luiEsquives:0,t:0,temps:DUREE,score:0,serie:0,meilleure:0,reussis:0,rates:0,feintes:0,bloques:0,critiques:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,forceMax:0,cible:null,histoire:[],elan:{},frappe:null,poing:null,touche:0,toucheCote:0,toucheHaut:true,texte:null,effets:[],nombres:[],loin:false,seul:false,pvJ:PVJ,pvJMax:PVJ,pvJMin:PVJ,souffle:SOUFFLE,koJ:0,issue:null,esquives:0,parades:0,pris:0,contres:0,derAtt:null,mal:0,posture:null,der:{'-1':-9,'1':-9},vu:{'-1':-9,'1':-9},parti:{'-1':-9,'1':-9},retenus:[]});if(B.arcade)B.temps=TEMPS;nouveau()};
   const dire=(t,coul,r=.8)=>{B.texte={t,coul,r}};
   // le mode Arcade (arcade.js) : rage, coup final, impacts. Tout passe par B.arcade.
@@ -67,12 +67,26 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   };
   // ---------- l'adversaire attaque ----------
   // Il arme son coup (on le voit venir), puis frappe là où était la tête du joueur : à toi de ne plus y être, ou de te couvrir.
+  // Ses enchaînements sont écrits d'avance (arcade.js) : on peut les apprendre. plan : ce qu'il lui reste à lancer.
+  const enchainer=()=>{const[type,cote]=B.plan.shift();B.reste=B.plan.length;B.attaque={type,cote,t:0,prep:B.style.tempo,contre:false,fait:false,quoi:null,combo:true};son('vent',cote*-.4,.8);beep(320,.07,'triangle',.035)};
+  // Il voit le joueur esquiver trop tôt : il garde son coup, et en arme un que cette esquive n'évite pas.
+  const relire=()=>{
+    const a=B.attaque,S=B.style,K=COMBOS_ADV;if(!S.lit||a.sup||a.fait||a.combo||a.lu||a.prep+VOL-a.t<K.tot)return;const q=lire().quoi;if(!q||q==='recul'||!ATTAQUES[a.type].evite.includes(q))return;
+    a.lu=true;if(hasard()>=S.lit)return;const l=Object.keys(ATTAQUES).filter(t=>!ATTAQUES[t].evite.includes(q));let x=l.reduce((s,t)=>s+S.choix[t],0)*hasard(),type=l[0];for(const t of l){x-=S.choix[t];if(x<=0){type=t;break}}
+    B.plan=null;B.reste=0;B.attaque={type,cote:a.cote,t:0,prep:Math.max(K.prep,ATTAQUES[type].prep*S.prep*.7),contre:false,fait:false,quoi:null,lu:true,change:true};dire('Il t’a vu !',BLEU,.7);son('vent',a.cote*-.4,.8)};
+  // Le joueur martèle : il se couvre là où ça tape, puis contre, et ce contre-là ne se coupe pas.
+  const punir=(type,rep)=>{
+    const S=B.style,K=COMBOS_ADV.martele;if(!S.punit||B.ecole)return;B.rafale.push(B.t);B.rafale=B.rafale.filter(t=>B.t-t<K.en);
+    if(B.rafale.length<K.coups&&rep<K.pareil||B.t-B.tMartele<K.repos||B.attaque||B.ouverture||B.sonne>0||B.feu>0||B.fini||B.loin)return;B.tMartele=B.t;if(hasard()>=S.punit)return;
+    B.garde=type.endsWith('corps')?'basse':type.startsWith('crochet')?'cotes':'haute';B.gardeR=K.garde;B.contrer=true;B.prochaineAtt=K.riposte;dire('Il se couvre…',BLEU,.6)};
   const attaquer=(vite=false)=>{
+    B.contrer=false;
+    B.plan=null;if(B.style.combos)B.reste=0;
     // Il choisit selon ses goûts, et vise de préférence ce que ta garde laisse ouvert : plus il lit bien, plus il le fait.
     const l=[],{garde:g,ventre}=lire(),S=B.style;for(const type in ATTAQUES)for(const cote of[-1,1]){const corps=type.endsWith('corps'),part=passeAuContact(g,corps,type.startsWith('crochet')?(cote<0?'D':'G'):null,ventre);l.push({type,cote,p:S.choix[type]*(.25+Math.pow(part,1+S.lecture*1.5))*(B.derAtt&&B.derAtt.type===type?.45:1)*(type==='direct-tete'&&cote<0?1.3:1)})}
     let x=l.reduce((a,b)=>a+b.p,0)*hasard(),c=l[0];for(const b of l){x-=b.p;if(x<=0){c=b;break}}
-    const A=ATTAQUES[c.type],enchaine=B.reste>0;if(enchaine)B.reste--;else if(!vite)B.reste=hasard()<S.suite+(B.niveau-1)*.05?(hasard()<.35?2:1):0;
-    B.attaque={type:c.type,cote:c.cote,t:0,prep:A.prep*S.prep*Math.max(.62,1-(B.niveau-1)*.08)*(vite?.62:enchaine?.68:1),contre:!!vite,fait:false,quoi:null};son('vent',c.cote*-.4,.8);beep(320,.07,'triangle',.035);
+    const enchaine=!S.combos&&B.reste>0;if(enchaine)B.reste--;else if(!vite&&S.combos){if(hasard()<S.suite){const p=S.combos[hasard()*S.combos.length|0];c={type:p[0][0],cote:p[0][1]};B.plan=p.slice(1);B.reste=B.plan.length}}else if(!vite)B.reste=hasard()<S.suite+(B.niveau-1)*.05?(hasard()<.35?2:1):0;
+    const A=ATTAQUES[c.type];B.attaque={type:c.type,cote:c.cote,t:0,prep:A.prep*S.prep*Math.max(.62,1-(B.niveau-1)*.08)*(vite?.62:enchaine?.68:1),contre:!!vite,fait:false,quoi:null};son('vent',c.cote*-.4,.8);beep(320,.07,'triangle',.035);
   };
   // Le super coup d'un adversaire de l'arcade : annoncé, impossible à couper, et il faut faire le bon geste. n : lequel de la suite.
   const superCoup=(sup=B.style.sup,n=0,rate=false)=>{const x=sup.coups[n];B.reste=0;B.supT=16+hasard()*5;B.attaque={type:x.type,cote:x.cote,t:0,prep:x.prep,fait:false,quoi:null,sup,n,rate,dit:x.dit,bloc:!!x.bloc,premier:n===0};if(!n){B.texte=null;son('montee');son('parler',sup.nom+' !')}else son('vent',x.cote*-.4,1.2)};
@@ -85,20 +99,20 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     if(arene&&arene.recevoir&&ok!=='esquive')arene.recevoir(a.type,a.cote,ok);if(B.pvJ<=0)arcade.chuter();
   };
   // essoufflé, le joueur est une proie : il en profite
-  const delai=()=>(Math.max(.7,1.9-B.niveau*.15)+hasard()*1.6)*(B.souffle<25?.45:1)*B.style.rythme;
+  const delai=()=>B.style.attente?(B.style.attente[0]+hasard()*B.style.attente[1])*(B.souffle<25?.6:1):(Math.max(.7,1.9-B.niveau*.15)+hasard()*1.6)*(B.souffle<25?.45:1)*B.style.rythme;
   // 0 : en forme, 1 : vidé. Ça se voit, ça s'entend, et ses coups ralentissent.
   const fatigue=()=>borne((38-B.souffle)/34,0,1);
   const lire=()=>arene&&arene.defense?arene.defense():{garde:'garde',quoi:null,dist:2.4};
   // d.vu : à la caméra, une vraie protection vue à l'instant de l'impact compte en entier, même si un coup vient de partir
   const conclure=()=>{
     const a=B.attaque;if(a.sup){conclureSuper(a);return}const A=ATTAQUES[a.type],d=lire(),corps=a.type.endsWith('corps'),part=Math.max(B.decouvert>0?.85:0,passeAuContact(d.garde,corps,a.type.startsWith('crochet')?(a.cote<0?'D':'G'):null,d.ventre)),pare=part<=.5,frappait=!(d.vu&&pare)&&(B.suite?!!B.frappe||B.depuis<.14:B.t-Math.max(B.der[-1],B.der[1])<.24);a.fait=true;
-    const quoi=d.dist>A.portee||d.quoi==='recul'?'recul':d.quoi&&A.evite.includes(d.quoi)?d.quoi:pare?'bloque':'touche';a.quoi=quoi==='bloque'||quoi==='touche'?quoi:'esquive';a.comment=quoi;B.derAtt={type:a.type,cote:a.cote,quoi:a.quoi,comment:quoi};
+    const quoi=d.dist>A.portee||d.quoi==='recul'?'recul':d.quoi&&A.evite.includes(d.quoi)?d.quoi:pare?'bloque':'touche';a.quoi=quoi==='bloque'||quoi==='touche'?quoi:'esquive';a.comment=quoi;if(a.quoi!=='touche')B.rafale=[];B.derAtt={type:a.type,cote:a.cote,quoi:a.quoi,comment:quoi};
     if(a.quoi==='esquive'){
       // il frappe dans le vide et se découvre : c'est le moment de contrer
       B.esquives++;B.reste=0;if(B.arcade)arcade.gagner(15);son('vent',a.cote*-.5,1.6);son('clameur',.4);B.souffle=Math.min(SOUFFLE,B.souffle+8);dire('Contre !',JAUNE,1);beep(660,.09,'triangle',.06);setTimeout(()=>beep(990,.12,'triangle',.06),80);
       B.ouverture={...contreDe(a.type,a.cote,d.quoi||quoi,d.gaucher,d.lat),t:0,dur:quoi==='recul'?1.5:1.7};return;
     }
-    const vide=B.souffle<25,parfait=part<.15&&!frappait&&!vide,f=a.quoi==='bloque'?(frappait||vide?Math.max(.55,part):part):(frappait||vide?1.4:1)*Math.max(part,.6),deg=A.degats*f*(1+(B.niveau-1)*.1)*B.style.force;if(a.quoi==='touche'){B.rd.pris++;B.rd[corps?'corpsNu':'teteNue']++}else if(parfait)son('clameur',.35);son('recu',corps?'corps':'tete',a.quoi==='bloque',a.cote*-.4);
+    const vide=B.souffle<25,parfait=part<.15&&!frappait&&!vide,f=a.quoi==='bloque'?(frappait||vide?Math.max(.55,part):part):(frappait||vide?1.4:1)*Math.max(part,.6),deg=A.degats*f*(1+(B.niveau-1)*.1)*B.style.force*(a.combo?COMBOS_ADV.force:1);if(a.quoi==='touche'){B.rd.pris++;B.rd[corps?'corpsNu':'teteNue']++}else if(parfait)son('clameur',.35);son('recu',corps?'corps':'tete',a.quoi==='bloque',a.cote*-.4);
     B.pvJ-=deg;B.souffle=Math.max(0,B.souffle-A.souffle*(a.quoi==='bloque'?.5:1));
     if(B.arcade){arcade.gagner(a.quoi==='touche'?4:parfait?18:7);if(a.quoi==='touche')B.tremble=.8}
     if(a.quoi==='bloque'){B.parades++;if(parfait){B.souffle=Math.min(SOUFFLE,B.souffle+14);B.ouverture={type:A.contre,cote:a.cote,t:0,dur:1.05}}dire(parfait?'Parade parfaite !':f<.3?'Bloqué':f<.5?'Bloqué en partie':'Mal bloqué',parfait?JAUNE:BLEU,parfait?.8:.5);ressentir(0,70,.4)}
@@ -141,9 +155,9 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     if(B.temps<=0){B.temps=0;if(B.round<ROUNDS){B.repos=PAUSE;B.conseil=conseil(B.rd,B.conseil,B.seul);B.attaque=B.ouverture=B.frappe=null;son('cloche',2);son('parler',B.conseil);return}const m=B.pvJ/B.pvJMax,l=B.pv/B.pvMax;finir(Math.abs(m-l)<.03?'egalite':m>l?'points+':'points-');return}
     if(B.arcade)B.supT-=dt;
     B.fatigue=Math.max(0,B.fatigue-dt*5);if(B.sonne>0){B.sonne-=dt;return}
-    if(B.attaque){const a=B.attaque;a.t+=dt*lent;if(!a.fait&&a.t>=a.prep+VOL)conclure();if(B.sol)return;if(a.sup&&a.n<a.sup.coups.length-1&&a.t>=a.prep+VOL+.16){superCoup(a.sup,a.n+1,a.rate);return}if(a.t>=a.prep+VOL+(B.reste>0?RETOUR*.5:RETOUR)){B.attaque=null;B.prochaineAtt=B.reste>0?.04:delai();if(!B.ouverture)changerGarde()}else if(!B.ouverture)return}
+    if(B.attaque){const a=B.attaque;a.t+=dt*lent;if(!a.fait&&a.t>=a.prep+VOL)conclure();if(B.sol)return;if(a.fait&&a.quoi==='esquive')B.plan=null;relire();if(a.sup&&a.n<a.sup.coups.length-1&&a.t>=a.prep+VOL+.16){superCoup(a.sup,a.n+1,a.rate);return}if(a.t>=a.prep+VOL+(B.reste>0?B.plan?COMBOS_ADV.ecart:RETOUR*.5:RETOUR)){B.attaque=null;if(!B.reste)B.coupes=0;if(B.plan&&B.reste>0&&!B.ouverture&&!B.loin&&!(B.feu>0)){enchainer();return}B.prochaineAtt=B.reste>0?.04:delai()+(a.combo?COMBOS_ADV.pause:0);if(!B.ouverture)changerGarde()}else if(!B.ouverture)return}
     if(B.ouverture){B.ouverture.t+=vole?0:dt;if(B.ouverture.t>B.ouverture.dur){B.ouverture=null;B.rates++;B.prochaineAtt=.8+hasard();changerGarde()}return}
-    if((B.prochaineAtt-=dt*lent)<=0&&!B.loin&&!B.frappe){if(B.arcade&&B.supT<=0&&!(B.feu>0))superCoup();else attaquer();return}
+    if((B.prochaineAtt-=dt*lent)<=0&&!B.loin&&(!B.frappe||B.contrer||B.style.combos&&B.prochaineAtt<-COMBOS_ADV.insiste)){if(B.arcade&&B.supT<=0&&!(B.feu>0)&&!B.contrer)superCoup();else attaquer(!!B.contrer);return}
     if((B.gardeR-=dt*lent)<=0)changerGarde();
   };
   // ---------- les coups du joueur ----------
@@ -166,7 +180,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     B.parti[cote]=B.t;if(B.frappe)resoudre();B.suite=ph;
     const s0=B.souffle;B.souffle=Math.max(0,s0-COUT[famille(type)]*(plein?1:.4)*(geste_?borne(.55+.45*geste_.vif,.6,1.2):1)*(.5+.5*w)*(B.arcade?(B.feu>0||B.fini?0:.55):1));if(s0>=25&&B.souffle<25){B.rd.vide++;dire('À bout de souffle',BLEU,1.1);if(B.t-(B.tVoix||-99)>13){B.tVoix=B.t;son('parler',['Souffle !','Respire, garde tes mains hautes !','Doucement, choisis tes coups !'][hasard()*3|0])}}
     // il a remarqué ce coup ? Alors il l'esquive avant même qu'il arrive. Un coup nouveau le surprend toujours.
-    const rep=lecteur.noter(B.t,cote,type),libre=!B.ecole&&B.sonne<=0&&!(B.arcade&&(B.feu>0||B.fini))&&!B.ouverture&&!B.loin&&!(B.attaque&&!B.attaque.fait&&B.attaque.t>B.attaque.prep*.5),lu=libre&&hasard()<(lecteur.chance(B.style.lecture)*(w<COURT?.35:1)+(w>AMPLE?(w-1.1)*(.32+.36*B.style.lecture):0))*(B.arcade?.6:1);if(rep>2)B.rd.repete++;if(rep===2&&B.style.lecture>.6&&!B.texte)dire('Il s’habitue…',BLEU,.6);
+    const rep=lecteur.noter(B.t,cote,type),libre=!B.ecole&&B.sonne<=0&&!(B.arcade&&(B.feu>0||B.fini))&&!B.ouverture&&!B.loin&&!(B.attaque&&!B.attaque.fait&&B.attaque.t>B.attaque.prep*.5),lu=libre&&hasard()<(lecteur.chance(B.style.lecture)*(w<COURT?.35:1)+(w>AMPLE?(w-1.1)*(.32+.36*B.style.lecture):0))*(B.arcade?.6:1);if(rep>2)B.rd.repete++;punir(type,rep);if(rep===2&&B.style.lecture>.6&&!B.texte)dire('Il s’habitue…',BLEU,.6);
     const esq=lu&&plein;if(esq)B.esq={t:0,type:type.startsWith('direct')&&!type.endsWith('corps')?'cote':type.endsWith('corps')?'recul':'bas',s:cote};
     // un geste gardé un instant par le tri est joué en retard : les délais entre deux coups comptent depuis le geste
     B.der[cote]=B.t-(geste_&&geste_.tard||0);B.frappe={cote,phases:ph,lu,esq,large:w,court:w<COURT,ample:w>AMPLE,type,force,vif:geste_?geste_.vif:null,reel:al?al.reel:1,t:0,vol,plein,elan:s0>=30?1:.2+.8*s0/30};B.poing={cote,type,t:0};B.forceMax=Math.max(B.forceMax,B.elan[cote]?force:0);delete B.elan[cote];if(arene)arene.frapper(cote,type,vol,plein,{...(al||{}),vide:esq});son('effort',plein?.6+force*.08:.3);if(!plein||esq)son('vent',cote*.3,1);return true;
@@ -201,7 +215,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
       B.recus[r.quoi==='corps'?'basse':f.type.startsWith('direct')?'haute':'cotes']++;
       effet(juste?JAUNE:'#fff',juste?1.7:.8+f.force*.07);nombre(String(Math.round(d)),juste?JAUNE:f.ample?'#FFB347':'#fff',juste?1.7:borne(.75+d*.05,.8,1.5));if(f.faufile&&!juste)dire('Ça passe !','#9BE870',.5);else if(f.ample&&d>7&&!juste)dire('Boum !','#FFB347',.6);
       // un vrai coup placé pendant qu'il arme : son attaque est coupée
-      const a=B.attaque;if(a&&!a.sup&&!a.fait&&(f.force>=3||f.court)&&f.elan>=1&&a.t<a.prep*.85){B.attaque=null;B.prochaineAtt=delai();if(!juste)dire('Coupé !',JAUNE,.8)}
+      const a=B.attaque;if(a&&!a.sup&&!a.fait&&(f.force>=3||f.court)&&f.elan>=1&&(B.style.combos?a.t<a.prep*COMBOS_ADV.coupe&&!a.combo&&!a.contre&&!B.coupes:a.t<a.prep*.85)){B.attaque=B.plan=null;if(B.style.combos)B.reste=0;B.coupes=1;const[p,q]=COMBOS_ADV.reprise;B.prochaineAtt=B.style.combos?p+hasard()*q:delai();if(!juste)dire('Coupé !',JAUNE,.8)}
       if(juste){B.critiques++;B.contres++;B.rd.contres++;B.ouverture=null;B.prochaineAtt=1.6+hasard();B.sonne=1.1;dire(B.arcade&&!exact?'Contre réussi !':'Coup parfait !',JAUNE,1);ressentir(f.cote,170,.85)}
       else{ressentir(f.cote,90,.6);if(B.fatigue>44+B.niveau*4&&B.sonne<=0&&!(a&&a.sup)){B.fatigue=0;B.sonne=1.5;B.ouverture=null;B.attaque=null;dire('Il est sonné !','#9BE870',1)}else if(pl<.75&&!B.arcade)dire('Trop près',BLEU,.6);else if(o&&!juste&&o.t>.25)o.t+=.5}
       if(B.pv<=0){if(B.arcade)arcade.achever();else tomber()}
