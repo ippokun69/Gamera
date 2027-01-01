@@ -168,8 +168,10 @@ export const DEDANS={uppercut:-.2,'crochet-tete':-.2,avant:400};
 // Le coup d'avant : un direct lancé doucement, surtout le jab qui ouvre un enchaînement, avance vers la caméra et se voit à peine ; le premier
 // réseau le prend pour un geste ordinaire. Quand l'autre main frappe juste après (entre avant[0] et avant[1] ms), on le repêche si son nom est
 // net (clair), si la main a peu balayé l'image (etendue) et si l'autre main ne bougeait pas (autre). ecart : le coup sûr part au moins ce temps après.
-// Mesuré sur 232 essais demandés : 9 directs repêchés sur 18 perdus, aucun coup inventé.
-export const AVANT={avant:[120,650],net:-2,pic:3,clair:.8,etendue:1,autre:.6,ecart:[200,300]};
+// tendu : et seulement si le bras s'est vraiment avancé (0 en garde, 1 bras tendu : le rond rouge de la vignette), entre etire[0] et etire[1] ms
+// autour du geste. Sans ça, la main de garde qui se replace pendant une frappe de l'autre main passait pour un direct.
+// Mesuré à la caméra seule sur 24 séances demandées : 11 des 13 coups inventés disparaissent, pour 1 vrai coup perdu sur 955.
+export const AVANT={avant:[120,650],net:-1.7,pic:3,clair:.8,etendue:1,autre:.6,ecart:[200,300],tendu:.42,etire:[-350,100]};
 // Garde à une main pendant une attaque à la tête, en largeurs d'épaules : haut et trop, la hauteur du poing (négatif = au-dessus des épaules) ; monte, la
 // hauteur dès laquelle on attend de voir ;
 // cote, à quelle distance de son épaule il peut aller vers le milieu ; bouge, combien il peut encore bouger une fois arrivé.
@@ -239,8 +241,8 @@ export function creerAttente(){
     remise(){file=[];vus=[];tard.G=tard.D=dernier=joues.G=joues.D=-1e9},
     // un coup vient de partir : son retard sert de repère au suivant. quand(x) : l'heure où jouer x pour garder l'écart
     parti(x,now){const t=x.debut??x.g[0].t;ecart=now-t;dernier=Math.max(dernier,t);joues[x.bras]=Math.max(joues[x.bras],x.g[0].t)},
-    // x va partir : le direct discret de l'autre main, juste avant, qui n'a pas été joué
-    faible(x){const t=x.debut??x.g[0].t,A=AVANT;return vus.filter(o=>{const u=o.g[0].t;return o.bras!==x.bras&&t-u>A.avant[0]&&t-u<A.avant[1]&&u-joues[o.bras]>450&&o.proche==='direct-tete'&&o.net>A.net&&o.pic>=A.pic&&o.clair>A.clair&&o.etendue<A.etendue&&o.accompagne<A.autre}).sort((a,b)=>b.net-a.net)[0]},
+    // x va partir : le direct discret de l'autre main, juste avant, qui n'a pas été joué. avance(main, de, a) : sa plus grande avancée, ou null
+    faible(x,avance=()=>null){const t=x.debut??x.g[0].t,A=AVANT;return vus.filter(o=>{const u=o.g[0].t;return o.bras!==x.bras&&t-u>A.avant[0]&&t-u<A.avant[1]&&u-joues[o.bras]>450&&o.proche==='direct-tete'&&o.net>A.net&&o.pic>=A.pic&&o.clair>A.clair&&o.etendue<A.etendue&&o.accompagne<A.autre&&(avance(o.bras,u+A.etire[0],u+A.etire[1])??1)>=A.tendu}).sort((a,b)=>b.net-a.net)[0]},
     quand:x=>x.g[0].t-dernier<SUITE.chaine?x.g[0].t+Math.min(SUITE.cale,ecart):0,
     // un coup gardé vient seulement d'être joué : le coup suivant, de l'autre main, attend qu'il ait eu le temps de toucher au lieu d'être refusé
     joue(bras,now){tard[bras]=now},

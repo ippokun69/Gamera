@@ -501,7 +501,7 @@ const departs=creerDepart(),accompagner=(now,P)=>{
 const arbitrer=now=>{rec.avancer(now);if(avatar.acteur&&avatar.acteur.hesite){const c=avatar.acteur.hesite==='G'?'D':'G',x=arbitre.vu(c);if(x)avatar.acteur.recevoir({quoi:'depart',cote:c==='G'?-1:1,poids:pencherVers(x),sur:1,ferme:true})}};
 // La reconnaissance est dans reconnaissance.js, la même pour tous les modes et pour l'analyse de vidéo. Ici, seulement ce que le jeu fait d'un coup.
 const nommer=(x,type=x.proche)=>retenir(`${NOMS[type]} (${mainDe(x.bras)})`,true),apprendreCoup=(x,ouv)=>{if(ouv)adaptation.ajouter(x.v,ouv,.4)};
-const rec=creerReconnaissance({duel,sent,poussee,traits:x=>traits(x),ouverture:x=>ouvertureDe(x),posture:()=>combat3?defense.D:null,profil:()=>profilCoups,meneur:()=>gaucher?'D':'G',lance:c=>!!avatar.acteur&&avatar.acteur.hesite===(c==='G'?'D':'G'),
+const rec=creerReconnaissance({duel,sent,poussee,traits:x=>traits(x),ouverture:x=>ouvertureDe(x),posture:()=>combat3?defense.D:null,avancee:c=>avancees[c],profil:()=>profilCoups,meneur:()=>gaucher?'D':'G',lance:c=>!!avatar.acteur&&avatar.acteur.hesite===(c==='G'?'D':'G'),
   reglages:()=>({tri:triVoulu,suite:suiteVoulue,autre:autreVoulue,sensibilite:sensi}),sur:{
     joue:x=>{departs.joue(x.bras,performance.now());if(enEcole)ecole.joue(x.bras,x.type||x.proche,x.v)},
     geste:(x,n,ouv)=>parties.geste(x,x.vite,n,ouv),
