@@ -8,7 +8,9 @@
 // Mesuré sur 88 coups demandés, séances cachées au modèle : bon coup joué 73 % en version 100 (8 pas joués), 88 % ainsi (3 pas joués).
 // corps : un nom « au corps » attend jusqu'à ce temps après la poussée, souvent la vraie frappe vers la tête n'est pas encore passée.
 // Mesuré sur 390 coups demandés avec Joy-Con : noms faux 41 → 26, environ 10 ms de retard en moyenne.
-export const REGLES={sur:2.2,net:2.75,refus:-2,avant:300,apres:520,delai:380,mou:7,plein:12,calme:1.8,fusion:430,rebond:720,part:.7,correction:260,plus:1.05,file:480,places:2,corps:450};
+// bas, net2 : bien baissé, et un geste déjà assez franc, le coup au corps est évident : il part sans attendre. Partie filmée du 1er janvier 2027 :
+// retard des coups au corps 357 → 248 ms (médiane), un coup juste de moins sur 502 demandés.
+export const REGLES={sur:2.2,net:2.75,refus:-2,avant:300,apres:520,delai:380,mou:7,plein:12,calme:1.8,fusion:430,rebond:720,part:.7,correction:260,plus:1.05,file:480,places:2,corps:450,bas:.42,net2:-.5};
 // corriger(x) : les corrections de nom de la caméra (coups.js : dedans, hauteur), faites avant de lire le nom d'un geste.
 export function creerArbitre(R=REGLES,corriger=()=>{}){
   const M={G:null,D:null},der={G:null,D:null},recents=[];let file=[],change=[];
@@ -40,7 +42,7 @@ export function creerArbitre(R=REGLES,corriger=()=>{}){
     // À chaque image : les coups décidés. Sans geste franc à l'image, le coup part quand même au bout du délai.
     // force(c) : ce que la Joy-Con sent en ce moment. Tant qu'elle est agitée et que le geste vu est mou, c'est l'élan : on attend la frappe.
     decider(now,force=()=>0){
-      const o=[];for(const c of['G','D']){const i=M[c];if(!i)continue;const x=i.x,age=now-i.t;const sur=i.ok&&(x.pic>=R.plein||x.pic>=R.mou&&force(c)<R.calme);if(!(sur||age>R.delai))continue;if(x&&age<=R.corps&&(nom(x).endsWith('corps')||x.nomIA?.endsWith('corps')))continue;M[c]=null;if(age>900)continue;// le jeu était en pause
+      const o=[];for(const c of['G','D']){const i=M[c];if(!i)continue;const x=i.x,age=now-i.t;const sur=i.ok&&(x.pic>=R.plein||x.pic>=R.mou&&force(c)<R.calme);if(!(sur||age>R.delai))continue;if(x&&age<=R.corps&&!(x.place?.bas>R.bas&&x.net>=R.net2)&&(nom(x).endsWith('corps')||x.nomIA?.endsWith('corps')))continue;M[c]=null;if(age>900)continue;// le jeu était en pause
         // une poussée faible, entre la garde et la frappe : l'image doit être à peu près d'accord
         if(i.force<R.net&&!(x&&x.net>R.refus))continue;
         der[c]={t:i.t,force:i.force,pic:x?x.g[0].t:i.t+150,vif:x?x.pic:0,type:x?nom(x):null,dit:now};o.push({bras:c,type:x?nom(x):null,x,sur,force:i.force,t:i.t})}
