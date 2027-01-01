@@ -3,7 +3,7 @@ import {creerRing} from './ring.js?v=106.4';
 import {creerDuel,VOL} from './duel.js?v=106.4';
 import {creerLevee,creerEffort,noteDe} from './arcade.js?v=106.4';
 import {creerActeur} from './acteur.js?v=106.4';
-import {IMPACT,RYTHMES,RYTHME_DEPART,RETOURS,COUPS as ANIM_COUP} from './mouvements.js?v=106.4';
+import {IMPACT,RYTHMES,RYTHME_DEPART,RETOURS,COMBOS,SUITE,COUPS as ANIM_COUP} from './mouvements.js?v=106.4';
 import {creerDefense} from './defense.js?v=106.4';
 import {lireMix,reglerMix,allure,doser,estCoup,lire as lireDosage,regler as reglerDosage} from './dosage.js?v=106.4';
 import {creerFilm,possible as filmPossible} from './film.js?v=106.4';
@@ -22,7 +22,7 @@ import {branche,brancher,debrancher,envoyer,enClair,heureFichier} from './envoi.
 import {creerAimant} from './aimant.js?v=106.4';
 import {creerDepart} from './depart.js?v=106.4';
 import {creerEcole,dessinerLibre} from './ecole.js?v=106.4';
-import {creerReconnaissance,lireReglages,SENSIBILITE,SUITES} from './reconnaissance.js?v=106.4';
+import {creerReconnaissance,lireReglages,SENSIBILITE,SUITES,REGLES} from './reconnaissance.js?v=106.4';
 import {preparer,symbole,TYPES,NOMS,COULEURS} from './coups.js?v=106.4';
 
 const $=i=>document.getElementById(i);
@@ -49,25 +49,32 @@ const sons=creerSons(()=>{try{return ac=ac||new AudioContext()}catch(e){return n
 // L'adversaire : un style choisi, ou une surprise à chaque combat (jamais deux fois le même de suite)
 var styleVoulu='surprise',styleVu=null;try{const v=localStorage.getItem('c3c-style');if(NOMS_STYLE.includes(v))styleVoulu=v}catch(e){}
 const prochainStyle=()=>{if(styleVoulu!=='surprise')return styleVu=styleVoulu;const l=NOMS_STYLE.filter(x=>x!==styleVu);return styleVu=l[Math.random()*l.length|0]};
-const duel=creerDuel({c,couleurs:COULEURS,symbole,taille:()=>[W,H],beep,style:prochainStyle,fin:()=>over(),enArcade:()=>enArcade,enEcole:()=>enEcole,rythme:()=>G.input==='cam'?null:rythmeCoups(),retour:()=>G.input==='cam'?RETOURS.find(r=>r.id===retourVoulu):null,doigt:()=>G.input==='key'&&!PC,bouton:(type,cote)=>G.input!=='manette'?null:(type==='garde'?['RT']:boutonsDe(type,cote)).map(b=>manette.paire?[LETTRES_JOYCON[b]]:[b,COULEURS_BOUTON[b]]),consigne:()=>G.input==='cam'?'Lève les deux poings !':G.input==='manette'?'Flèche du haut !':PC?'Appuie sur Entrée !':'Touche ici !'});
+const duel=creerDuel({c,couleurs:COULEURS,symbole,taille:()=>[W,H],beep,style:prochainStyle,fin:()=>over(),enArcade:()=>enArcade,enEcole:()=>enEcole,rythme:()=>G.input==='cam'?null:rythmeCoups(),retour:()=>G.input==='cam'?RETOURS.find(r=>r.id===retourVoulu):null,ecart:()=>COMBOS.find(x=>x.id===combosVoulu),regulier:()=>suiteVoulue==='rythme'?SUITE.regulier:0,doigt:()=>G.input==='key'&&!PC,bouton:(type,cote)=>G.input!=='manette'?null:(type==='garde'?['RT']:boutonsDe(type,cote)).map(b=>manette.paire?[LETTRES_JOYCON[b]]:[b,COULEURS_BOUTON[b]]),consigne:()=>G.input==='cam'?'Lève les deux poings !':G.input==='manette'?'Flèche du haut !':PC?'Appuie sur Entrée !':'Touche ici !'});
 // Deux jeux au menu : l'arcade et l'entraînement. La boxe (enArcade faux, hors entraînement) est cachée : ses règles servent aux deux.
 var enArcade=true,jeuChoisi='arcade';try{if(localStorage.getItem('c3c-jeu')==='entrainement')jeuChoisi='entrainement'}catch(e){}
 const levee=creerLevee(),effort=creerEffort();
 // « Entraîner l'IA » : le combat, face à un adversaire qui ne riposte pas, et des coups demandés (ecole.js)
 // Deux façons : « guidé » (ecoleProg : coups ou combos) et « libre » (rien n'est demandé, même combat, mêmes animations).
 var enEcole=false,ecoleProg='coups',ecoleSeul=null;const enLibre=()=>enEcole&&ecoleProg==='libre';
-// Le rythme des coups sans caméra : un réglage de l'atelier, à changer aussi pendant l'entraînement libre
+// Le rythme des coups sans caméra : se change pendant l'entraînement libre
 var rythmeVoulu=RYTHME_DEPART;try{const r=localStorage.getItem('c3c-rythme-coups');if(RYTHMES.some(x=>x.id===r))rythmeVoulu=r}catch(e){}
-const rythmeCoups=()=>RYTHMES.find(r=>r.id===rythmeVoulu),majRythme=()=>{$('bRythmeCoups').querySelector('small').textContent=rythmeCoups().nom+' · manette, clavier, doigt'};
-const choisirRythme=id=>{rythmeVoulu=id;try{localStorage.setItem('c3c-rythme-coups',id)}catch(e){}parties.note('rythme',id);beep(520,.05,'triangle',.05);majRythme()},rythmeSuivant=(n=1)=>choisirRythme(RYTHMES[(RYTHMES.findIndex(r=>r.id===rythmeVoulu)+n+RYTHMES.length)%RYTHMES.length].id);
-$('bRythmeCoups').addEventListener('click',()=>rythmeSuivant());majRythme();
-// Deux essais à la caméra, séparés pour pouvoir les comparer : trier les coups en trop (coups.js, TRI), et ralentir le retour du bras.
-var{tri:triVoulu,suite:suiteVoulue,autre:autreVoulue,sensibilite:sensi}=lireReglages(),retourVoulu='lent';try{const r=localStorage.getItem('c3c-retour');if(RETOURS.some(x=>x.id===r))retourVoulu=r}catch(e){}
-const majEssais=()=>{$('bTri').querySelector('small').textContent=(triVoulu?'Moins de coups en trop':'Sans tri')+' · caméra';$('bRetourCoups').querySelector('small').textContent=RETOURS.find(r=>r.id===retourVoulu).nom+' · caméra';$('bSuite').querySelector('small').textContent=!triVoulu?'Demande le tri des coups':SUITES.find(x=>x[0]===suiteVoulue)[1]+' · caméra';$('bAutre').querySelector('small').textContent=!triVoulu?'Demande le tri des coups':(autreVoulue?'Allumé : geste franc demandé':'Éteint')+' · caméra'};
-$('bAutre').addEventListener('click',()=>{autreVoulue=!autreVoulue;try{localStorage.setItem('c3c-autre',autreVoulue?'1':'0')}catch(e){}beep(520,.05,'triangle',.05);majEssais()});
-$('bTri').addEventListener('click',()=>{triVoulu=!triVoulu;try{localStorage.setItem('c3c-tri',triVoulu?'1':'0')}catch(e){}beep(520,.05,'triangle',.05);majEssais()});
-$('bSuite').addEventListener('click',()=>{suiteVoulue=SUITES[(SUITES.findIndex(x=>x[0]===suiteVoulue)+1)%3][0];try{localStorage.setItem('c3c-suite',suiteVoulue)}catch(e){}beep(520,.05,'triangle',.05);majEssais()});
-$('bRetourCoups').addEventListener('click',()=>{retourVoulu=RETOURS[(RETOURS.findIndex(r=>r.id===retourVoulu)+1)%RETOURS.length].id;try{localStorage.setItem('c3c-retour',retourVoulu)}catch(e){}beep(520,.05,'triangle',.05);majEssais()});majEssais();
+const rythmeCoups=()=>RYTHMES.find(r=>r.id===rythmeVoulu);
+const choisirRythme=id=>{rythmeVoulu=id;try{localStorage.setItem('c3c-rythme-coups',id)}catch(e){}parties.note('rythme',id);beep(520,.05,'triangle',.05);majEssais()},rythmeSuivant=(n=1)=>choisirRythme(RYTHMES[(RYTHMES.findIndex(r=>r.id===rythmeVoulu)+n+RYTHMES.length)%RYTHMES.length].id);
+// Les réglages des coups, dans l'atelier. ★ : celui que le jeu garde, choisi après les essais de l'auteur ; « Remettre » les remet tous.
+var{tri:triVoulu,suite:suiteVoulue,autre:autreVoulue,sensibilite:sensi}=lireReglages(),retourVoulu='lent',combosVoulu='pose';
+const idNom=l=>l.map(x=>[x.id,x.nom]),ESSAIS=[
+  {b:'bRythmeCoups',cle:'rythme-coups',jeu:RYTHME_DEPART,choix:idNom(RYTHMES),lire:()=>rythmeVoulu,mettre:v=>rythmeVoulu=v,pour:'manette, clavier, doigt'},
+  {b:'bTri',cle:'tri',jeu:REGLES.tri?'1':'0',choix:[['1','Moins de coups en trop'],['0','Sans tri']],lire:()=>triVoulu?'1':'0',mettre:v=>triVoulu=v==='1',pour:'caméra'},
+  {b:'bSuite',cle:'suite',jeu:REGLES.suite,choix:SUITES,lire:()=>suiteVoulue,mettre:v=>suiteVoulue=v,pour:'caméra'},
+  {b:'bAutre',cle:'autre',jeu:REGLES.autre?'1':'0',choix:[['0','Éteint'],['1','Allumé : geste franc demandé']],lire:()=>autreVoulue?'1':'0',mettre:v=>autreVoulue=v==='1',pour:'caméra'},
+  {b:'bRetourCoups',cle:'retour',jeu:retourVoulu,choix:idNom(RETOURS),lire:()=>retourVoulu,mettre:v=>retourVoulu=v,pour:'caméra et Joy-Con'},
+  {b:'bCombos',cle:'combos',jeu:combosVoulu,choix:idNom(COMBOS),lire:()=>combosVoulu,mettre:v=>combosVoulu=v,pour:'caméra et Joy-Con'}];
+const majEssais=()=>{let autres=0;for(const e of ESSAIS){const n=v=>e.choix.find(x=>x[0]===v)[1],v=e.lire(),bon=v===e.jeu;if(!bon)autres++;$(e.b).querySelector('small').textContent=(bon?'★ '+n(v):n(v)+' (★ '+n(e.jeu)+')')+' · '+e.pour}
+  $('bChoixJeu').querySelector('small').textContent=autres?`${autres} réglage${autres>1?'s':''} différent${autres>1?'s':''} en ce moment`:'Tout est sur ★'};
+const garderEssai=(e,v)=>{e.mettre(v);try{localStorage.setItem('c3c-'+e.cle,v)}catch(x){}};
+for(const e of ESSAIS){try{const v=localStorage.getItem('c3c-'+e.cle);if(e.choix.some(x=>x[0]===v))e.mettre(v)}catch(x){}
+  $(e.b).addEventListener('click',()=>{garderEssai(e,e.choix[(e.choix.findIndex(x=>x[0]===e.lire())+1)%e.choix.length][0]);beep(520,.05,'triangle',.05);majEssais()})}
+$('bChoixJeu').addEventListener('click',()=>{for(const e of ESSAIS)garderEssai(e,e.jeu);beep(520,.05,'triangle',.05);majEssais()});majEssais();
 let casesRythme=[];const dessinerEssai=()=>{const f=duel.B.frappe||duel.B.dernier,sans=G.input!=='cam';casesRythme=dessinerLibre(c,[W,H],{coup:f?[f.cote<0?'G':'D',f.type]:null,temps:sans&&f?f.vol:0,rythmes:sans?RYTHMES:null,ignores:sans?[]:ignores.map(x=>`Main ${mainDe(x.bras)} : pas compté, ${x.txt}`),choisi:rythmeVoulu,aide:G.input==='manette'?'Flèches gauche et droite : changer de rythme':PC?'Touches 1 à 4 : changer de rythme':'Touche un rythme pour l’essayer'})};
 // tout coup donné sans caméra passe ici : le jeu le joue, et la partie le note
 // Baissé, on ne frappe qu'au corps ; penché, la tête reste possible (la caméra suit la même règle dans reconnaissance.js)
@@ -130,7 +137,7 @@ const relais={G:null,D:null,n:{G:0,D:0}},suivreRelais=()=>{if(coupes||G.input!==
 const signaux=()=>G.input==='cam'&&!coupes?Object.fromEntries(['G','D'].map(c=>{const s=joy.signal(c);return[c,s&&{...s,coupures:s.coupures-relais.n[c]}]})):undefined;
 var debutVu='';
 const debutFilm=()=>{if(combatFilme&&!combatFilme.pris)$('bFilm').click();// le film d'avant n'est jamais perdu : il se télécharge tout seul
-  relais.G=relais.D=null;for(const c of['G','D'])relais.n[c]=joy.signal(c)?.coupures||0;combatFilme=null;$('bEtude').hidden=true;$('eA').textContent=$('eV').textContent='';parties.commencer({version:106.4,entree:G.input,commande:G.input==='cam'?(coupes?'cam':'joy'):G.input==='manette'&&manette.paire?'joycon-manette':G.input,...(G.input==='cam'?{tri:triVoulu,retour:retourVoulu,suite:triVoulu?suiteVoulue:'vite',autre:triVoulu&&autreVoulue}:{rythme:rythmeVoulu}),mode:enEcole?'ecole':enArcade?'arcade':'boxe',...(enEcole?{programme:ecoleProg}:{}),telephone:D.MOBILE,angle:0,garde:gaucher?'gaucher':'droitier',aspect:+aspect().toFixed(3),vue:vueFps?'fps':'3e',sensibilite:sensi,seances:nbSeances(),appris:adaptation.total,ajuste:!!(adaptation.bilan&&adaptation.bilan.W),joycons:['G','D'].filter(c=>sent(c)).length,ia:[D.mode,D.modele],ecran:[innerWidth,innerHeight]},enEcole&&G.input==='cam');$('bFilm').hidden=$('bMesures').hidden=true;if(!filmer)return;if(!film.commencer())return;debutVu=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');parties.filmee(debutVu);seance=G.input==='cam'?{actif:true,combat:true,t0:performance.now(),images:[],vus:[],essais:[]}:null;
+  relais.G=relais.D=null;for(const c of['G','D'])relais.n[c]=joy.signal(c)?.coupures||0;combatFilme=null;$('bEtude').hidden=true;$('eA').textContent=$('eV').textContent='';parties.commencer({version:106.4,entree:G.input,commande:G.input==='cam'?(coupes?'cam':'joy'):G.input==='manette'&&manette.paire?'joycon-manette':G.input,...(G.input==='cam'?{tri:triVoulu,retour:retourVoulu,combos:combosVoulu,suite:triVoulu?suiteVoulue:'vite',autre:triVoulu&&autreVoulue}:{rythme:rythmeVoulu}),mode:enEcole?'ecole':enArcade?'arcade':'boxe',...(enEcole?{programme:ecoleProg}:{}),telephone:D.MOBILE,angle:0,garde:gaucher?'gaucher':'droitier',aspect:+aspect().toFixed(3),vue:vueFps?'fps':'3e',sensibilite:sensi,seances:nbSeances(),appris:adaptation.total,ajuste:!!(adaptation.bilan&&adaptation.bilan.W),joycons:['G','D'].filter(c=>sent(c)).length,ia:[D.mode,D.modele],ecran:[innerWidth,innerHeight]},enEcole&&G.input==='cam');$('bFilm').hidden=$('bMesures').hidden=true;if(!filmer)return;if(!film.commencer())return;debutVu=new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');parties.filmee(debutVu);seance=G.input==='cam'?{actif:true,combat:true,t0:performance.now(),images:[],vus:[],essais:[]}:null;
   if(seance&&seconde&&cam2)seance.images2=[]};
 const finFilm=async()=>{
   if(!film.actif)return;const s=seance&&seance.combat?seance:null;if(s){s.actif=false;seance=null}const e=film.evenements(),video=await film.arreter();if(!video)return;

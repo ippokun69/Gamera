@@ -80,4 +80,11 @@ export const ESQUIVES={gauche:[.62,-.24,.12],droite:[-.62,-.24,.12],bas:[0,-.78,
 export const TENUE=.12;
 // Délai minimum à l'écran, d'un départ de coup au suivant, en secondes : reconnu trop tôt, un coup attend au lieu de couper celui d'avant.
 // autre : après l'autre main ; meme : après la même main. attente : il n'attend jamais plus ; places : coups en attente au plus.
-export const ECART={autre:.27,meme:.42,attente:.4,places:2};
+// Caméra et Joy-Con : plus l'écart est long, mieux chaque coup se lit, mais un enchaînement
+// très rapide prend un peu de retard sur le joueur. Simulé sur 596 de ses coups : Posé en perd 1, Lourd 6. Le jeu prend « Posé » (combosVoulu dans jeu.js).
+export const COMBOS=[{id:'vif',nom:'Vif',autre:.27,meme:.42,attente:.4,places:2},{id:'pose',nom:'Posé',autre:.36,meme:.5,attente:.45,places:2},{id:'lourd',nom:'Lourd',autre:.45,meme:.58,attente:.6,places:2}];
+export const ECART=COMBOS[0];
+// Enchaînements « Fidèle à ton rythme » (atelier, à la caméra) : le coup part à l'écran au moins regulier secondes après le geste. Le retard est un
+// peu plus long, mais presque toujours le même : l'écart entre deux coups est alors celui du joueur. La reconnaissance n'en sait rien.
+// Mesuré sur 606 coups enchaînés : écart déformé de 50 ms en moyenne au lieu de 74, pour un retard habituel de 250 ms au lieu de 140.
+export const SUITE={regulier:.25};

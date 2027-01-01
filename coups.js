@@ -157,10 +157,6 @@ const RETOUR=550;
 // Après un coup au corps, la main remonte en garde et passait pour un uppercut ou un crochet à la tête : pendant remonte ms, un geste de la
 // même main vers le haut, moins vif que mou fois ce coup, n'en est que la fin.
 export const TRI={neuf:200,force:2.2,doute:150,net:-.2,ecart:.3,part:.8,avant:250,apres:350,retour:550,serre:240,creux:.7,monte:.25,second:.3,passe:120,un:250,remonte:900,mou:.6,autre:700,sur:0};
-// Rythme des enchaînements (essai, atelier) : le premier coup part tout de suite. Un coup qui suit à moins de chaine ms garde le même retard
-// que celui d'avant (cale ms au plus) : l'écart entre deux coups à l'écran est alors celui du joueur. Mesuré : déformé de 80 ms au lieu de 160,
-// autant de coups reconnus. Attendre pour mieux nommer a été essayé aussi, sans gain.
-export const SUITE={chaine:800,cale:250};
 // Direct parti d'une main basse : le poing monte et passait pour un uppercut. Mais un direct va vers le milieu, alors qu'un uppercut ou un
 // crochet passe au moins un instant à l'extérieur de son épaule. Si le poing reste en dedans de ce seuil (en largeurs d'épaules, négatif =
 // vers le milieu) pendant tout le geste (avant : ms gardées avant son départ), c'est un direct à la tête.
@@ -235,15 +231,14 @@ export function creerRetour(){
 // Les gestes douteux, mis de côté un court instant. Si la vraie frappe est vue entre-temps, elle est jouée, et le geste gardé tombe comme
 // une suite du même geste (voir creerRetour). jouer(x, reste) est appelé une fois le délai passé.
 export function creerAttente(){
-  let file=[],vus=[],tard={G:-1e9,D:-1e9},dernier=-1e9,ecart=0,joues={G:-1e9,D:-1e9};
+  let file=[],vus=[],tard={G:-1e9,D:-1e9},joues={G:-1e9,D:-1e9};
   const suit=x=>vus.some(o=>o.bras!==x.bras&&o.g[0].t>x.g[0].t-TRI.avant&&o.g[0].t<x.g[0].t+TRI.apres&&o.net>=x.net+TRI.ecart&&o.pic>=x.pic*TRI.part);
   return{
-    remise(){file=[];vus=[];tard.G=tard.D=dernier=joues.G=joues.D=-1e9},
-    // un coup vient de partir : son retard sert de repère au suivant. quand(x) : l'heure où jouer x pour garder l'écart
-    parti(x,now){const t=x.debut??x.g[0].t;ecart=now-t;dernier=Math.max(dernier,t);joues[x.bras]=Math.max(joues[x.bras],x.g[0].t)},
+    remise(){file=[];vus=[];tard.G=tard.D=joues.G=joues.D=-1e9},
+    // un coup vient de partir
+    parti(x){joues[x.bras]=Math.max(joues[x.bras],x.g[0].t)},
     // x va partir : le direct discret de l'autre main, juste avant, qui n'a pas été joué. avance(main, de, a) : sa plus grande avancée, ou null
     faible(x,avance=()=>null){const t=x.debut??x.g[0].t,A=AVANT;return vus.filter(o=>{const u=o.g[0].t;return o.bras!==x.bras&&t-u>A.avant[0]&&t-u<A.avant[1]&&u-joues[o.bras]>450&&o.proche==='direct-tete'&&o.net>A.net&&o.pic>=A.pic&&o.clair>A.clair&&o.etendue<A.etendue&&o.accompagne<A.autre&&(avance(o.bras,u+A.etire[0],u+A.etire[1])??1)>=A.tendu}).sort((a,b)=>b.net-a.net)[0]},
-    quand:x=>x.g[0].t-dernier<SUITE.chaine?x.g[0].t+Math.min(SUITE.cale,ecart):0,
     // un coup gardé vient seulement d'être joué : le coup suivant, de l'autre main, attend qu'il ait eu le temps de toucher au lieu d'être refusé
     joue(bras,now){tard[bras]=now},
     // de même, le coup sûr qui suit un direct repêché garde son tour, même si un autre pic du même geste arrive entre-temps
@@ -255,7 +250,7 @@ export function creerAttente(){
     accompagne:x=>x.net<TRI.net&&suit(x),
     ranger(x,now,reste,fin=now+TRI.doute){
       // deux pics du même coup : le plus vif donne le nom, le premier donne l'heure, sinon le coup suivant paraît trop rapproché
-      const q=file.find(q=>q.x.bras===x.bras),t=x.g[0].t,meme=q&&t-(q.x.debut??q.x.g[0].t)<TRI.un;if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);if(meme){x.debut=q.x.debut??q.x.g[0].t;if(q.x.apres)x.apres=true}file.push({x,fin,vu:meme?q.vu:now,reste});file.sort((a,b)=>a.fin-b.fin)},
+      const q=file.find(q=>q.x.bras===x.bras),t=x.g[0].t,meme=q&&t-(q.x.debut??q.x.g[0].t)<TRI.un;if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);if(meme){x.debut=q.x.debut??q.x.g[0].t;if(q.x.apres)x.apres=true;}file.push({x,fin,vu:meme?q.vu:now,reste});file.sort((a,b)=>a.fin-b.fin)},
     servir(now,jouer){while(file.length&&file[0].fin<=now){const q=file.shift();q.x.tard=(now-q.vu)/1000;jouer(q.x,q.reste,q.x.net<TRI.net&&suit(q.x))}},
     // un geste gardé dont on n'a plus besoin de douter part sans attendre la fin (pas avant tot)
     hater(clair,now){for(const q of file)if(q.reste.tot!=null&&clair(q.x))q.fin=Math.min(q.fin,Math.max(now,q.reste.tot));file.sort((a,b)=>a.fin-b.fin)},

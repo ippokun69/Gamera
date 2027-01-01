@@ -49,7 +49,7 @@ export const contreDe=(att,cote,quoi,gaucher=false,lat=0)=>{
   return{type:'direct-tete',cote:arriere};
 };
 export const VOL=.17,RETOUR=.5;
-export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random,style=()=>'cogneur',enArcade=()=>false,enEcole=()=>false,consigne,doigt=()=>false,bouton=()=>null,rythme=()=>null,retour=()=>null}){
+export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random,style=()=>'cogneur',enArcade=()=>false,enEcole=()=>false,consigne,doigt=()=>false,bouton=()=>null,rythme=()=>null,retour=()=>null,ecart=()=>ECART,regulier=()=>0}){
   // le retour du bras à la caméra : un réglage de l'atelier. Sans caméra, retour() est null et rien ne change.
   const reculer=al=>{const r=retour();if(r&&al&&al.id&&!al.phases)al.retour=vitesseRetour(r,al.id,al.vit)};
   const lecteur=creerLecteur(),compte=()=>({touches:0,bloques:0,bloquesTete:0,loin:0,pres:0,vide:0,luiEsquive:0,repete:0,ample:0,teteNue:0,corpsNu:0,contres:0,pris:0}),son=(n,...a)=>arene&&arene.son&&arene.son(n,...a);
@@ -152,7 +152,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   // pic : la plus grande poussée sentie par la Joy-Con pendant ce coup, ou null sans Joy-Con. Vrai si le coup va jusqu'au bout.
   const entier=(type,pic)=>{if(pic==null)return true;const ok=pic>=forces[type]*FAIBLE;forces[type]=borne(forces[type]+(pic-forces[type])*(pic>forces[type]?.08:.04),HABITUDE[type]*.5,HABITUDE[type]*1.8);try{localStorage.setItem('c3c-forces',JSON.stringify(forces))}catch(e){}return ok};
   // Le plus tôt où cette main peut partir à l'écran, sans couper le coup d'avant (délai minimum, voir ECART)
-  const libreA=cote=>Math.max(B.parti[cote]+ECART.meme,B.parti[-cote]+ECART.autre);
+  const libreA=cote=>Math.max(B.parti[cote]+ecart().meme,B.parti[-cote]+ecart().autre);
   const lancerRetenus=()=>{while(B.retenus.length&&B.retenus[0].quand<=B.t){const r=B.retenus.shift();if(B.t-r.quand<.2)partir(r.cote,r.type,r.force,r.vol,r.plein,r.geste_)}};
   const partir=(cote,type,force,vol=.1,plein=true,geste_=null)=>{
     if(B.arcade||B.ecole)plein=true;// pas de feinte en arcade : un coup un peu mou part quand même
@@ -162,7 +162,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     // deux fois le même coup de la même main en moins de 0,4 s : c'est le retour du bras, pas un nouveau coup
     // vu : quand le coup d'avant a été reconnu, même s'il attend encore son tour à l'écran
     if(!recoit()||!ph&&!(geste_&&geste_.retenu)&&B.t-B.vu[cote]<(!(geste_&&geste_.reparti)&&(B.retenus.at(-1)||B.frappe||B.dernier)&&(q=>q.cote===cote&&q.type===type)(B.retenus.at(-1)||B.frappe||B.dernier)?borne(.42/(al?al.nat:1),.35,.5):.27))return false;
-    if(!ph&&!(geste_&&geste_.retenu)){B.vu[cote]=B.t-(geste_&&geste_.tard||0);const quand=geste_&&!geste_.bouton?libreA(cote):0;if(quand>B.t+.01){if(B.retenus.length>=ECART.places||quand-B.t>ECART.attente)return false;B.parti[cote]=quand;B.retenus.push({quand,cote,type,force,vol,plein,geste_:{...geste_,retenu:true}});return true}}
+    if(!ph&&!(geste_&&geste_.retenu)){B.vu[cote]=B.t-(geste_&&geste_.tard||0);const quand=geste_&&!geste_.bouton?Math.max(libreA(cote),geste_.age!=null&&regulier()?B.t+regulier()-geste_.age:0):0;if(quand>B.t+.01){if(B.retenus.length>=ecart().places||quand-B.t>ecart().attente)return false;B.parti[cote]=quand;B.retenus.push({quand,cote,type,force,vol,plein,geste_:{...geste_,retenu:true}});return true}}
     B.parti[cote]=B.t;if(B.frappe)resoudre();B.suite=ph;
     const s0=B.souffle;B.souffle=Math.max(0,s0-COUT[famille(type)]*(plein?1:.4)*(geste_?borne(.55+.45*geste_.vif,.6,1.2):1)*(.5+.5*w)*(B.arcade?(B.feu>0||B.fini?0:.55):1));if(s0>=25&&B.souffle<25){B.rd.vide++;dire('À bout de souffle',BLEU,1.1);if(B.t-(B.tVoix||-99)>13){B.tVoix=B.t;son('parler',['Souffle !','Respire, garde tes mains hautes !','Doucement, choisis tes coups !'][hasard()*3|0])}}
     // il a remarqué ce coup ? Alors il l'esquive avant même qu'il arrive. Un coup nouveau le surprend toujours.
@@ -240,7 +240,7 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
     if(!sur&&pic!=null&&f<1.2&&x.net<.2)return null;
     // vivacité : la vitesse du poing à l'image et la force sentie, comparées à ce que ce joueur fait d'habitude pour ce coup
     const ref=vites[type]||ALLURE[type],rv=x.pic/ref;vites[type]=borne(ref+(x.pic-ref)*(x.pic>ref?.1:.03),ALLURE[type]*.5,ALLURE[type]*2);const lm=larges[type]||LARGEUR[type],large=x.ampleur>0?borne(x.ampleur/lm,.45,1.75):1;if(x.ampleur>0)larges[type]=borne(lm+(x.ampleur-lm)*.04,LARGEUR[type]*.7,LARGEUR[type]*1.4);const force=f||borne(1.6+x.pic*.3,2,6),vif=pic!=null&&f?Math.sqrt(borne(f/forces[type],.1,2.5)*borne(rv,.3,2.2)):Math.pow(borne(rv,.3,2.2),1.4);
-    return partir(cote,type,force,.1,entier(type,pic==null?null:f)||x.avance>=.86,{vif,reparti:x.reparti,tard:x.tard,avance:x.avance,large,doute:x.doute,lance:x.lance})?NOMS[type]:null;
+    return partir(cote,type,force,.1,entier(type,pic==null?null:f)||x.avance>=.86,{vif,reparti:x.reparti,tard:x.tard,age:x.age,avance:x.avance,large,doute:x.doute,lance:x.lance})?NOMS[type]:null;
   };
   // Le bras est-il libre ? Le gant d'avant doit avoir touché, sinon son animation serait coupée en route.
   const pret=(cote,type)=>{const d=B.dernier;return!B.frappe&&B.t-(B.resolu??-9)>=.05&&B.t-B.der[cote]>=(d&&d.cote===cote&&d.type===type?.45:.3)&&!B.retenus.length&&B.t>=libreA(cote)};

@@ -30,7 +30,7 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
-**106.4** : à la caméra, le bras revient plus lentement après un coup (« Lent, comme UFC 3 »), pour tout le monde. Un choix déjà fait dans l'Atelier est gardé. Avec « Rattrape les coups discrets », la main de garde qu'on replace ne compte plus comme un direct : il faut que le bras s'avance.
+**106.4** : à la caméra et aux Joy-Con, le bras revient plus lentement et les coups d'un enchaînement sont un peu plus espacés, pour mieux les voir. À la caméra seule, la main de garde qu'on replace ne compte plus comme un direct, et les directs discrets sont rattrapés. Atelier : ★ marque le réglage choisi pour le jeu, et un bouton les remet tous.
 
 **106.3** : avec les Joy-Con, un coup au corps donné bien baissé part environ 0,1 s plus tôt. Rien ne change à la caméra seule.
 
