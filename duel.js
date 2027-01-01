@@ -1,11 +1,11 @@
 // Le combat en temps réel. Personne ne demande de coup : on frappe quand on veut, où l'on veut. Les zones de contact (zones.js)
 // disent ce qui est touché. L'adversaire change de garde et s'adapte ; par moments il se découvre, et le bon coup fait très mal.
-import {TYPES,NOMS,famille} from './coups.js?v=106.6';
-import {passeAuContact} from './defense.js?v=106.6';
-import {place} from './zones.js?v=106.6';
-import {dureesDe,vitesseRetour,LIEN,ECART} from './mouvements.js?v=106.6';
-import {STYLES,creerLecteur,conseil} from './adversaires.js?v=106.6';
-import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE,COMBOS_ADV} from './arcade.js?v=106.6';
+import {TYPES,NOMS,famille} from './coups.js?v=106.7';
+import {passeAuContact} from './defense.js?v=106.7';
+import {place} from './zones.js?v=106.7';
+import {dureesDe,vitesseRetour,LIEN,ECART} from './mouvements.js?v=106.7';
+import {STYLES,creerLecteur,conseil} from './adversaires.js?v=106.7';
+import {creerArcade,VOL_KO,ADVERSAIRES,TEMPS,ENTRACTE,COMBOS_ADV} from './arcade.js?v=106.7';
 const ENCRE='#1B2A41',JAUNE='#FFD23F',BLEU='#8FD3FF',PV=290,PVJ=150;
 // Trois rounds d'une minute. Entre deux, on souffle dans son coin et le coach donne un conseil.
 export const ROUNDS=3,DUREE=60,PAUSE=15;
@@ -54,7 +54,8 @@ export function creerDuel({c,couleurs,symbole,taille,beep,fin,hasard=Math.random
   const reculer=al=>{const r=retour();if(r&&al&&al.id&&!al.phases)al.retour=vitesseRetour(r,al.id,al.vit)};
   const lecteur=creerLecteur(),compte=()=>({touches:0,bloques:0,bloquesTete:0,loin:0,pres:0,vide:0,luiEsquive:0,repete:0,ample:0,teteNue:0,corpsNu:0,contres:0,pris:0}),son=(n,...a)=>arene&&arene.son&&arene.son(n,...a);
   const B={},borne=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const nouveau=()=>{B.style=B.arcade?ADVERSAIRES[B.niveau-1]:STYLES[style()]||STYLES.cogneur;B.plan=null;B.coupes=0;B.contrer=false;B.tMartele=-9;B.rafale=[];B.supT=11;lecteur.remise();B.esq=null;B.reste=0;B.decouvert=0;B.tVoix=-99;B.presente=3.4;B.attaque=null;B.prochaineAtt=3.2;B.pvMax=B.arcade?B.style.energie:Math.round(PV*B.style.pv)+(B.niveau-1)*25;B.pv=B.pvMin=B.pvMax;B.ko=0;B.garde='haute';B.gardeR=1.6;B.sonne=0;B.fatigue=0;B.ouverture=null;B.recus={haute:0,cotes:0,basse:0}};
+  // En boxe, le joueur choisit un des cinq de l'arcade (style() donne son numéro, de 1 à 5) : même caractère, même niveau, mais les règles de la boxe.
+  const nouveau=()=>{const s=B.arcade?B.niveau:style();const A=ADVERSAIRES[s-1];B.style=A?B.arcade?A:{...A,force:A.force*A.boxe}:STYLES[s]||STYLES.cogneur;if(A)B.niveau=s;B.plan=null;B.coupes=0;B.contrer=false;B.tMartele=-9;B.rafale=[];B.supT=11;lecteur.remise();B.esq=null;B.reste=0;B.decouvert=0;B.tVoix=-99;B.presente=3.4;B.attaque=null;B.prochaineAtt=3.2;B.pvMax=B.arcade?B.style.energie:Math.round(PV*(B.style.pv||1))+(B.niveau-1)*25;B.pv=B.pvMin=B.pvMax;B.ko=0;B.garde='haute';B.gardeR=1.6;B.sonne=0;B.fatigue=0;B.ouverture=null;B.recus={haute:0,cotes:0,basse:0}};
   const reset=()=>{habitudes.length=0;B.ecole=!!enEcole();B.arcade=!B.ecole&&!!enArcade();arcade.reset();B.resolu=-9;B.depuis=9;B.file=B.suite=null;B.rd=compte();Object.assign(B,{duel:true,round:1,repos:0,conseil:'',luiEsquives:0,t:0,temps:DUREE,score:0,serie:0,meilleure:0,reussis:0,rates:0,feintes:0,bloques:0,critiques:0,kos:0,notes:{parfait:0,bien:0,presque:0,touche:0},niveau:1,forceMax:0,cible:null,histoire:[],elan:{},frappe:null,poing:null,touche:0,toucheCote:0,toucheHaut:true,texte:null,effets:[],nombres:[],loin:false,seul:false,pvJ:PVJ,pvJMax:PVJ,pvJMin:PVJ,souffle:SOUFFLE,koJ:0,issue:null,esquives:0,parades:0,pris:0,contres:0,derAtt:null,mal:0,posture:null,der:{'-1':-9,'1':-9},vu:{'-1':-9,'1':-9},parti:{'-1':-9,'1':-9},retenus:[]});if(B.arcade)B.temps=TEMPS;nouveau()};
   const dire=(t,coul,r=.8)=>{B.texte={t,coul,r}};
   // le mode Arcade (arcade.js) : rage, coup final, impacts. Tout passe par B.arcade.

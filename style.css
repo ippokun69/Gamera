@@ -150,6 +150,7 @@ body[data-ecran=menu] #ov{padding:0;align-items:stretch;justify-content:flex-sta
 #menu .choix button[aria-pressed=true]{background:none;color:var(--craie);border-color:var(--red)}
 #menu .choix.petit button{font-size:1.25em}#menu .choix[hidden],#commandes[hidden]{display:none}
 /* avec quoi on joue : des cases, pour ne pas confondre avec le choix du jeu */
+#adversaire:not([hidden]){display:flex;flex-direction:column;gap:.5em}
 #commandes{display:flex;flex-direction:column;gap:.5em}.cmds{display:flex;flex-wrap:wrap;gap:.5em}
 #menu .cmds button{flex:1 1 auto;font-size:1.15em;padding:.5em .8em;background:rgba(255,255,255,.1);color:var(--brume);border:2px solid transparent;border-radius:.4em}
 #menu .cmds button[aria-pressed=true]{color:var(--craie);border-color:var(--red);background:rgba(255,255,255,.16)}

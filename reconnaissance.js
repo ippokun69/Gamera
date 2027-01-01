@@ -2,11 +2,11 @@
 // Il reçoit les images (les points du corps), garde les gestes douteux un instant, écoute les Joy-Con s'il y en a, et propose des coups aux
 // règles du combat (duel.js). Toute correction de la reconnaissance se fait ici ou dans coups.js, reseau.js, arbitre.js : jamais dans jeu.js,
 // analyse.js ou un outil, sinon ils ne verraient plus les mêmes coups.
-import {creerCoups,creerRetour,creerAttente,TRI,AVANT,LEVE} from './coups.js?v=106.6';
-import {creerArbitre} from './arbitre.js?v=106.6';
-import {creerDuel} from './duel.js?v=106.6';
-import {creerDefense} from './defense.js?v=106.6';
-import {creerMocap,creerStable} from './bras.js?v=106.6';
+import {creerCoups,creerRetour,creerAttente,TRI,AVANT,LEVE} from './coups.js?v=106.7';
+import {creerArbitre} from './arbitre.js?v=106.7';
+import {creerDuel} from './duel.js?v=106.7';
+import {creerDefense} from './defense.js?v=106.7';
+import {creerMocap,creerStable} from './bras.js?v=106.7';
 // La sensibilité choisie : la note à partir de laquelle un geste est un coup, et la vitesse demandée
 export const SENSIBILITE={faible:{coups:1.3,marge:-.4,k:1.25},normale:{coups:1,marge:-.7,k:1},forte:{coups:.75,marge:-.9,k:.8}},RAPIDE={marge:-.4,k:1};
 // Les réglages, lus au même endroit par le jeu et par l'analyse de vidéo. REGLES : ceux retenus pour le jeu (★ dans l'atelier) ; le joueur peut en
