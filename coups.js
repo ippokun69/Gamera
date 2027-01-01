@@ -1,7 +1,7 @@
 // Reconnaissance des coups. À chaque pic de vitesse d'une main, on regarde tout le mouvement autour (0,4 s avant,
 // 0,13 s après) : élan, frappe et position des deux mains. Le modèle compare ce mouvement aux exemples appris.
 // Repère : milieu des épaules, unité = largeur d'épaules, x > 0 vers l'intérieur, y > 0 vers le bas.
-import {RESEAU} from './reseau.js?v=106.4';
+import {RESEAU} from './reseau.js?v=106.5';
 export const TYPES=['direct-tete','direct-corps','crochet-tete','crochet-corps','uppercut'];
 export const NOMS={'direct-tete':'Direct à la tête','direct-corps':'Direct au corps','crochet-tete':'Crochet à la tête','crochet-corps':'Crochet au corps',uppercut:'Uppercut','uppercut-corps':'Uppercut au corps',rien:'Aucun coup'};
 // Une couleur par famille, la même dans tout le jeu : directs rouges, crochets orange, uppercuts jaunes. Au corps : le haut du cercle
@@ -166,12 +166,21 @@ export const DEDANS={uppercut:-.2,'crochet-tete':-.2,avant:400};
 // net (clair), si la main a peu balayé l'image (etendue) et si l'autre main ne bougeait pas (autre). ecart : le coup sûr part au moins ce temps après.
 // tendu : et seulement si le bras s'est vraiment avancé (0 en garde, 1 bras tendu : le rond rouge de la vignette), entre etire[0] et etire[1] ms
 // autour du geste. Sans ça, la main de garde qui se replace pendant une frappe de l'autre main passait pour un direct.
+// milieu, revient : au milieu d'un enchaînement lent (gauche, DROITE, crochet), l'autre main vient de frapper et revient encore : elle a le droit de
+// bouger davantage (revient) si son coup est parti entre milieu[0] et milieu[1] ms plus tôt. C'est là que le direct doux du milieu se perdait.
 // Mesuré à la caméra seule sur 24 séances demandées : 11 des 13 coups inventés disparaissent, pour 1 vrai coup perdu sur 955.
-export const AVANT={avant:[120,650],net:-1.7,pic:3,clair:.8,etendue:1,autre:.6,ecart:[200,300],tendu:.42,etire:[-350,100]};
+export const AVANT={avant:[120,650],net:-1.7,pic:3,clair:.8,etendue:1.05,autre:.6,milieu:[150,1100],revient:1.6,ecart:[200,300],tendu:.42,etire:[-350,100]};
 // Garde à une main pendant une attaque à la tête, en largeurs d'épaules : haut et trop, la hauteur du poing (négatif = au-dessus des épaules) ; monte, la
 // hauteur dès laquelle on attend de voir ;
 // cote, à quelle distance de son épaule il peut aller vers le milieu ; bouge, combien il peut encore bouger une fois arrivé.
 export const TEMPE={haut:-.1,monte:.3,trop:-1.3,cote:-.35,bouge:.25};
+// Une main qui change de place n'est pas un coup (remarque de Mehmet) : elle monte du bas jusqu'à la tête, ou redescend de la garde le long du corps.
+// On la suit un instant : elle va tout droit à sa place et s'y arrête, alors qu'une frappe dépasse puis revient. Largeurs d'épaules, 0 = la ligne des
+// épaules, positif = plus bas. bas : main basse, avant le geste ou à l'arrivée ; haut, trop, cote : arrivée en garde, pas au-dessus de la tête ;
+// vif : un poing plus rapide (vitesse au pic) est une frappe, jugée sans attendre ; trajet : de combien elle s'est déplacée, au moins ; detour : ce que son chemin a de plus que la ligne droite, au plus ; bouge : arrêtée (sur 90 ms) ;
+// chute : elle vient de descendre d'autant. attente, max : ms d'attente, cachées par « Fidèle à ton rythme » : au bout de max, c'est un coup.
+// Mesuré sur son essai « une seule main levée » (1er janvier) : 2 coups inventés au lieu de 24. Sur 1 106 coups demandés : 12 justes de plus, 10 en trop de moins.
+export const LEVE={vif:14,avant:500,bas:1.1,haut:.6,trop:-.65,cote:-1,trajet:1.2,detour:.6,bouge:.25,chute:.45,attente:150,max:250};
 // Tête ou corps : une probabilité, la même règle pour tous les coups (106, demande de Mehmet). Chaque indice ajoute ou retire des points :
 //   avis : ce que l'IA croit, corps (+) ou tête (-), limité à borne ;  bas, cote : de combien le joueur est baissé ou penché (defense.js) ;
 //   haut : le plus haut où le poing est monté, 0 = la ligne des épaules, positif = plus bas. En largeurs d'épaules. base : le point de départ.
@@ -205,6 +214,17 @@ export function creerRetour(){
     dedans(x){const t=x.type||x.proche,s=DEDANS[t];if(s==null||x.nomIA!==t)return;const l=T[x.bras].filter(p=>p[0]>=x.g[0].t-DEDANS.avant);if(l.length>=6&&Math.max(...l.map(p=>p[3]))<s)x.type=x.proche='direct-tete'},
     // La main monte à la tempe pour se protéger : le poing est au-dessus de l'épaule, resté de son côté. fin : il y est encore, sans repartir.
     tempe(x,fin=false){const o=T[x.bras],l=fin?o.filter(p=>p[0]>=o.at(-1)[0]-90):o.slice(-1);return l.length>0&&l.every(p=>p[2]<(fin?TEMPE.haut:TEMPE.monte)&&p[2]>TEMPE.trop&&p[3]>TEMPE.cote)&&(!fin||lon(l.at(-1)[1]-l[0][1],l.at(-1)[2]-l[0][2])<TEMPE.bouge)},
+    // La main change-t-elle de place ? 'monte', 'descend' ou null.
+    passage(x){
+      const t0=x.g[0].t,o=T[x.bras];if(!o.length||x.pic>LEVE.vif)return null;const z=o[o.length-1],av=o.filter(p=>p[0]>=t0-LEVE.avant&&p[0]<=t0);
+      if(z[2]-Math.min(...o.filter(p=>p[0]>=z[0]-180).map(p=>p[2]))>LEVE.chute)return !(x.type||x.proche).endsWith('corps')&&av.some(p=>p[2]<LEVE.haut)?'descend':null;
+      return z[3]>LEVE.cote&&av.some(p=>p[2]>LEVE.bas)?'monte':null},
+    // Où en est-elle ? true : arrivée, ce n'est pas un coup ; null : encore en route ; false : autre chose, donc un coup.
+    arrivee(x,sens){
+      const o=T[x.bras].filter(p=>p[0]>=x.g[0].t-250);if(o.length<4)return false;const d=o[0],z=o[o.length-1],l=o.filter(p=>p[0]>=z[0]-90),net=lon(z[1]-d[1],z[2]-d[2]);
+      let n=0;for(let i=1;i<o.length;i++)n+=lon(o[i][1]-o[i-1][1],o[i][2]-o[i-1][2]);
+      if(n-net>LEVE.detour||sens==='descend'&&(x.type||x.proche).endsWith('corps'))return false;if(sens==='descend')return z[2]>LEVE.bas&&net>LEVE.trajet||null;
+      if(o.some(p=>p[2]<LEVE.trop)||z[3]<LEVE.cote)return false;return net>LEVE.trajet&&l.every(p=>p[2]<LEVE.haut)&&lon(z[1]-l[0][1],z[2]-l[0][2])<LEVE.bouge||null},
     // Tête ou corps ? Une probabilité (CIBLE), à redemander à chaque image tant que le coup attend. posture : {bas, cote}, voir defense.js.
     // C'est la position au moment du geste qui compte, même si le coup est jugé un instant plus tard.
     cible(x,maintenant){
@@ -238,7 +258,7 @@ export function creerAttente(){
     // un coup vient de partir
     parti(x){joues[x.bras]=Math.max(joues[x.bras],x.g[0].t)},
     // x va partir : le direct discret de l'autre main, juste avant, qui n'a pas été joué. avance(main, de, a) : sa plus grande avancée, ou null
-    faible(x,avance=()=>null){const t=x.debut??x.g[0].t,A=AVANT;return vus.filter(o=>{const u=o.g[0].t;return o.bras!==x.bras&&t-u>A.avant[0]&&t-u<A.avant[1]&&u-joues[o.bras]>450&&o.proche==='direct-tete'&&o.net>A.net&&o.pic>=A.pic&&o.clair>A.clair&&o.etendue<A.etendue&&o.accompagne<A.autre&&(avance(o.bras,u+A.etire[0],u+A.etire[1])??1)>=A.tendu}).sort((a,b)=>b.net-a.net)[0]},
+    faible(x,avance=()=>null){const t=x.debut??x.g[0].t,A=AVANT;return vus.filter(o=>{const u=o.g[0].t;return o.bras!==x.bras&&t-u>A.avant[0]&&t-u<A.avant[1]&&u-joues[o.bras]>450&&o.proche==='direct-tete'&&o.net>A.net&&o.pic>=A.pic&&o.clair>A.clair&&o.etendue<A.etendue&&o.accompagne<(u-joues[x.bras]>A.milieu[0]&&u-joues[x.bras]<A.milieu[1]?A.revient:A.autre)&&(avance(o.bras,u+A.etire[0],u+A.etire[1])??1)>=A.tendu}).sort((a,b)=>b.net-a.net)[0]},
     // un coup gardé vient seulement d'être joué : le coup suivant, de l'autre main, attend qu'il ait eu le temps de toucher au lieu d'être refusé
     joue(bras,now){tard[bras]=now},
     // de même, le coup sûr qui suit un direct repêché garde son tour, même si un autre pic du même geste arrive entre-temps
@@ -252,6 +272,8 @@ export function creerAttente(){
       // deux pics du même coup : le plus vif donne le nom, le premier donne l'heure, sinon le coup suivant paraît trop rapproché
       const q=file.find(q=>q.x.bras===x.bras),t=x.g[0].t,meme=q&&t-(q.x.debut??q.x.g[0].t)<TRI.un;if(file.some(q=>q.x.bras===x.bras&&x.pic<q.x.pic*.97))return;file=file.filter(q=>q.x.bras!==x.bras);if(meme){x.debut=q.x.debut??q.x.g[0].t;if(q.x.apres)x.apres=true;}file.push({x,fin,vu:meme?q.vu:now,reste});file.sort((a,b)=>a.fin-b.fin)},
     servir(now,jouer){while(file.length&&file[0].fin<=now){const q=file.shift();q.x.tard=(now-q.vu)/1000;jouer(q.x,q.reste,q.x.net<TRI.net&&suit(q.x))}},
+    // pas encore : x reste gardé jusqu'à fin
+    encore(x,reste,now,fin){if(!file.some(q=>q.x.bras===x.bras)){file.push({x,fin,vu:now-x.tard*1000,reste});file.sort((a,b)=>a.fin-b.fin)}},
     // un geste gardé dont on n'a plus besoin de douter part sans attendre la fin (pas avant tot)
     hater(clair,now){for(const q of file)if(q.reste.tot!=null&&clair(q.x))q.fin=Math.min(q.fin,Math.max(now,q.reste.tot));file.sort((a,b)=>a.fin-b.fin)},
     get nombre(){return file.length}

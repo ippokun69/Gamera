@@ -30,11 +30,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
+**106.5** : à la caméra, « Fidèle à ton rythme » devient le réglage du jeu : l'enchaînement à l'écran garde l'écart entre tes vrais coups. Un direct doux au milieu d'un enchaînement lent est mieux rattrapé, et une main seule qu'on lève à la tête, ou qu'on redescend, ne compte plus comme un coup.
+
 **106.4** : à la caméra et aux Joy-Con, le bras revient plus lentement et les coups d'un enchaînement sont un peu plus espacés, pour mieux les voir. À la caméra seule, la main de garde qu'on replace ne compte plus comme un direct, et les directs discrets sont rattrapés. Atelier : ★ marque le réglage choisi pour le jeu, et un bouton les remet tous.
 
 **106.3** : avec les Joy-Con, un coup au corps donné bien baissé part environ 0,1 s plus tôt. Rien ne change à la caméra seule.
-
-**106.2** : au doigt et à la manette, le boxeur reste baissé ou penché tant que le joystick est tenu, même en frappant. On peut passer de l'un à l'autre sans relâcher.
 
 ## Pour les développeurs
 
