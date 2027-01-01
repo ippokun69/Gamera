@@ -30,11 +30,11 @@ Les images sont lues dans ton navigateur et ne quittent jamais ton appareil. Le 
 
 ## Dernières versions
 
+**106.4** : à la caméra, le bras revient plus lentement après un coup (« Lent, comme UFC 3 »), pour tout le monde. Un choix déjà fait dans l'Atelier est gardé.
+
 **106.3** : avec les Joy-Con, un coup au corps donné bien baissé part environ 0,1 s plus tôt. Rien ne change à la caméra seule.
 
 **106.2** : au doigt et à la manette, le boxeur reste baissé ou penché tant que le joystick est tenu, même en frappant. On peut passer de l'un à l'autre sans relâcher.
-
-**106.1** : au doigt sur téléphone, deux joysticks à l'écran. À gauche, se baisser et se pencher ; à droite, se protéger la tête ou le ventre.
 
 ## Pour les développeurs
 
